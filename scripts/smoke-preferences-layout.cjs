@@ -95,6 +95,8 @@ function sameBounds(actual, expected, message) {
       const content = dialog.locator('.preferences-content');
       const heading = dialog.locator('.preferences-heading');
       const close = dialog.getByRole('button', { name: 'Close preferences', exact: true });
+      // Visibility precedes the end of the opening translation. Compare settled geometry.
+      await dialog.evaluate(async element => { await Promise.all(element.getAnimations().map(animation => animation.finished)); });
       const initialBounds = await dialog.boundingBox();
       assert.ok(initialBounds.x >= 0 && initialBounds.y >= 0 && initialBounds.x + initialBounds.width <= viewport.width + 1 && initialBounds.y + initialBounds.height <= viewport.height + 1, 'Preferences fit inside the viewport');
       assert.equal(await close.innerText(), '');

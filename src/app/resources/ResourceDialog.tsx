@@ -3,6 +3,7 @@ import type { LearningLanguage } from '../../contracts';
 import { Icon } from '../../ui/Icon';
 import { useInterfaceSounds } from '../../ui/interface-sounds-context';
 import { LoadingStatus } from '../../ui/LoadingStatus';
+import { networkHints } from '../lesson-assets';
 import './dialog.css';
 
 async function loadReader(language: LearningLanguage) {
@@ -13,12 +14,23 @@ async function loadReader(language: LearningLanguage) {
   return { Reader, library };
 }
 
+// Share the pending stylesheet and module downloads across focus, press and open.
+const readers = new Map<LearningLanguage, ReturnType<typeof loadReader>>();
+function getReader(language: LearningLanguage) {
+  const cached = readers.get(language);
+  if (cached) return cached;
+  const request = loadReader(language);
+  readers.set(language, request);
+  void request.catch(() => readers.delete(language));
+  return request;
+}
+
 function Book({ language, close }: { language: LearningLanguage; close(): void }) {
   const [attempt, setAttempt] = useState(0);
   const [book, setBook] = useState<Awaited<ReturnType<typeof loadReader>> | 'error'>();
   useEffect(() => {
     let active = true;
-    void loadReader(language).then(result => { if (active) setBook(result); },
+    void getReader(language).then(result => { if (active) setBook(result); },
       () => { if (active) setBook('error'); });
     return () => { active = false; };
   }, [language, attempt]);
@@ -38,8 +50,12 @@ export function ResourceDialog({ language }: { language: LearningLanguage }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const title = language === 'fr' ? 'Recursos' : 'Resources';
+  function prepare() {
+    if (!networkHints()?.saveData) void getReader(language);
+  }
   return <div className="ll-reference">
     <button type="button" className="ll-button ll-tool-button" aria-haspopup="dialog" aria-controls={id}
+      onPointerDown={prepare} onFocus={prepare}
       aria-expanded={open} onClick={() => { dialog.current?.showModal(); void sounds?.play('navigate'); setOpen(true); }}>
       <span className="ll-tool-icon"><Icon name="reference" size={26} /></span>
       <span>{title}</span>

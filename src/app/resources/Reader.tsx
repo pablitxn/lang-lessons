@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { findResources, sections, type Library, type Resource, type Section } from '../../content/resources/library';
 import { Icon } from '../../ui/Icon';
 import { useInterfaceSounds } from '../../ui/interface-sounds-context';
@@ -16,7 +16,7 @@ function Index({ library, selected, visit, visible }: {
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const searching = Boolean(query.trim());
-  const results = findResources(library, section, query);
+  const results = useMemo(() => findResources(library, section, query), [library, section, query]);
 
   useLayoutEffect(() => {
     if (!searching) setSection(selected?.section ?? 'tenses');

@@ -9,6 +9,7 @@ import type { PersistedSessionServices, SessionProgressBinding } from './Persist
 import { AccountShell, type AccountState } from '../features/accounts/AccountShell';
 import { ProfileSettings } from '../features/accounts/ProfileSettings';
 import { ApplicationRequestError, createApplicationClient } from '../platform/application-client';
+import type { AccountSettingsApi } from '../platform/account-settings';
 import { createIssuedProgressSender } from '../foundation/issued-progress';
 import type { CurrentUser, PracticeEvent, ProgressBatchResult } from '../contracts';
 export type DurableProgressFactory = (actorId: string, sessionId: string, send: (events: readonly PracticeEvent[]) => Promise<ProgressBatchResult>) => SessionProgressBinding | Promise<SessionProgressBinding>;
@@ -27,7 +28,7 @@ const ProfessorStudents = lazy(() => import('../features/professor')
 export function LearningApplication({ loadLesson, progressFactory }: { loadLesson: LessonFactory; progressFactory?: DurableProgressFactory }) {
   const [enabled, setEnabled] = useState<boolean | 'failed' | null>(null);
   const [configAttempt, setConfigAttempt] = useState(0);
-  const [state, setState] = useState<AccountState>({ status: 'loading' });
+  const [state, setState] = useState<AccountState & { preferences?: AccountSettingsApi }>({ status: 'loading' });
   const authEpoch = useRef(0);
   const authenticationGeneration = useRef(0);
   const logoutActive = useRef(false);
@@ -38,7 +39,10 @@ export function LearningApplication({ loadLesson, progressFactory }: { loadLesso
   const refresh = useCallback(async () => {
     if (logoutActive.current) return;
     const epoch = ++authEpoch.current;
-    try { const user = await client.me(); if (epoch === authEpoch.current && !logoutActive.current) setState({ status: 'authenticated', user }); }
+    try {
+      const account = await client.openAccount();
+      if (epoch === authEpoch.current && !logoutActive.current) setState({ status: 'authenticated', ...account });
+    }
     catch (error) { if (epoch === authEpoch.current && !logoutActive.current) setState({ status: error instanceof ApplicationRequestError && error.status === 401 ? 'anonymous' : 'error' }); }
   }, [client]);
   const signOut = useCallback(async () => {
@@ -111,7 +115,8 @@ export function LearningApplication({ loadLesson, progressFactory }: { loadLesso
     {enabled === null ? 'Opening Lang Lessons…' : 'Checking your account…'}
   </LoadingStatus>;
   if (signingOut && !user) return <LoadingStatus variant="page">Signing out…</LoadingStatus>;
-  if (user?.role === 'student' && services) return <StudentApplication user={user} key={JSON.stringify([user.id, user.role, user.capabilities])} services={services} client={client} onSignOut={signOut} onProfileUpdated={updateProfile} />;
+  if (user?.role === 'student' && services) return <StudentApplication user={user} key={JSON.stringify([user.id, user.role, user.capabilities])}
+    services={services} preferences={state.preferences ?? client.preferences} client={client} onSignOut={signOut} onProfileUpdated={updateProfile} />;
   return <AccountShell state={state} loginApi={client.login} onSignOut={signOut}
     onRetry={() => { setState({ status: 'loading' }); void refresh(); }}
     profileSettings={user ? <ProfileSettings user={user} onSave={client.profile.update} onUpdated={updateProfile} /> : undefined} onAuthenticated={next => { authenticationGeneration.current++; authEpoch.current++; setState({ status: 'authenticated', user: next }); }}>

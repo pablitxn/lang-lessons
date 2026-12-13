@@ -155,6 +155,12 @@ provider's documented 60-minute maximum plus a conservative setup margin),
 without inferring whether the historical call connected. Entry reconciles those
 expired receipts without sending a provider request.
 
+An authenticated `/api/me` request can opt into `x-learning-preferences: include`.
+The server reads the student's own preferences under the same identity. The
+client validates this snapshot and uses it once for that account opening. Older
+servers and missing or malformed snapshots use the independent preferences read.
+Refreshes and conflict retries always read again.
+
 The student catalog defers staff panels, the practice runtime and curricula
 until after the initial render. Focus, pointer down or 100 ms of mouse hover
 can prepare the selected card's modules. With a coarse primary pointer, a visible
@@ -178,6 +184,14 @@ and the first verb's photo order, then decodes a single reviewed local photo.
 The reservation is consumed once per entry. A saved exercise always takes
 precedence. The next photo waits until the current image has loaded or failed.
 
+The progress dialog can load the local storage module alongside its current
+session request. Only an authorized session in the selected language triggers
+a draft read. The resource button can prepare the reader and selected library
+on focus or pointer down. Both skip speculative downloads under data saver.
+Neither dialog needs the practice runtime. Resource search indexes titles once
+and keeps reading order within each relevance group. The sentence dictionary
+indexes only static verb forms and leaves ambiguous spellings unresolved.
+
 The browser requests a written stream on explicit practice entry with
 `x-learning-written-stream: open`. The server issues the ID in the transaction
 that selects the authorized open session. Replaying the same operation returns
@@ -186,6 +200,21 @@ unused stream, which records no interaction or time. Older servers omit
 `writtenStreamId` and the client retains the separate `/api/learning/usage/open`
 request after draft validation. A malformed ID fails entry. No schema migration
 or change to the saved draft format is required.
+
+Single `/api/learning/usage/written` receipts advertise an optional `batchSize`.
+Without it the queue keeps the single-observation protocol. Already pending,
+consecutive input and tap observations from one stream can share a request
+of up to 64 rows. Visibility changes stay separate. Each batch uses one locked
+session and one database timestamp. Every row retains its own sequence, event
+ID and receipt. Duplicate prefixes keep their original timestamps. The browser
+checks the complete ordered reply before removing those rows in one IndexedDB
+transaction. Recovery never relies on a client timestamp or an answer payload.
+
+Concurrent progress submissions and exit can share a canonical journal fence
+only when the final durable scan began after the caller queued its work and no
+new local work has arrived. A later exit scans again for other tabs' writes.
+The mounted sender can reuse the last issued exercise identity for the same
+session, local exercise and generation. The server still authorizes each commit.
 
 The sentence session checks normalized translations against cached variants of
 authored examples. Simple Latin text uses string comparisons. Combining marks

@@ -25,6 +25,8 @@ export function createQueuedProgressSink(options: {
   let work: Promise<unknown> = Promise.resolve();
   let localWrites: Promise<void> = Promise.resolve();
   let enqueueRevision = 0;
+  let scan = 0;
+  let completed: { scan: number; revision: number; fence: ProgressFence } | undefined;
   let state: ProgressQueueStatus = { phase: 'loading', pending: 0, unsaved: 0, error: null };
   const unsaved = () => stages.reduce((count, batch) => count + batch.length, 0);
   function publish(patch: Partial<ProgressQueueStatus>) {
@@ -60,12 +62,20 @@ export function createQueuedProgressSink(options: {
     localWrites = saved.catch(() => {});
     return saved;
   }
-  async function drain(): Promise<ProgressFence> {
+  async function drain(afterScan: number): Promise<ProgressFence> {
     // Persist captured work even when logout happened meanwhile; never send it as another user.
-    await persist(); current(); publish({ phase: 'syncing', error: null });
+    await persist(); current();
+    // A concurrent submit or exit may already have scanned storage and read
+    // the canonical fence since this caller queued its work. A later flush
+    // always needs a new scan, including writes made by other tabs.
+    if (completed && completed.scan > afterScan && completed.revision === enqueueRevision && state.phase === 'idle') {
+      return completed.fence;
+    }
+    publish({ phase: 'syncing', error: null });
     for (;;) {
       await persist();
       const observedEnqueueRevision = enqueueRevision;
+      scan++;
       let pending: readonly PracticeEvent[];
       try { pending = await options.store.list(scope); } catch { fail('local-write'); }
       publish({ pending: pending.length }); current();
@@ -75,6 +85,7 @@ export function createQueuedProgressSink(options: {
         current();
         const finalFence = fence(value);
         if (stages.length || enqueueRevision !== observedEnqueueRevision) continue;
+        completed = { scan, revision: observedEnqueueRevision, fence: finalFence };
         publish({ phase: 'idle', pending: 0, error: null }); return finalFence;
       }
       const batch = pending.slice(0, 100);
@@ -103,21 +114,25 @@ export function createQueuedProgressSink(options: {
     submit(input) {
       if (disabled || !options.isCurrentUser()) return Promise.reject(new Error('Progress session is inactive.'));
       const batch = scopedEvents(scope, input); stages.push(batch); enqueueRevision++;
+      const afterScan = scan;
       publish({ phase: 'pending', error: null });
       const saved = persist();
       return saved.then(() => serialize(async () => {
-        let currentFence = await drain();
+        let currentFence = await drain(afterScan);
         // Another tab may have acknowledged and removed our rows. Replay unchanged IDs
         // once to obtain this caller's receipts; the server returns duplicates.
         if (batch.some(event => !receipts.has(event.eventId))) {
-          stages.push(batch); enqueueRevision++; currentFence = await drain();
+          stages.push(batch); enqueueRevision++; currentFence = await drain(scan);
         }
         const acknowledgments = batch.map(event => receipts.get(event.eventId));
         if (acknowledgments.some(ack => !ack)) fail('invalid-receipt');
         return { status: 'committed' as const, acknowledgments: acknowledgments as PracticeEventAck[], current: currentFence };
       }));
     },
-    flush: () => persist().then(() => serialize(drain)),
+    flush() {
+      const afterScan = scan;
+      return persist().then(() => serialize(() => drain(afterScan)));
+    },
     getSnapshot: () => state,
     subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     deactivate() { disabled = true; publish({ phase: 'inactive', error: 'identity-changed' }); },

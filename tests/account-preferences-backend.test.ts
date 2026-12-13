@@ -26,6 +26,34 @@ test('account preferences require the complete exact schema and reject extra fie
 });
 
 const origin = 'http://127.0.0.1:5174';
+test('only signed-in students can opt into their own preferences alongside the current account', async () => {
+  let role = 'student'; let available = true;
+  const identity = { userId: 'owner' };
+  const preferences = { settings: DEFAULT_SETTINGS, revision: 5 };
+  const calls: unknown[] = [];
+  const handler = createLearningHttpHandler({
+    origin, allowRequest: async () => true, auth: { identity: async () => identity },
+    accounts: { me: async () => ({ id: identity.userId, role }) },
+    preferences: { read: async (actor: unknown) => {
+      calls.push(actor);
+      if (!available) throw new Error('Unavailable');
+      return preferences;
+    } },
+  } as unknown as LearningHttpServices);
+  const read = async (include: boolean) => {
+    const response = await handler(new Request(origin + '/api/me', { headers: include ? { 'x-learning-preferences': 'include' } : {} }), '127.0.0.1');
+    assert.equal(response?.headers.get('cache-control'), 'private, no-store');
+    return response!.json();
+  };
+  assert.deepEqual(await read(false), { id: 'owner', role });
+  assert.deepEqual(await read(true), { id: 'owner', role, preferences });
+  available = false;
+  assert.deepEqual(await read(true), { id: 'owner', role });
+  role = 'professor';
+  assert.deepEqual(await read(true), { id: 'owner', role });
+  assert.deepEqual(calls, [identity, identity]);
+});
+
 test('preferences HTTP preserves authenticated identity, origin guards, body bounds and revision conflicts', async () => {
   let authenticated = true; let stale = false; const calls: unknown[] = [];
   const preferences = {

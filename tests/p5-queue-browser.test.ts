@@ -56,6 +56,15 @@ test('real IndexedDB survives reload, isolates users/sessions and rolls back a f
       const duplicate = await usage.append(scope, 'server-stream', 'input-event', 'input');
       for (const row of usageRows) await usage.acknowledge(scope, row);
       const hidden = await usage.append(scope, 'server-stream', 'hidden-event', 'hidden');
+      const inputs = await Promise.all(['one', 'two', 'three'].map(id => usage.append(scope, 'server-stream', id, 'input')));
+      let rolledBack = false;
+      try { await usage.acknowledgeBatch(scope, [inputs[0], { ...inputs[1], kind: 'tap' }]); }
+      catch { rolledBack = true; }
+      if (!rolledBack || (await usage.list(scope)).length !== 4) throw new Error('Partial acknowledgment');
+      await usage.acknowledgeBatch(scope, inputs.slice(0, 2));
+      const remaining = await usage.list(scope);
+      if (remaining.length !== 2 || remaining[1].eventId !== 'three') throw new Error('Concurrent append lost');
+      await usage.acknowledge(scope, inputs[2]);
       const otherUsage = await usage.list({ userId: 'b', sessionId: 'session' });
       const usageSessions = await usage.pendingSessions('a');
       await usage.close(); indexedDB.deleteDatabase(`${name}-usage`);

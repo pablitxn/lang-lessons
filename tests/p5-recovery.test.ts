@@ -91,6 +91,41 @@ test('concurrent submit and no-call flush include every queued event and never c
   assert.deepEqual(await closing, { sessionId: 'session', journalRevision: 2 });
   assert.equal((await store.list(scope)).length, 0);
 });
+test('a burst and concurrent exit share a fresh fence but a later flush still discovers other tabs', async () => {
+  const store = new MemoryStore(); const remote = server();
+  let reads = 0;
+  const sink = createQueuedProgressSink({ scope, store, isCurrentUser: () => true, send: remote.send,
+    readFence: async () => { reads++; return remote.readFence(); } });
+  const submissions = Array.from({ length: 30 }, (_, i) => sink.submit([event(i + 1)]));
+  const exit = sink.flush();
+  const results = await Promise.all(submissions);
+  assert.equal((await exit).journalRevision, 30);
+  assert.equal(reads, 1);
+  for (const [index, result] of results.entries()) {
+    assert.ok(result.status === 'committed');
+    assert.equal(result.acknowledgments[0]!.eventId, event(index + 1).eventId);
+  }
+  await store.enqueue(scope, [event(31)]);
+  assert.equal((await sink.flush()).journalRevision, 31);
+  assert.equal(reads, 2);
+});
+
+test('an exit requested during an outstanding fence requires a later durable scan', async () => {
+  const store = new MemoryStore(); const remote = server();
+  let release!: () => void; let started!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  const scanning = new Promise<void>(resolve => { started = resolve; });
+  const sink = createQueuedProgressSink({ scope, store, isCurrentUser: () => true, send: remote.send,
+    readFence: async () => { const result = await remote.readFence(); started(); await held; return result; } });
+  const first = sink.submit([event()]);
+  await scanning;
+  await store.enqueue(scope, [event(2)]);
+  const exit = sink.flush();
+  release();
+  assert.equal((await first).current.journalRevision, 1);
+  assert.equal((await exit).journalRevision, 2);
+});
+
 test('strict queue schema excludes raw answers, transcripts and wrong-session events', () => {
   const sink = createQueuedProgressSink({ scope, store: new MemoryStore(), isCurrentUser: () => true, ...server() });
   assert.throws(() => sink.submit([{ ...event(), transcript: 'private' } as unknown as PracticeEvent]), /Invalid progress/);

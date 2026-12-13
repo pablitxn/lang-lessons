@@ -8,6 +8,17 @@ import { loadVerbPractice } from '../src/features/verbs/load-practice';
 import { createVerbSession, preparePictureOpening } from '../src/features/verbs/practice-session';
 import { VerbFixtureAdapter } from '../src/features/verbs/__fixtures__/adapter';
 
+test('dictionary index distinguishes repeated forms, ambiguous entries and separate collections', async () => {
+  const practice = await loadVerbPractice('en', 'verb-visible');
+  const verb = practice.verbs.find(item => item.id === 'cut')!;
+  const unique = { ...practice, verbs: [verb] };
+  const ambiguous = { ...practice, verbs: [verb, { ...verb }] };
+  assert.equal(lookupVerbInPractice(unique, 'en', 'cut', '')?.verb, verb);
+  assert.equal(lookupVerbInPractice(ambiguous, 'en', 'cut', ''), null);
+  assert.equal(lookupVerbInPractice({ ...unique, dictionary: new Map() }, 'en', 'cut', ''), null);
+  assert.equal(lookupVerbInPractice(practice, 'en', 'cut', '')?.verb, verb);
+});
+
 for (const language of ['en', 'fr'] as const) {
   test(`${language} preparing a picture preserves the verb order and photo rotations across rounds`, async () => {
     const practice = await loadVerbPractice(language, 'verb-image');

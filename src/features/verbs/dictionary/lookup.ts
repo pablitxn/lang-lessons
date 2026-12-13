@@ -1,12 +1,32 @@
-import { getFormGuidance, getVerbForms, type LearningLanguage } from '../../../contracts';
+import { getFormGuidance, getVerbForms, type LearningLanguage, type VerbEntry } from '../../../contracts';
 import type { VerbPracticeData } from '../load-practice';
+
+// Index only static curriculum forms. Never retain the learner's word or draft.
+const forms = {
+  en: new WeakMap<readonly VerbEntry[], Map<string, VerbEntry | null>>(),
+  fr: new WeakMap<readonly VerbEntry[], Map<string, VerbEntry | null>>(),
+};
+
+function formIndex(verbs: readonly VerbEntry[], language: LearningLanguage) {
+  const cached = forms[language].get(verbs);
+  if (cached) return cached;
+  const index = new Map<string, VerbEntry | null>();
+  for (const verb of verbs) {
+    const spellings = new Set<string>();
+    for (const form of getVerbForms(verb)) {
+      for (const value of getFormGuidance(verb, form)?.accepted ?? []) spellings.add(value.toLocaleLowerCase(language));
+    }
+    // The same spelling across forms of one verb is fine. Across verbs it is ambiguous.
+    for (const spelling of spellings) index.set(spelling, index.has(spelling) ? null : verb);
+  }
+  forms[language].set(verbs, index);
+  return index;
+}
 
 /** Only unambiguous forms can use a reviewed curriculum entry. */
 export function lookupVerbInPractice(practice: Pick<VerbPracticeData, 'verbs' | 'dictionary'>, language: LearningLanguage, normalized: string, draft: string) {
-  const candidates = practice.verbs.filter(verb =>
-    getVerbForms(verb).some(form => getFormGuidance(verb, form)?.accepted.some(value => value.toLocaleLowerCase(language) === normalized)));
-  if (candidates.length !== 1) return null;
-  const verb = candidates[0]!;
+  const verb = formIndex(practice.verbs, language).get(normalized);
+  if (!verb) return null;
   const entry = practice.dictionary.get(verb.id);
   return entry ? { verb, entry, usage: usageInDraft(language, normalized, draft) } : null;
 }
