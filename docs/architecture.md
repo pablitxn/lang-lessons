@@ -292,7 +292,7 @@ checkout concerned setup; the later implementation mandate now authorizes code.
 | State | Feature-owned React state; shared pure contract policies; one root voice session | Cross-device synchronization is authorized |
 | Persistence | Versioned localStorage for non-sensitive preferences only; memory for lesson evidence | Durable progress requirements and deletion policy are agreed |
 | Voice | Provider-neutral adapter; live WebRTC in the application; deterministic adapters only in tests; transport through a same-origin server SDP broker | Comparative real-audio evaluations justify a provider change |
-| Provider candidate | OpenAI Realtime, configurable server-side model; no claim of provider quality or account access | Scoped credentials, budget and audio evaluation become available |
+| Voice provider | GPT-Live 1.1 with a parallel Realtime audio assessor | Compare time to speech, interruptions, evidence quality and cost |
 | Backend | Minimal Node HTTP broker for local opt-in voice; no database or account system; optional content-free Phoenix/OTLP tracing | Public hosting/authentication are selected |
 | Hosting | Loopback-only local dev/build preview; no deployment target | Separate deployment mandate |
 | Sentence advancement | Explicit Continue only after translation and explanation | Product owner decides EN-Q07 |
@@ -426,13 +426,18 @@ a separate visibility state and must preserve current stage and evidence.
 
 ## Voice, cost and privacy boundary
 
-The consulted [official WebRTC guide](https://developers.openai.com/api/docs/guides/voice-webrtc?voice-api=realtime)
-describes a server SDP exchange at `/v1/realtime/calls`. Use a same-origin broker;
-permanent API keys stay server-side. The browser carries audio through WebRTC
-and receives structured data-channel events. Model selection remains configurable.
-This documentation establishes a transport candidate, not linguistic quality.
+The browser sends a single microphone stream via [Live WebRTC](https://developers.openai.com/api/docs/guides/voice-webrtc?api=live).
+The same-origin broker creates a GPT-Live 1.1 session through `/v1/live/sessions`.
+Only the server can attach the audio assessor. It forwards reflected microphone
+audio to the independent Realtime session for structured oral assessment.
+The browser gates playback by stage. Spoken grammar discussion may run
+in parallel with assessment after translation acceptance. The player
+screens transcript fragments, suppresses stale speech and isolates the
+grader from the concurrent coaching reply. The app preserves the reviewed
+envelope for hidden answers. See
+[voice integration](voice-integration.md) for transport, cost and timing limits.
 
-The home catalog makes no microphone or external requests. Opening a lesson
+The home catalog makes no microphone or external requests. An explicit call action
 starts voice after a same-origin service readiness check; browser permission is
 requested if needed. The service needs explicit local opt-in and configured
 server credentials. Paid validation retains its separate authorization boundary. Reject cross-origin broker requests, cap body size, avoid

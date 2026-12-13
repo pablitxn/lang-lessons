@@ -15,9 +15,9 @@ function mockedTransport() {
       if (!response) return;
       this.requestId = response.metadata.request_id;
       this.instructions = response.instructions;
-      this.modality = response.output_modalities[0];
+      this.operation = response.tool_choice === 'none' ? 'speech' : 'result';
     },
-    requestId: '', instructions: '', modality: '',
+    requestId: '', instructions: '', operation: '',
   };
   const voice = createRealtimeVoiceAdapter({ dependencies: {
     getUserMedia: async () => ({ getTracks: () => [track], getAudioTracks: () => [track] }) as unknown as MediaStream,
@@ -53,29 +53,29 @@ test('a resumed explanation uses the accepted translation until the learner revi
   const requestId = channel.requestId;
   const response = { id: 'translation-response', metadata: { request_id: requestId } };
   receive({ type: 'response.created', response });
-  receive({ type: 'response.done', response: { ...response, status: 'completed', output: [{
+  receive({ type: 'response.done', response: { ...response, status: 'completed', usage: { input_token_details: { audio_tokens: 10 } }, output: [{
     type: 'function_call', name: 'report_lesson_result', arguments: JSON.stringify({
       requestId, intent: 'practice', coachText: 'What message do you want to express?',
       results: [{ obligation: 'translation', status: 'accepted', audioClear: true, feedback: 'Correct.' }],
     }),
   }] } });
   assert.equal(session.getSnapshot().assessment.sentenceStage, 'explanation');
-  assert.equal(channel.modality, 'audio');
+  assert.equal(channel.operation, 'speech');
   assert.doesNotMatch(session.getSnapshot().coachText, /What message/);
   runtime.stop(); await runtime.start();
   speak('explanation', 'I am explaining the tense.');
-  assert.equal(channel.modality, 'text');
+  assert.equal(channel.operation, 'result');
   assert.ok(channel.instructions.includes(translation));
   const explanationId = channel.requestId;
   receive({ type: 'response.done', response: { id: 'explanation', metadata: { request_id: explanationId },
-    status: 'completed', output: [{
+    status: 'completed', usage: { input_token_details: { audio_tokens: 10 } }, output: [{
       type: 'function_call', name: 'report_lesson_result', arguments: JSON.stringify({
         requestId: explanationId, intent: 'practice', coachText: 'Please explain again.',
         results: ['tense', 'structure', 'meaning-fit'].map(obligation => ({ obligation, status: 'accepted', audioClear: true, feedback: 'Correct.' })),
       }),
     }] } });
   assert.equal(session.getSnapshot().assessment.sentenceStage, 'complete');
-  assert.equal(channel.modality, 'audio');
+  assert.equal(channel.operation, 'speech');
   assert.match(session.getSnapshot().coachText, /Completaste/);
   runtime.stop(); session.reviseTranslation(); await runtime.start();
   speak('revised', 'I will try again.');
@@ -110,10 +110,16 @@ for (const kind of ['utterance', 'typed'] as const) {
         const response = { id: `response-${status}`, metadata: { request_id: requestId } };
         receive({ type: 'response.created', response });
         const results = [{ obligation, status, audioClear: true, feedback: 'Mock feedback.' }];
-        receive({ type: 'response.done', response: { ...response, status: 'completed', output: [{
+        receive({ type: 'response.done', response: { ...response, status: 'completed', usage: { input_token_details: { audio_tokens: 10 } }, output: [{
           type: 'function_call', name: 'report_lesson_result',
           arguments: JSON.stringify({ requestId, results, intent: 'practice', coachText: '' }),
         }] } });
+        // The local cue for an empty spoken line holds completion through playback.
+        assert.equal(channel.operation, 'speech');
+        const speech = { id: `cue-${status}`, metadata: { request_id: channel.requestId } };
+        receive({ type: 'response.created', response: speech });
+        receive({ type: 'response.done', response: { ...speech, status: 'completed' } });
+        receive({ type: 'output_audio_buffer.stopped', response_id: speech.id });
       } else await voice.submit({ ...context, inputId, kind, text, attempts });
       const snapshot = controller.getSnapshot();
       assert.equal(snapshot.evidence[obligation]?.status, status, `Assessment events: ${events.join(', ')}`);

@@ -11,7 +11,7 @@ export interface ConfirmCloseRequest extends SessionMutation { readonly finalPro
 export interface CloseResult { readonly sessionId: string; readonly operationId: string; readonly status: 'closed'; readonly revision: number; readonly feedback: FeedbackState }
 export interface SessionCommands {
   create(input: { mode: LessonMode; language?: LearningLanguage; operationId: string }): Promise<SessionSnapshot>;
-  read(sessionId: string): Promise<SessionSnapshot>;
+  read(sessionId: string, signal?: AbortSignal): Promise<SessionSnapshot>;
   startCall(input: SessionMutation): Promise<{ session: SessionSnapshot; segment: CallSegmentRef }>;
   stopCall(input: SessionMutation & { segment: CallSegmentRef }): Promise<SessionSnapshot>;
   confirmClose(input: ConfirmCloseRequest): Promise<CloseResult>;

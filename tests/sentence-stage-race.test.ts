@@ -27,12 +27,13 @@ test('speech begun before translation acceptance cannot acquire explanation obli
   };
   const runtime = createSessionRuntime(voice, sessionId);
   const sentence = SENTENCES.find(entry => entry.id === 'sentence-since-2020')!;
-  const session = createSentenceSession({ voice: runtime.voice, sessionId, clock, difficulty: sentence.difficulty,
+  const session = createSentenceSession({ voice: runtime.voice, sessionId, clock, difficulty: sentence.difficulty, claimUtterance: runtime.claimUtterance,
     sentences: [sentence], random: () => 0, onComplete() {} });
   const receive = (event: object) => protocol.receive(JSON.stringify(event));
   const lastRequest = () => ((requests.filter(event => event.type === 'response.create').at(-1)!.response as Record<string, unknown>).metadata as { request_id: string }).request_id;
   const finish = (requestId: string, obligations: readonly string[]) => receive({ type: 'response.done', response: {
-    metadata: { request_id: requestId }, status: 'completed', output: [{ type: 'function_call', name: 'report_lesson_result', arguments: JSON.stringify({
+    id: `provider-${requestId}`, metadata: { request_id: requestId }, status: 'completed', usage: { input_token_details: { audio_tokens: 10 } },
+    output: [{ type: 'function_call', name: 'report_lesson_result', arguments: JSON.stringify({
       requestId, intent: 'practice', results: obligations.map(obligation => ({ obligation, status: 'accepted', audioClear: true, feedback: 'Injected verdict.' })),
     }) }],
   } });

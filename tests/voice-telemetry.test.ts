@@ -1,3 +1,4 @@
+import { liveAnswer, mockAssessment } from './helpers/live-broker';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
@@ -169,8 +170,8 @@ test('broker validates the telemetry origin, receipt and schema before export wi
   let calls = 0; const origin = 'http://127.0.0.1:5174';
   const config = { ...readBrokerConfig({}), enabled: true, apiKey: 'FAKE_PROVIDER_KEY' };
   const server = createRealtimeServer(config, async () => {
-    calls++; return new Response('v=0\r\nfixture-answer', { headers: { Location: '/v1/realtime/calls/rtc_fixture' } });
-  }, telemetry);
+    calls++; return liveAnswer();
+  }, telemetry, undefined, undefined, undefined, mockAssessment);
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(async () => { server.closeAllConnections(); server.close(); await telemetry.shutdown(); });
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

@@ -1,10 +1,11 @@
 """Mutation checks for curriculum invariants and required authored oracle coverage."""
 
 import copy
-import importlib.util
 import hashlib
+import importlib.util
 import tempfile
 import unittest
+from functools import cache
 from pathlib import Path
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "check_content.py"
@@ -12,16 +13,27 @@ SPEC = importlib.util.spec_from_file_location("curriculum_check", MODULE_PATH)
 CONTENT = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CONTENT)
 
+# The JSON mutations share immutable repository photos. Recheck each ledger
+# entry against the same digest, JPEG signature and size on every pass.
+inspect_fixture_photo = cache(CONTENT.inspect_photo)
 
-class ContentIntegrityTests(unittest.TestCase):
+
+class ContentMutationTestCase(unittest.TestCase):
     def setUp(self):
-        self.data = copy.deepcopy(CONTENT.load_content())
+        self.data = CONTENT.load_content()
 
-    def assertViolation(self, fragment):
-        self.assertTrue(any(fragment in e for e in CONTENT.validate(self.data)), CONTENT.validate(self.data))
+    def validate(self):
+        return CONTENT.validate(self.data, photo_reader=inspect_fixture_photo)
 
+    def assertViolation(self, fragment, *others):
+        errors = self.validate()
+        for expected in (fragment, *others):
+            self.assertTrue(any(expected in error for error in errors), f"Missing {expected!r} in {errors}")
+
+
+class ContentIntegrityTests(ContentMutationTestCase):
     def test_authored_content_meets_integrity_contract(self):
-        self.assertEqual(CONTENT.validate(self.data), [])
+        self.assertEqual(self.validate(), [])
 
     def test_random_inventory_cannot_add_a_twenty_sixth_verb(self):
         self.data["verbs.json"]["verbs"].append(copy.deepcopy(self.data["verbs.json"]["verbs"][0]))
@@ -87,8 +99,7 @@ class ContentIntegrityTests(unittest.TestCase):
     def test_difficulty_axes_must_be_independently_represented(self):
         for s in self.data["sentences.json"]["sentences"]:
             s["difficulty"]["vocabulary"] = s["difficulty"]["grammar"]
-        self.assertViolation("vocabulary cannot vary at fixed grammar")
-        self.assertViolation("grammar cannot vary at fixed vocabulary")
+        self.assertViolation("vocabulary cannot vary at fixed grammar", "grammar cannot vary at fixed vocabulary")
 
     def test_uncertain_speech_cannot_be_a_learner_error(self):
         c = next(c for c in self.data["evaluation-fixtures.json"]["cases"] if c["id"] == "uncertain-tense")
@@ -99,15 +110,12 @@ class ContentIntegrityTests(unittest.TestCase):
         c = next(c for c in self.data["evaluation-fixtures.json"]["cases"] if c["id"] == "uncertain-negative")
         c["preserve"] = []
         c["never_infer"] = []
-        self.assertViolation("missing uncertainty protections")
-        self.assertViolation("prior accepted evidence")
+        self.assertViolation("missing uncertainty protections", "prior accepted evidence")
 
     def test_no_spoiler_oracles_cover_indirect_and_pending_leaks(self):
         cases = self.data["evaluation-fixtures.json"]["cases"]
         self.data["evaluation-fixtures.json"]["cases"] = [c for c in cases if c["id"] not in {"hint-encoded-leak", "hint-metalanguage-leak", "hint-pending-no-reveal"}]
-        self.assertViolation("hint-encoded-leak")
-        self.assertViolation("hint-metalanguage-leak")
-        self.assertViolation("hint-pending-no-reveal")
+        self.assertViolation("hint-encoded-leak", "hint-metalanguage-leak", "hint-pending-no-reveal")
 
     def test_authored_hints_cannot_be_relabelled_runtime_evidence(self):
         c = next(c for c in self.data["evaluation-fixtures.json"]["cases"] if c["id"] == "hint-full-answer")
@@ -117,8 +125,7 @@ class ContentIntegrityTests(unittest.TestCase):
     def test_dangling_content_and_source_references_are_rejected(self):
         self.data["evaluation-fixtures.json"]["cases"][0]["content_ref"] = "verb-fly"
         self.data["verbs.json"]["verbs"][0]["source_refs"] = ["invented-source"]
-        self.assertViolation("dangling fixture content reference")
-        self.assertViolation("unknown source reference")
+        self.assertViolation("dangling fixture content reference", "unknown source reference")
 
     def test_image_brief_cannot_claim_a_reviewed_asset(self):
         self.data["verbs.json"]["verbs"][0]["image_cue"]["asset_status"] = "licensed"
@@ -134,15 +141,13 @@ class ContentIntegrityTests(unittest.TestCase):
         cue = self.data["verbs.json"]["verbs"][0]["image_cue"]
         cue["src"] = "https://example.com/cue.svg"
         cue["context_es"] = ""
-        self.assertViolation("missing or invalid local asset reference")
-        self.assertViolation("missing nonvisual/context/ambiguity cue")
+        self.assertViolation("missing or invalid local asset reference", "missing nonvisual/context/ambiguity cue")
 
     def test_photograph_validation_rejects_generated_assets_and_missing_rights(self):
         asset = self.data['asset-ledger.json']['assets'][0]
         asset['media_type'] = 'ai-generated'
         asset['license_url'] = ''
-        self.assertViolation('only reviewed real photographs')
-        self.assertViolation('missing HTTPS provenance license_url')
+        self.assertViolation('only reviewed real photographs', 'missing HTTPS provenance license_url')
 
     def test_photograph_validation_rejects_html_disguised_as_jpeg(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -150,10 +155,20 @@ class ContentIntegrityTests(unittest.TestCase):
             asset = self.data['asset-ledger.json']['assets'][0].copy()
             file = root / asset['file']
             file.parent.mkdir(parents=True)
+            failures = []
+
+            def require(condition, message):
+                if not condition:
+                    failures.append(message)
+
+            file.write_bytes((CONTENT.ROOT.parents[1] / asset['file']).read_bytes())
+            CONTENT.validate_asset(asset, root, require)
+            self.assertEqual(failures, [])
+
+            # Replacing a file at the same path must invalidate its signature.
             file.write_bytes(b'<html>Download unavailable</html>')
             asset['sha256'] = hashlib.sha256(file.read_bytes()).hexdigest()
-            failures = []
-            CONTENT.validate_asset(asset, root, lambda condition, message: failures.append(message) if not condition else None)
+            CONTENT.validate_asset(asset, root, require)
             self.assertTrue(any('invalid JPEG signature' in message for message in failures))
 
     def test_additional_photo_requires_unique_identity_and_complete_provenance(self):
@@ -161,28 +176,25 @@ class ContentIntegrityTests(unittest.TestCase):
         self.assertViolation('duplicate photo ID')
 
 
-class PastTenseIntegrityTests(unittest.TestCase):
-    def setUp(self):
-        self.data = copy.deepcopy(CONTENT.load_content())
-
+class PastTenseIntegrityTests(ContentMutationTestCase):
     def test_past_tense_cannot_disappear_from_scope(self):
         self.data['sentences.json']['scope'].remove('past_perfect_continuous')
-        self.assertTrue(any('every supported present/past/future construction' in e for e in CONTENT.validate(self.data)))
+        self.assertViolation('every supported present/past/future construction')
 
     def test_negative_and_question_coverage_cannot_disappear(self):
         for record in self.data['sentences.json']['sentences']:
             if record['primary_tense'] == 'past_simple':
                 record['sentence_form'] = 'affirmative'
-        self.assertTrue(any('negative and question coverage' in e for e in CONTENT.validate(self.data)))
+        self.assertViolation('negative and question coverage')
 
     def test_base_family_progressive_cannot_certify_a_lexical_past_participle(self):
         verb = next(v for v in self.data['verbs.json']['verbs'] if v['lemma'] == 'buy')
         next(e for e in verb['tense_examples'] if e['tense'] == 'past_perfect_continuous')['family'] = 'participle'
-        self.assertTrue(any('wrong form family' in e for e in CONTENT.validate(self.data)))
+        self.assertViolation('wrong form family')
 
     def test_required_auxiliary_error_oracle_cannot_be_marked_correct(self):
         next(c for c in self.data['evaluation-fixtures.json']['cases'] if c['id'] == 'past-did-base')['expected']['decision'] = 'accept'
-        self.assertTrue(any('past-did-base' in e for e in CONTENT.validate(self.data)))
+        self.assertViolation('past-did-base')
 
 
 if __name__ == "__main__":

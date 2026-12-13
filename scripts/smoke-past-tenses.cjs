@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { mkdirSync } = require('node:fs');
 const { join } = require('node:path');
 const { chromium } = require('playwright');
-const { installBrowserTransport } = require('../tests/helpers/browser-transport.cjs');
+const { installBrowserTransport, assessSpeech, readyLiveCall, endLiveCall } = require('../tests/helpers/browser-transport.cjs');
 const authored = require('../content/en-wp-03/sentences.json');
 
 // Actual production UI and protocol with explicit injected media/provider verdicts.
@@ -13,28 +13,11 @@ const authored = require('../content/en-wp-03/sentences.json');
   const origin = `http://127.0.0.1:${port}`;
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium', headless: true,
     env: { ...process.env, XDG_CONFIG_HOME: '/tmp/en-wp08-browser-config', XDG_CACHE_HOME: '/tmp/en-wp08-browser-cache' } });
-  async function assess(page, text, obligations, item) {
-    const count = await page.evaluate(() => window.__voiceTransportFixture.messages.filter(m => m.type === 'response.create').length);
-    await page.evaluate(({ text, item }) => {
-      const channel = window.__voiceTransportFixture.peers.at(-1).channel;
-      const receive = event => channel.onmessage({ data: JSON.stringify(event) });
-      receive({ type: 'input_audio_buffer.speech_started', item_id: item });
-      receive({ type: 'input_audio_buffer.speech_stopped', item_id: item });
-      receive({ type: 'conversation.item.input_audio_transcription.completed', item_id: item, transcript: text });
-    }, { text, item });
-    await page.waitForFunction(count => window.__voiceTransportFixture.messages.filter(m => m.type === 'response.create').length > count, count);
-    await page.evaluate(obligations => {
-      const fixture = window.__voiceTransportFixture;
-      const requestId = fixture.messages.filter(m => m.type === 'response.create').at(-1).response.metadata.request_id;
-      fixture.peers.at(-1).channel.onmessage({ data: JSON.stringify({ type: 'response.done', response: {
-        id: `response-${requestId}`, metadata: { request_id: requestId }, status: 'completed',
-        output: [{ type: 'function_call', name: 'report_lesson_result', arguments: JSON.stringify({ requestId,
-          results: obligations.map(obligation => ({ obligation, status: 'accepted', audioClear: true, feedback: 'Injected browser fixture verdict.' })), intent: 'practice', coachText: '' }) }],
-      } }) });
-    }, obligations);
-  }
   try {
-    for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 1024, height: 768 }]) {
+    // Keep the actual Live playback timers. Each viewport has isolated sessions
+    // and can wait for quiet alongside the others.
+    const viewports = [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 1024, height: 768 }];
+    await Promise.all(viewports.map(async viewport => {
       for (const tense of authored.scope) {
         const choice = tense.replaceAll('_', '-');
         const expected = authored.sentences.find(s => s.difficulty.grammar === 1 && s.difficulty.vocabulary === 1 && s.accepted_examples.some(a => a.tense === tense));
@@ -52,7 +35,7 @@ const authored = require('../content/en-wp-03/sentences.json');
         assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('lang-lessons.account-settings.v1:browser-fixture-student')).settings.sentenceTense), choice);
         await page.getByRole('link', { name: 'Start Sentence practice', exact: true }).click();
         await page.locator('header').getByRole('button', { name: 'Start tutor', exact: true }).click();
-        await page.waitForFunction(() => window.__voiceTransportFixture.peers.at(-1)?.channel?.readyState === 'open');
+        await readyLiveCall(page);
         const lesson = page.locator('.ll-sentences[data-exercise-id]'); const identity = await lesson.getAttribute('data-exercise-id');
         assert.equal(await lesson.locator('.ll-spanish').innerText(), expected.prompt_es);
         assert.equal(await page.getByRole('button', { name: 'Preferences', exact: true }).isEnabled(), true);
@@ -62,7 +45,7 @@ const authored = require('../content/en-wp-03/sentences.json');
         assert.equal(await dock.getByRole('button', { name: /^(Resources|Reference table)$/ }).count(), 0);
         assert.equal(transport.sessionRequests, 1);
         if (tense === 'past_perfect_continuous' && viewport.width === 390) await page.screenshot({ path: join(output, 'sentence-past-perfect-continuous.png'), fullPage: true });
-        await assess(page, expected.accepted_examples[0].text, ['translation'], 'translation-audio');
+        await assessSpeech(page, expected.accepted_examples[0].text, ['translation'], 'translation-audio');
         await page.waitForFunction(() => document.querySelector('.ll-sentences').dataset.stage === 'explanation');
         assert.equal(await lesson.getAttribute('data-exercise-id'), identity);
         // Changing a preference must not replace accepted translation or its explanation stage.
@@ -72,7 +55,7 @@ const authored = require('../content/en-wp-03/sentences.json');
         await page.getByLabel('Sentence tenses', { exact: true }).selectOption(nextTense);
         await page.getByRole('button', { name: 'Close preferences', exact: true }).click();
         assert.equal(await lesson.getAttribute('data-exercise-id'), identity); assert.equal(await lesson.getAttribute('data-stage'), 'explanation');
-        await assess(page, expected.accepted_examples[0].structure, ['tense', 'structure', 'meaning-fit'], 'explanation-audio');
+        await assessSpeech(page, expected.accepted_examples[0].structure, ['tense', 'structure', 'meaning-fit'], 'explanation-audio');
         await page.getByRole('button', { name: 'Next exercise', exact: true }).waitFor();
         assert.equal(await page.getByRole('button', { name: 'Next exercise', exact: true }).locator('svg[data-icon="arrowRight"][aria-hidden="true"]').count(), 1);
         await page.getByRole('button', { name: 'Next exercise', exact: true }).click();
@@ -82,12 +65,13 @@ const authored = require('../content/en-wp-03/sentences.json');
         assert.equal(await lesson.getAttribute('data-stage'), 'translation');
         assert.equal(transport.sessionRequests, 1, 'Preference and exercise changes keep one continuous session');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        await endLiveCall(page);
         assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []);
         console.log(JSON.stringify({ status: 'passed', tense: choice, viewport, checks: ['persisted selection', 'no pre-translation spoilers', 'translation/explanation', 'tools home-only', 'preference preserves progress', 'next prompt applies selection', 'same call'], evidence: 'actual Chromium; injected media and verdicts only' }));
         await context.close();
       }
-    }
-    for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 1024, height: 768 }]) {
+    }));
+    for (const viewport of viewports) {
       for (const tense of authored.scope.filter(tense => tense.startsWith('past_'))) {
         const choice = tense.replaceAll('_', '-');
         const expected = authored.sentences.find(s => s.difficulty.grammar === 1 && s.difficulty.vocabulary === 1 && s.accepted_examples.some(a => a.tense === tense));

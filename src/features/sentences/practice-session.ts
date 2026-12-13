@@ -6,7 +6,7 @@ import type { ProgressSink } from '../../contracts';
 import { createAssessmentController, type AssessmentClock, type AssessmentController, type AssessmentSnapshot, type InteractionPatch } from '../../assessment';
 import { guardTranslationHint, guardTranslationFeedback } from '../../assessment/coaching-policy';
 export { TRANSLATION_HINTS, guardTranslationHint } from '../../assessment/coaching-policy';
-import { isQuiet, sameExercise, type Difficulty, type ExerciseContext, type LearnerInput,
+import { isCurrentAttempt, isQuiet, sameExercise, type Difficulty, type ExerciseContext, type LearnerInput, type Obligation,
   type LearningLanguage, type SentenceEntry, type SentenceTenseSelection, type VoiceAdapter, type VoiceEvent, type VoiceState } from '../../contracts';
 
 export function matchingSentences(difficulty: Difficulty, sentences: readonly SentenceEntry[], tense: SentenceTenseSelection = 'all'): readonly SentenceEntry[] {
@@ -48,6 +48,8 @@ export interface SentenceSessionOptions {
   onWrittenPracticeChange?: (snapshot: WrittenPracticeSnapshot) => void;
   /** Root supplies a stable gate for its ordered close preparation. */
   canWrite?: () => boolean;
+  /** Reserve a final turn before the root forwards unclaimed speech as conversation. */
+  claimUtterance?: (utteranceId: string) => void;
   onProgressError?: () => void;
   clock?: AssessmentClock;
   connectionState?: VoiceState;
@@ -77,6 +79,10 @@ export interface SentenceSession extends WrittenPracticePort {
   dispose(): void;
 }
 
+type OralTurn = Extract<VoiceEvent, { type: 'transcript' | 'audio-committed' }>;
+const usable = (turn: OralTurn) => turn.type === 'audio-committed' || !turn.uncertain && Boolean(turn.text.trim());
+const maxQueuedTurns = 3;
+
 /** Orchestrates the shared controller; there is no feature-owned evidence reducer. */
 export function createSentenceSession(options: SentenceSessionOptions): SentenceSession {
   const voice = options.voice;
@@ -96,6 +102,9 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
   let hintLevel: 0 | 1 | 2 | 3 = 0;
   let hintOrigin: SentenceLessonSnapshot['hintOrigin'] = 'none';
   let utterances = new Set<string>();
+  let awaitingTranscript: string | undefined;
+  const queue: OralTurn[] = [];
+  const queueHold = 'sentence-queued-utterances';
   let view: SentenceLessonSnapshot;
   const listeners = new Set<() => void>();
   const reportProgress = createAssessmentProgress(options.progressSink, () => { if (!disposed) options.onProgressError?.(); });
@@ -120,6 +129,10 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
   function publish() {
     if (disposed) return;
     const assessment = controller.getSnapshot();
+    if (queue.length && (!readyForResponse() || options.canWrite?.() === false || !sameExercise(assessment, queue[0]!.identity))) {
+      clearQueue();
+      return;
+    }
     if (options.canWrite?.() !== false) reportProgress(assessment.evidence, assessment.exerciseId);
     const previous = view;
     const answer = written.getSnapshot();
@@ -149,7 +162,7 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
     const sentence = pick(nextPool, current.mode === 'sentence' ? current.sentence.id : undefined, random);
     voice.interrupt();
     generation++; currentExerciseId = `${identityPrefix}-${generation}`;
-    utterances = new Set(); lastResponse = ''; notice = ''; coachText = ''; hintLevel = 0; hintOrigin = 'none';
+    utterances = new Set(); awaitingTranscript = undefined; lastResponse = ''; notice = ''; coachText = ''; hintLevel = 0; hintOrigin = 'none';
     controller.startExercise(context(sentence));
     return true;
   }
@@ -166,55 +179,124 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
     return !disposed && sameExercise(controller.getSnapshot(), identity);
   }
   function reportFailure(identity: ExerciseContext) {
-    if (!current(identity)) return;
+    if (!current(identity) || options.canWrite?.() === false) return;
     notice = localize('The voice request failed. Previously accepted work is preserved; retry when connected.', 'La solicitud de voz falló. Tu trabajo aceptado se conserva; reintentá cuando haya conexión.');
     controller.handleVoiceEvent({ type: 'error', eventId: `sentence-error-${++sequence}`, sessionId: options.sessionId,
       code: 'provider', retryable: true, message: localize('Voice is unavailable. Please reconnect and try again.', 'La voz no está disponible. Volvé a conectar e intentá de nuevo.') });
   }
   function submit(input: LearnerInput, identity: ExerciseContext) {
-    try { void voice.submit(input).catch(() => reportFailure(identity)); } catch { reportFailure(identity); }
+    const failed = () => {
+      if (input.attempts.length && !input.attempts.some(ref => {
+        const record = controller.getSnapshot().evidence[ref.obligation];
+        return record?.status === 'processing' && isCurrentAttempt(record.ref, ref);
+      })) return;
+      reportFailure(identity);
+    };
+    try { void voice.submit(input).catch(failed); } catch { failed(); }
   }
   function readyForResponse() {
     const { interaction, completed } = controller.getSnapshot();
     return !disposed && !completed && interaction.connection === 'ready' && interaction.intent === 'practice'
       && !interaction.questionPending;
   }
-  function processResponse(text: string, utteranceId: string, uncertain: boolean): boolean {
-    if (utterances.has(utteranceId)) return false;
-    // Even an ineligible final utterance must not be replayed into a later stage.
-    utterances.add(utteranceId);
-    if (!readyForResponse()) return false;
-    const obligations = controller.getOpenObligations();
-    if (!obligations.length || obligations.some(key => controller.getSnapshot().evidence[key]?.status === 'processing')) return false;
+  function processResponse(turn: OralTurn, obligations: readonly Obligation[]) {
+    const { text, utteranceId } = turn;
     const identity = controller.getSnapshot().context;
     const attempts = controller.beginAttempt(obligations, `oral-${oralEpoch}-${++sequence}`);
-    if (!attempts.length) return false;
+    if (!attempts.length) return;
     hintOrigin = 'none'; coachText = '';
-    if (uncertain || !text.trim()) {
+    if (!usable(turn)) {
       notice = localize('The audio was unclear. Please repeat; this is not a learner error.', 'El audio no se entendió. Repetí la respuesta; esto no cuenta como un error.');
       controller.applyBatch({ ...identity, eventId: `unclear-${++sequence}`, results: attempts.map(ref => ({ ref,
         status: 'uncertain', source: { kind: 'audio', utteranceId, audioAvailable: false },
         feedback: localize('The audio needs clarification. Please repeat your response.', 'Hace falta aclarar el audio. Repetí tu respuesta.') })) });
-      return true;
+      return;
     }
-    notice = ''; lastResponse = text;
+    notice = '';
     submit({ ...identity, inputId: `oral-input-${++sequence}`, kind: 'utterance', text, utteranceId, attempts }, identity);
-    publish(); return true;
+    publish();
+  }
+  function clearQueue() {
+    queue.length = 0;
+    controller.setPresentationHold(queueHold, false);
+  }
+  function drainQueue() {
+    if (disposed || !queue.length) return;
+    while (queue.length) {
+      const { context, evidence, sentenceStage } = controller.getSnapshot();
+      const next = queue[0]!;
+      if (!readyForResponse() || options.canWrite?.() === false || !sameExercise(context, next.identity)) break;
+      if (next.sentenceScope?.capturedStage !== sentenceStage) {
+        // Never promote a translation into explanation evidence. After the last
+        // verdict the most recent follow-up can still be a natural question.
+        const latest = queue.at(-1)!;
+        if (sentenceStage === 'complete' && usable(latest)) {
+          submit({ ...context, inputId: `conversation-${++sequence}`, kind: 'utterance',
+            text: latest.text, utteranceId: latest.utteranceId, attempts: [] }, context);
+        } else {
+          notice = localize('Please give a fresh response for this stage.', 'Respondé de nuevo para esta etapa.');
+        }
+        break;
+      }
+      const obligations = controller.getOpenObligations();
+      if (obligations.some(key => evidence[key]?.status === 'processing')) return;
+      queue.shift();
+      processResponse(next, obligations);
+    }
+    clearQueue();
   }
   function receive(event: VoiceEvent) {
     if (disposed || event.sessionId !== options.sessionId) return;
-    if (options.canWrite?.() === false && (event.type === 'assessment' || event.type === 'transcript')) return;
-    const before = controller.getSnapshot();
-    if (event.type === 'transcript') {
-      if (!current(event.identity)) return;
-      controller.handleVoiceEvent(event);
-      if (event.final && (!event.sentenceScope?.eligible || event.sentenceScope.capturedStage !== before.sentenceStage)) {
-        // Leave this turn unclaimed so the root can handle it conversationally.
+    const oral = event.type === 'transcript' || event.type === 'audio-committed';
+    if (options.canWrite?.() === false && (event.type === 'assessment' || oral)) {
+      if (oral && event.final) {
         utterances.add(event.utteranceId);
+        options.claimUtterance?.(event.utteranceId);
+      }
+      awaitingTranscript = undefined;
+      if (queue.length) clearQueue();
+      return;
+    }
+    const before = controller.getSnapshot();
+    if (event.type === 'error' || event.type === 'state' && event.state !== 'ready') awaitingTranscript = undefined;
+    if (oral) {
+      if (!current(event.identity)) return;
+      if (event.final && utterances.has(event.utteranceId)) {
+        // A verdict can advance the stage before its transcript arrives. Only
+        // the latest eligible audio can still update the displayed response.
+        if (event.type === 'transcript' && awaitingTranscript === event.utteranceId) {
+          awaitingTranscript = undefined;
+          if (usable(event)) { lastResponse = event.text; publish(); }
+        }
+        return;
+      }
+      controller.handleVoiceEvent(event);
+      if (!event.final) return;
+      // Even an ineligible final utterance must not be replayed into a later stage.
+      utterances.add(event.utteranceId);
+      if (!event.sentenceScope?.eligible || event.sentenceScope.capturedStage !== before.sentenceStage) {
+        // A delayed question can still reach the root without any grading refs.
+        if (!event.sentenceScope) options.claimUtterance?.(event.utteranceId);
         notice = localize('This speech began before the current learning stage. Please give a fresh response for this stage.', 'Esta intervención empezó antes de la etapa actual. Respondé de nuevo para esta etapa.');
         publish(); return;
       }
-      if (event.final) processResponse(event.text, event.utteranceId, event.uncertain);
+      if (!readyForResponse()) return;
+      awaitingTranscript = event.type === 'audio-committed' ? event.utteranceId : undefined;
+      if (event.type === 'transcript' && usable(event)) lastResponse = event.text;
+      if (queue.length && queue[0]!.sentenceScope?.capturedStage !== before.sentenceStage) clearQueue();
+      const obligations = controller.getOpenObligations();
+      if (!obligations.length) { publish(); return; } // Root handles questions after completion.
+      if (queue.length || obligations.some(key => before.evidence[key]?.status === 'processing')) {
+        if (!options.claimUtterance && voice.mode !== 'mock') return;
+        options.claimUtterance?.(event.utteranceId);
+        // Keep recent corrections when speech arrives faster than verdicts.
+        if (queue.length === maxQueuedTurns) queue.shift();
+        queue.push(event);
+        if (queue.length === 1) controller.setPresentationHold(queueHold, true);
+        else publish();
+      } else {
+        processResponse(event, obligations);
+      }
       return;
     }
     if (event.type === 'hint') {
@@ -240,6 +322,7 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
           : result.feedback,
       }));
       controller.handleVoiceEvent({ ...event, batch: { ...event.batch, results } });
+      if (queue.length) queueMicrotask(drainQueue);
       return;
     }
     if (event.type === 'feedback') {
@@ -277,7 +360,7 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
       const restored = makeWritten(next); if (!restored.restoreWrittenPractice(value)) return false;
       voice.interrupt(); written = restored; writtenIdentity = value.identity.exerciseId;
       generation = value.identity.generation; currentExerciseId = value.identity.exerciseId; writtenRestoreVersion++;
-      oralEpoch = crypto.randomUUID(); utterances = new Set(); lastResponse = ''; notice = ''; coachText = ''; muted = true;
+      oralEpoch = crypto.randomUUID(); utterances = new Set(); awaitingTranscript = undefined; lastResponse = ''; notice = ''; coachText = ''; muted = true;
       controller.startExercise(next); controller.setInteraction({ connection: 'offline', learnerSpeaking: false, assistantSpeaking: false });
       publish(); return true;
     },
@@ -288,7 +371,7 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
     setInteraction: patch => controller.setInteraction(patch),
     setPresentationHold: (id, held) => controller.setPresentationHold(id, held),
     setMuted(next) { if (disposed) return; voice.setMuted(next); },
-    pause(paused) { if (disposed) return; if (paused) voice.interrupt(); controller.setInteraction({ intent: paused ? 'pause' : 'practice' }); },
+    pause(paused) { if (disposed) return; if (paused) { awaitingTranscript = undefined; voice.interrupt(); } controller.setInteraction({ intent: paused ? 'pause' : 'practice' }); },
     askQuestion(text) {
       if (disposed || !text.trim()) return;
       if (controller.getSnapshot().interaction.connection !== 'ready') {
@@ -317,6 +400,8 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
     },
     reviseTranslation() {
       if (disposed || options.canWrite?.() === false) return;
+      if (queue.length) clearQueue();
+      awaitingTranscript = undefined;
       notice = localize('Say your revised translation. Its explanation will be assessed again.', 'Decí tu traducción revisada. Se evaluará nuevamente su explicación.'); lastResponse = '';
       // Allocate real controller refs before translation reset removes dependent evidence.
       for (const obligation of ['tense', 'structure', 'meaning-fit'] as const) {
@@ -335,7 +420,7 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
       // Explicit navigation works offline or paused and never reports completion.
       return !disposed && startNext();
     },
-    dispose() { if (disposed) return; disposed = true; unsubscribeVoice(); unsubscribeController(); voice.cancelPendingHints?.(); controller.dispose(); listeners.clear(); },
+    dispose() { if (disposed) return; disposed = true; queue.length = 0; unsubscribeVoice(); unsubscribeController(); voice.cancelPendingHints?.(); controller.dispose(); listeners.clear(); },
   };
   return session;
 }

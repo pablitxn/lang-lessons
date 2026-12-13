@@ -1,8 +1,9 @@
+import { liveAnswer, mockAssessment } from './helpers/live-broker';
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { request } from 'node:http';
-import { createRealtimeServer, readBrokerConfig, type BrokerConfig } from '../server/realtime';
+import { createRealtimeServer, providerSession, readBrokerConfig, terminateProviderCall, type BrokerConfig } from '../server/realtime';
 import type { BrokerAuthority } from '../server/broker/authority';
 import { RepositoryError } from '../server/data/database';
 import type { ProviderCapture } from '../server/provider-capture';
@@ -10,9 +11,23 @@ import type { CallSegmentRef } from '../src/contracts';
 
 const origin = 'http://127.0.0.1:5174';
 const config: BrokerConfig = { enabled: true, apiKey: 'injected-test-secret', model: 'fixture-model', allowedOrigins: [origin], maxDurationSeconds: 600 };
-const answer = () => new Response('v=0\r\nfixture-answer', { headers: { Location: '/v1/realtime/calls/rtc_fixture' } });
-async function broker(t: TestContext, configuration = config, fetcher: typeof fetch = async () => answer(), authority?: BrokerAuthority, capture?: ProviderCapture) {
-  const server = createRealtimeServer(configuration, fetcher, undefined, undefined, authority, capture);
+test('Live voice and Realtime assessment use independent models and no recording', () => {
+  const defaults = readBrokerConfig({});
+  assert.equal(defaults.model, 'gpt-live-1.1');
+  assert.equal(defaults.assessmentModel, 'gpt-realtime-2.1');
+  const session = providerSession(defaults);
+  assert.deepEqual(session.audio, { output: { voice: 'calandria' } });
+  assert.deepEqual(session.delegation, { type: 'client' });
+  assert.equal(session.store, false);
+  assert.equal(readBrokerConfig({ OPENAI_REALTIME_MODEL: 'assessor' }).model, defaults.model);
+  const custom = readBrokerConfig({ OPENAI_LIVE_MODEL: 'live-fixture', OPENAI_REALTIME_MODEL: 'assessment-fixture' });
+  assert.equal(custom.model, 'live-fixture');
+  assert.equal(custom.assessmentModel, 'assessment-fixture');
+});
+const answer = () => liveAnswer();
+async function broker(t: TestContext, configuration = config, fetcher: typeof fetch = async () => answer(), authority?: BrokerAuthority, capture?: ProviderCapture,
+  startAssessment: typeof import('../server/live-assessment').createLiveAssessment = mockAssessment) {
+  const server = createRealtimeServer(configuration, fetcher, undefined, undefined, authority, capture, startAssessment);
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -124,11 +139,13 @@ test('broker rejects hostile origins, hosts and malformed offers before upstream
 test('broker exchanges only server credentials and blocks a second active paid session', async t => {
   let calls = 0;
   const b = await broker(t, config, async (url, init) => {
-    calls++; assert.equal(url, 'https://api.openai.com/v1/realtime/calls');
+    calls++; assert.equal(url, 'https://api.openai.com/v1/live/sessions');
     assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer injected-test-secret');
-    const session = JSON.parse(String((init?.body as FormData).get('session')));
+    assert.equal(new Headers(init?.headers).get('Content-Type'), 'application/json');
+    const { session, transport } = JSON.parse(String(init?.body));
+    assert.deepEqual(transport, { type: 'webrtc', sdp: 'v=0\r\nfixture-offer' });
     assert.equal(session.model, 'fixture-model');
-    assert.equal(session.audio.input.turn_detection.create_response, false);
+    assert.equal(session.store, false);
     return answer();
   });
   const response = await b.post();
@@ -136,6 +153,8 @@ test('broker exchanges only server credentials and blocks a second active paid s
   const body = await response.json();
   assert.equal(body.sdp, 'v=0\r\nfixture-answer'); assert.equal(body.maxDurationSeconds, 600);
   assert.match(body.releaseToken, /^[A-Za-z0-9_-]{32,128}$/);
+  assert.equal(body.provider, 'live');
+  assert.doesNotMatch(JSON.stringify(body), /live_fixture|injected-test-secret|fixture-model/);
   assert.equal((await b.post()).status, 429); assert.equal(calls, 1);
 });
 test('broker redacts upstream failures and leases a successful but invalid exchange', async t => {
@@ -144,6 +163,87 @@ test('broker redacts upstream failures and leases a successful but invalid excha
   assert.equal(response.status, 502); assert.doesNotMatch(await response.text(), /secret|provider-detail/);
   const invalid = await broker(t, config, async () => new Response('invalid SDP'));
   assert.equal((await invalid.post()).status, 502); assert.equal((await invalid.post()).status, 429);
+});
+
+test('only an active lease owner can subscribe or pass bounded work to the Live assessor', async t => {
+  const identity = { userId: 'owner' };
+  const segment = { sessionId: 'lesson', segmentId: 'call', connectionEpoch: 1 };
+  const binding = { identity, segment, tokenDigest: 'digest' };
+  const requests: unknown[] = [];
+  let token = ''; let stored = ''; let stopped = 0; let attached = 0;
+  const authority: BrokerAuthority = {
+    async authenticate(request) {
+      if (!request.headers['x-fixture-user']) throw new RepositoryError('unauthenticated');
+      return { userId: String(request.headers['x-fixture-user']) };
+    },
+    async reserve(_, __, releaseToken) { token = releaseToken; return binding; },
+    async created(_, id) { stored = id; }, async isEnded() { return false; },
+    async ended() {}, async rejected() {},
+    async authorizeRelease(actor, receipt) {
+      if (actor.userId !== identity.userId || receipt !== token) throw new RepositoryError('forbidden');
+      return { binding, providerCallId: stored, state: 'created' };
+    },
+  };
+  const b = await broker(t, { ...config, assessmentModel: 'assessment-fixture' },
+    async url => String(url).endsWith('/hangup') ? new Response(null) : liveAnswer(), authority, undefined, options => {
+      attached++;
+      assert.equal(stored, 'live:live_fixture');
+      assert.equal(options.model, 'assessment-fixture');
+      assert.equal(options.callId, 'live_fixture');
+      return {
+        stop() { stopped++; },
+        send(message) { requests.push(message); return message !== null; },
+        subscribe(response) { response.writeHead(200, { 'Content-Type': 'application/x-ndjson' }).end('{"type":"fixture"}\n'); },
+      };
+    });
+  const owner = { 'x-fixture-user': identity.userId };
+  const session = await b.post({ segment, sdp: 'v=0\r\n' }, owner);
+  assert.equal(session.status, 200);
+  assert.equal((await session.json()).releaseToken, token);
+  assert.equal(attached, 1);
+  const post = (path: string, value: unknown, user = 'owner', originOverride = origin) =>
+    fetch(`${b.url}/api/realtime/session/${path}`, { method: 'POST', headers: {
+      'content-type': 'application/json', origin: originOverride, 'x-fixture-user': user,
+    }, body: JSON.stringify(value) });
+  const receipt = { releaseToken: token };
+  const job = { ...receipt, message: { type: 'fixture' } };
+  for (const [path, body] of [['events', receipt], ['assessment', job]] as const) {
+    assert.equal((await post(path, body, '')).status, 401);
+    assert.equal((await post(path, body, 'other')).status, 403);
+    assert.equal((await post(path, body, 'owner', 'https://foreign.invalid')).status, 403);
+    assert.equal((await post(path, { ...body, releaseToken: 'x'.repeat(36) })).status, 403);
+    assert.equal((await post(path, { ...body, extra: true })).status, 400);
+  }
+  assert.equal((await post('assessment', receipt)).status, 400);
+  assert.equal((await post('assessment', { ...receipt, message: 'x'.repeat(65536) })).status, 413);
+  assert.deepEqual(requests, []);
+  const stream = await post('events', receipt);
+  assert.equal(stream.headers.get('content-type'), 'application/x-ndjson');
+  assert.equal(await stream.text(), '{"type":"fixture"}\n');
+  assert.equal((await post('assessment', job)).status, 202);
+  assert.equal((await post('assessment', { ...receipt, message: null })).status, 400);
+  assert.deepEqual(requests, [job.message, null]);
+  assert.equal((await b.end(token, owner)).status, 200);
+  assert.equal(stopped, 1);
+  assert.equal((await post('events', receipt)).status, 403);
+  assert.equal((await post('assessment', job)).status, 403);
+  assert.deepEqual(requests, [job.message, null]);
+});
+
+test('durable receipts route hangups to the original API and preserve opaque session IDs', async () => {
+  const urls: string[] = [];
+  const transport: typeof fetch = async url => { urls.push(String(url)); return new Response(null); };
+  assert.equal(await terminateProviderCall(config, 'rtc_old', transport), true);
+  assert.equal(await terminateProviderCall(config, 'live:live_new', transport), true);
+  assert.equal(await terminateProviderCall(config, 'live:next_id', transport), true);
+  assert.equal(await terminateProviderCall(config, 'live:../../escape', transport), false);
+  assert.equal(await terminateProviderCall(config, 'live:', transport), false);
+  assert.equal(await terminateProviderCall({ ...config, enabled: false }, 'live:live_new', transport), false);
+  assert.deepEqual(urls, [
+    'https://api.openai.com/v1/realtime/calls/rtc_old/hangup',
+    'https://api.openai.com/v1/live/sessions/live_new/hangup',
+    'https://api.openai.com/v1/live/sessions/next_id/hangup',
+  ]);
 });
 
 test('provider rejections keep broker authentication separate and expose only bounded startup categories', async t => {
@@ -183,12 +283,17 @@ test('legacy quota types are a fallback while specific provider codes keep their
 });
 
 test('unusable rejection diagnostics cannot retain a rejected canonical receipt or retry a provider call', { timeout: 6000 }, async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   let stalledCancelled = false;
   const unusable = [
     () => new Response('not JSON PRIVATE', { status: 429 }),
     () => new Response(JSON.stringify({ error: { code: 'insufficient_quota', message: 'PRIVATE'.repeat(1000) } }), { status: 429 }),
     () => new Response(new ReadableStream({ start(controller) { controller.error(new Error('PRIVATE_STREAM_FAILURE')); } }), { status: 429 }),
-    () => new Response(new ReadableStream({ cancel() { stalledCancelled = true; } }), { status: 429 }),
+    // Disable prefetch so the clock advances only after the broker starts reading.
+    () => new Response(new ReadableStream({
+      pull() { t.mock.timers.tick(1000); },
+      cancel() { stalledCancelled = true; },
+    }, { highWaterMark: 0 }), { status: 429 }),
   ];
   for (const makeResponse of unusable) {
     let calls = 0; let reservations = 0; let rejected = 0; let created = 0; let ended = 0;
@@ -215,7 +320,7 @@ test('release requires the matching token and a confirmed provider hangup before
   let creations = 0; let hangups = 0;
   const b = await broker(t, config, async (url, init) => {
     assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer injected-test-secret');
-    if (String(url).endsWith('/rtc_fixture/hangup')) { hangups++; return new Response(null, { status: 200 }); }
+    if (String(url).endsWith('/live_fixture/hangup')) { hangups++; return new Response(null, { status: 200 }); }
     creations++; return answer();
   });
   const first = await (await b.post()).json();
@@ -261,7 +366,7 @@ test('an owned late release closes only its historical call while another learne
       await retryBarrier;
       return new Response(null, { status: hangups.length === 1 ? 502 : 200 });
     }
-    return new Response('v=0\r\nanswer', { headers: { Location: `/v1/realtime/calls/rtc_${++creations}` } });
+    return liveAnswer(`live_${++creations}`);
   }, authority, {
     start: (_, id) => ({ async stop() { stopped.push(id); } }), async shutdown() {},
   });
@@ -278,7 +383,7 @@ test('an owned late release closes only its historical call while another learne
   assert.equal(creations, 2);
   assert.equal((await b.end(first.releaseToken, other)).status, 403);
   const old = receipts.get(first.releaseToken)!;
-  for (const providerCallId of [null, 'rtc_2', '../rtc_invalid']) {
+  for (const providerCallId of [null, 'live_2', '../live_invalid']) {
     receipts.set(first.releaseToken, { ...old, providerCallId });
     assert.equal((await b.end(first.releaseToken, a)).status, 409);
   }
@@ -294,26 +399,26 @@ test('an owned late release closes only its historical call while another learne
   const retries = await Promise.all([b.end(first.releaseToken, a), b.end(first.releaseToken, a)]);
   assert.deepEqual(retries.map(response => response.status), [200, 200]);
   assert.deepEqual(await (await b.end(first.releaseToken, a)).json(), { ended: true });
-  assert.deepEqual(hangups, Array(2).fill('https://api.openai.com/v1/realtime/calls/rtc_1/hangup'));
-  assert.deepEqual(stopped, ['rtc_1']);
+  assert.deepEqual(hangups, Array(2).fill('https://api.openai.com/v1/live/sessions/live_1/hangup'));
+  assert.deepEqual(stopped, ['live_1']);
   assert.equal(receipts.get(second.releaseToken)?.state, 'created');
   assert.equal((await start(a)).status, 429);
   assert.equal((await b.end(second.releaseToken, other)).status, 200);
-  assert.equal(hangups.at(-1), 'https://api.openai.com/v1/realtime/calls/rtc_2/hangup');
-  assert.deepEqual(stopped, ['rtc_1', 'rtc_2']);
+  assert.equal(hangups.at(-1), 'https://api.openai.com/v1/live/sessions/live_2/hangup');
+  assert.deepEqual(stopped, ['live_1', 'live_2']);
 });
 
 test('an already absent WebRTC call releases only on the exact provider code for the known call', async t => {
   for (const [status, code, absent] of [
-    [404, 'call_id_not_found', true], [404, 'model_not_found', false], [404, null, false],
-    [404, ['call_id_not_found'], false], [500, 'call_id_not_found', false],
+    [404, 'session_id_not_found', true], [404, 'call_id_not_found', false], [404, 'model_not_found', false], [404, null, false],
+    [404, ['session_id_not_found'], false], [500, 'session_id_not_found', false],
   ] as const) {
-    const b = await broker(t, config, async url => String(url).endsWith('/rtc_fixture/hangup')
+    const b = await broker(t, config, async url => String(url).endsWith('/live_fixture/hangup')
       ? Response.json({ error: { code, message: 'PRIVATE_PROVIDER_MESSAGE' } }, { status }) : answer());
     const first = await (await b.post()).json();
     const result = await b.end(first.releaseToken);
     assert.equal(result.status, absent ? 200 : 502);
-    assert.doesNotMatch(await result.text(), /PRIVATE_PROVIDER_MESSAGE|call_id_not_found/);
+    assert.doesNotMatch(await result.text(), /PRIVATE_PROVIDER_MESSAGE|session_id_not_found/);
     assert.equal((await b.post()).status, absent ? 200 : 429);
   }
 });
@@ -358,18 +463,18 @@ test('concurrent release is idempotent and session creation waits for confirmed 
   assert.equal((await next).status, 200); assert.equal(creations, 2); assert.equal(hangups, 1);
 });
 
-test('missing or unsafe provider call locations retain the conservative lease', async t => {
-  for (const location of ['', 'https://foreign.invalid/v1/realtime/calls/rtc_fixture', '/v1/realtime/calls/../../other',
-    '/v1/realtime/calls/rtc_fixture?secret=fixture']) {
+test('missing or unsafe Live session identifiers retain the conservative lease', async t => {
+  for (const id of ['', 'https://foreign.invalid/v1/live/sessions/live_fixture', '/v1/live/sessions/../../other',
+    '/v1/live/sessions/live_fixture?secret=fixture']) {
     let calls = 0;
     const b = await broker(t, config, async () => {
-      calls++; return new Response('v=0\r\nfixture-answer', { headers: { Location: location } });
+      calls++; return liveAnswer(id);
     });
     assert.equal((await b.post()).status, 502); assert.equal((await b.post()).status, 429); assert.equal(calls, 1);
   }
 });
 
-test('an aborted browser setup hangs up a successful upstream call before releasing its lease', async t => {
+test('an aborted browser setup hangs up a successful upstream call before releasing its lease', { timeout: 5000 }, async t => {
   let giveAnswer!: () => void; let creationStarted!: () => void; let callEnded!: () => void; let creations = 0;
   const creating = new Promise<void>(resolve => { creationStarted = resolve; });
   const ended = new Promise<void>(resolve => { callEnded = resolve; });
@@ -378,13 +483,16 @@ test('an aborted browser setup hangs up a successful upstream call before releas
     if (++creations === 1) { creationStarted(); await new Promise<void>(resolve => { giveAnswer = resolve; }); }
     return answer();
   });
+  const closed = new Promise<void>(resolve => {
+    b.server.once('request', (_, response) => response.once('close', resolve));
+  });
   const controller = new AbortController();
   const requestPromise = fetch(`${b.url}/api/realtime/session`, { method: 'POST', signal: controller.signal,
     headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ sdp: 'v=0\r\nfixture-offer' }) });
   const cancelled = assert.rejects(requestPromise, { name: 'AbortError' });
   await creating; controller.abort(); await cancelled;
   // The client socket must close before the injected upstream responds.
-  await new Promise(resolve => setTimeout(resolve, 10)); giveAnswer(); await ended;
+  await closed; giveAnswer(); await ended;
   assert.equal((await b.post()).status, 200); assert.equal(creations, 2);
 });
 
@@ -400,18 +508,18 @@ test('an ambiguous upstream failure retains its lease while a definitive rejecti
 
 test('unusable successful SDP closes a known provider call before allowing an explicit retry', async t => {
   const unusableAnswers = [
-    () => new Response('invalid SDP', { headers: { Location: '/v1/realtime/calls/rtc_fixture' } }),
-    () => new Response(new ReadableStream({ start(controller) { controller.error(new Error('Injected provider body failure')); } }),
-      { headers: { Location: '/v1/realtime/calls/rtc_fixture' } }),
+    () => liveAnswer('live_fixture', 'invalid SDP'),
+    () => Response.json({ session: { id: 'live_fixture' }, transport: { type: 'unknown', sdp: 'v=0' } }),
+    () => Response.json({ session: { id: 'live_fixture' } }),
   ];
   for (const unusable of unusableAnswers) {
     let creations = 0; let hangups = 0;
     const b = await broker(t, config, async url => {
-      if (String(url).endsWith('/rtc_fixture/hangup')) { hangups++; return new Response(null, { status: 200 }); }
+      if (String(url).endsWith('/live_fixture/hangup')) { hangups++; return new Response(null, { status: 200 }); }
       return ++creations === 1 ? unusable() : answer();
     });
     const failed = await b.post();
-    assert.equal(failed.status, 502); assert.doesNotMatch(await failed.text(), /Injected|rtc_fixture|releaseToken/);
+    assert.equal(failed.status, 502); assert.doesNotMatch(await failed.text(), /Injected|live_fixture|releaseToken/);
     assert.equal(hangups, 1);
     assert.equal((await b.post()).status, 200); assert.equal(creations, 2);
   }
@@ -420,9 +528,27 @@ test('unusable successful SDP closes a known provider call before allowing an ex
 test('an unusable successful SDP retains its lease when the known call cannot be hung up', async t => {
   let creations = 0; let hangups = 0;
   const b = await broker(t, config, async url => {
-    if (String(url).endsWith('/rtc_fixture/hangup')) { hangups++; return new Response(null, { status: 502 }); }
-    creations++; return new Response('invalid SDP', { headers: { Location: '/v1/realtime/calls/rtc_fixture' } });
+    if (String(url).endsWith('/live_fixture/hangup')) { hangups++; return new Response(null, { status: 502 }); }
+    creations++; return liveAnswer('live_fixture', 'invalid SDP');
   });
   assert.equal((await b.post()).status, 502); assert.equal(hangups, 1);
   assert.equal((await b.post()).status, 429); assert.equal(creations, 1);
+});
+
+test('the broker ends a Live lease at its cap when a suspended phone never sends a release', { timeout: 3000 }, async t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.now() });
+  let stopped = 0;
+  let hungUp!: () => void;
+  const closed = new Promise<void>(resolve => { hungUp = resolve; });
+  const b = await broker(t, { ...config, maxDurationSeconds: 1 }, async url => {
+    if (String(url).endsWith('/live_fixture/hangup')) { hungUp(); return new Response(null); }
+    return liveAnswer();
+  }, undefined, undefined, () => ({ stop() { stopped++; }, send() { return false; }, subscribe() {} }));
+  const response = await b.post();
+  assert.equal(response.status, 200);
+  t.mock.timers.tick(999);
+  assert.equal(stopped, 0);
+  t.mock.timers.tick(1);
+  await closed;
+  assert.equal(stopped, 1);
 });

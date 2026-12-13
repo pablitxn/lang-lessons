@@ -9,15 +9,17 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
   for (const port of ports) assert.match(port, /^\d{4,5}$/);
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium', headless: true,
     env: { ...process.env, XDG_CONFIG_HOME: '/tmp/lang-lessons-browser-config', XDG_CACHE_HOME: '/tmp/lang-lessons-browser-cache' } });
-  try {
-    for (const port of ports) for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1024, height: 768 }]) {
-      const origin = `http://127.0.0.1:${port}`;
-      const context = await browser.newContext({ viewport, colorScheme: 'light' });
+  const viewports = [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1024, height: 768 }];
+  async function checkViewport(port, viewport) {
+    const origin = `http://127.0.0.1:${port}`;
+    const context = await browser.newContext({ viewport, colorScheme: 'light' });
+    try {
       const transport = await installBrowserTransport(context, origin, { enabled: false });
       const page = await context.newPage(); const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      const response = await page.goto(`${origin}/`, { waitUntil: 'networkidle' }); assert.equal(response.status(), 200);
+      const response = await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded' }); assert.equal(response.status(), 200);
       await page.getByRole('heading', { name: 'Choose a lesson', exact: true }).waitFor();
+      await page.evaluate(async () => { await document.fonts.ready; });
       const home = page.getByRole('link', { name: 'English practice home', exact: true });
       const mark = home.locator('img.brand-mark');
       const favicon = await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href');
@@ -98,7 +100,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
       await page.keyboard.press('Escape'); await dialog.waitFor({ state: 'hidden' });
       assert.equal(await preferences.evaluate(element => element === document.activeElement), true);
       await page.evaluate(() => localStorage.setItem('unrelated.preference', 'preserve'));
-      await page.reload({ waitUntil: 'networkidle' });
+      await page.reload({ waitUntil: 'domcontentloaded' });
       await page.getByRole('heading', { name: 'Choose a lesson', exact: true }).waitFor(); await preferences.click();
       await selectSection('Learning');
       assert.equal(await page.getByLabel('Grammar difficulty', { exact: true }).inputValue(), '3');
@@ -206,9 +208,9 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
         await page.getByRole('link', { name: 'All lessons', exact: true }).click();
         await page.getByRole('heading', { name: 'Choose a lesson', exact: true }).waitFor();
       }
-      await page.goBack({ waitUntil: 'networkidle' });
+      await page.goBack({ waitUntil: 'domcontentloaded' });
       await page.getByRole('heading', { name: 'Sentence practice', exact: true, level: 1 }).waitFor();
-      await page.reload({ waitUntil: 'networkidle' });
+      await page.reload({ waitUntil: 'domcontentloaded' });
       await page.getByRole('heading', { name: 'Sentence practice', exact: true, level: 1 }).waitFor();
       await page.getByRole('link', { name: 'All lessons', exact: true }).click();
       await page.getByRole('heading', { name: 'Choose a lesson', exact: true }).waitFor();
@@ -216,7 +218,16 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
       assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []);
       if (process.env.SCREENSHOT_PATH && port === ports[0] && viewport.width === 390) await page.screenshot({ path: process.env.SCREENSHOT_PATH, fullPage: true });
       console.log(JSON.stringify({ status: 'passed', port, viewport, evidence: 'actual browser rendering; mocked permission check and disabled broker; no real audio/provider', checks: ['lesson cards', 'preferences section navigation and focus/Escape', 'microphone permission check releases device without call', 'theme and system preference', 'independent preferences', 'persistence', 'no storage/reset controls', 'offline spelling without voice', 'three routes', 'reload/history', 'reflow', 'no external requests'], errors: errors.length }));
-      await context.close();
+    } catch (error) {
+      throw new Error(`${origin} at ${viewport.width}x${viewport.height}`, { cause: error });
+    } finally { await context.close(); }
+  }
+  try {
+    // Ports share screenshot paths. Each viewport has its own storage and transport.
+    for (const port of ports) {
+      const results = await Promise.allSettled(viewports.map(viewport => checkViewport(port, viewport)));
+      const failures = results.filter(result => result.status === 'rejected');
+      if (failures.length) throw new AggregateError(failures.map(result => result.reason), 'Browser checks failed');
     }
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

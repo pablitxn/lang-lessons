@@ -7,6 +7,12 @@ changes. The student application, account UI, access setup and administration
 were checked together. Separate work on teacher views, interface sounds and
 voice transport continued in the same checkout.
 
+During the final QA run, a concurrent integration recorded the changes in
+`005215f4f92b8310fd8b27af381cfb44033ce0db`. The local branch and its local
+remote-tracking reference pointed to that revision. The integrated app source
+matched the final test snapshot. Two database-only integration tests changed
+after the snapshot and require a disposable database for execution.
+
 ## Scope and handoff
 
 - Shared notices place the recovery action next to the failure. Configuration,
@@ -24,7 +30,7 @@ voice transport continued in the same checkout.
   panels share the same notice styles. Directory filters apply to the current page.
 - No schema migration, credential changes, new dependencies, permanent browser
   keys, real account changes or changes to authorization policy are required.
-  No Atlas canonical documents, remote branches or deployments were changed.
+  This review did not publish code, edit Atlas canonical documents or deploy.
 
 ## Integrated snapshot
 
@@ -60,9 +66,12 @@ combobox name to select account status. It verifies focus after clearing filters
 role confirmation and preservation of the new-account draft. On the final
 snapshot, the standard opt-in suites passed two credential cases, mobile
 administration, P3 access and pagination, profile settings, sentence rewriting
-and sentence tools. The verb writing suite passed in the earlier isolated
-run. On the final combined run it emitted all four viewport passes but timed
-out at 90 seconds during teardown.
+and sentence tools. The verb writing suite emitted all four viewport passes
+but exceeded the standard 90-second limit during teardown, including on a
+standalone retry. With only the Vite startup and suite deadlines increased
+in a temporary copy, it passed on the same final build inputs in 235 seconds
+with no failed, skipped or cancelled cases. The repository retains its original
+verb writing timeout. All eight browser cases passed across the final runs.
 
 No live provider, real microphone, physical phone, production account, deployed
 environment or paid inference was used. Chrome viewport emulation cannot establish

@@ -67,22 +67,16 @@ export function LessonSession({ mode, settings, preferencesOpen, renderLesson, f
   const [availabilityAttempt, setAvailabilityAttempt] = useState(0);
   const availabilityRequest = useRef<AbortController | null>(null);
   const [lifecycle] = useState(() => lifecyclePorts ? createSessionLifecycle(runtime, lifecyclePorts, {
-    async prepareConnection(signal) {
-      const [readiness, release] = await Promise.allSettled([
-        checkVoiceAvailability(signal),
-        voiceAdapter ? undefined : waitForRealtimeReleases(),
-      ]);
-      signal.throwIfAborted();
-      if (readiness.status === 'rejected') {
-        // A newer failed check supersedes any background readiness read.
-        availabilityRequest.current?.abort();
-        setAvailability({ ready: false, checking: false, error: readiness.reason.message });
-        throw readiness.reason;
-      }
-      if (release.status === 'rejected') throw release.reason;
+    prepareConnection: checkVoiceAvailability,
+    ...(!voiceAdapter && { waitForReleases: () => waitForRealtimeReleases() }),
+    onUnavailable(error) {
+      // A newer failed check supersedes any background readiness read.
+      availabilityRequest.current?.abort();
+      setAvailability({ ready: false, checking: false, error: error instanceof Error ? error.message : 'Voice is unavailable. Please try again.' });
     },
   }) : null);
   useEffect(() => {
+    lifecycle?.cancelPress();
     const abort = new AbortController(); availabilityRequest.current = abort;
     setAvailability(previous => previous.checking ? previous : { ready: false, checking: true, error: '' });
     void checkVoiceAvailability(abort.signal).then(() => {
@@ -96,10 +90,13 @@ export function LessonSession({ mode, settings, preferencesOpen, renderLesson, f
     return () => { abort.abort(); if (availabilityRequest.current === abort) availabilityRequest.current = null; };
   }, [availabilityAttempt, lifecycle]);
   useEffect(() => {
-    const refresh = () => { if (runtime.getSnapshot().state !== 'ready') setAvailabilityAttempt(value => value + 1); };
+    const refresh = () => {
+      const { state } = runtime.getSnapshot();
+      if (!lifecycle?.getSnapshot().callStarting && (state === 'offline' || state === 'error')) setAvailabilityAttempt(value => value + 1);
+    };
     window.addEventListener('focus', refresh);
     return () => window.removeEventListener('focus', refresh);
-  }, [runtime]);
+  }, [lifecycle, runtime]);
   useEffect(() => {
     lifecycle?.activate();
     registerLifecycle?.(lifecycle);
@@ -116,30 +113,45 @@ export function LessonSession({ mode, settings, preferencesOpen, renderLesson, f
     if (restoredCall === 'none' && availability.ready && runtime.getSnapshot().contextReady) void (lifecycle ? lifecycle.start() : runtime.start()).catch(() => { /* The runtime exposes the current connection error. */ });
   };
   useEffect(() => {
-    window.addEventListener('pagehide', runtime.stop);
-    return () => { window.removeEventListener('pagehide', runtime.stop); runtime.stop(); };
-  }, [runtime]);
+    const hide = () => {
+      lifecycle?.cancelPress();
+      if (lifecycle && lifecycle.getSnapshot().callStarting) void lifecycle.stop();
+      else runtime.stop();
+    };
+    window.addEventListener('pagehide', hide);
+    return () => { window.removeEventListener('pagehide', hide); runtime.stop(); };
+  }, [runtime, lifecycle]);
   useEffect(() => { runtime.hold('root-preferences', preferencesOpen); }, [runtime, preferencesOpen]);
 
-  const connecting = state.state === 'connecting' || state.state === 'reconnecting';
-  const active = restoredCall !== 'none' || lifecycleState.callStarting || connecting || state.state === 'ready';
+  const connecting = lifecycleState.callStarting || state.state === 'connecting' || state.state === 'reconnecting';
+  const active = restoredCall !== 'none' || connecting || state.state === 'ready';
   const sounds = useInterfaceSounds();
   useLayoutEffect(() => active ? sounds?.pause() : undefined, [active, sounds]);
   const language = settings.learningLanguage;
   const text = lessonMessages[language];
   const error = lessonError(language, lifecycleState.error || lifecycleState.callError || state.error || availability.error);
-  const status = restoredCall !== 'none' ? text.restored : !state.contextReady ? text.prepare : error || (state.paused ? text.stopped : connecting ? text.connecting
-    : state.state !== 'ready' ? text.optional : state.muted ? text.muted
-      : state.assistantSpeaking ? text.speaking : state.learnerSpeaking ? text.listening : text.ready);
+  const status = restoredCall !== 'none' ? text.restored : !state.contextReady ? text.prepare : connecting ? text.connecting : error || (state.paused ? text.stopped
+    : state.state !== 'ready' ? text.optional : state.assistantSpeaking ? text.speaking : state.muted ? text.muted
+      : state.learnerSpeaking ? text.listening : state.transcribing || state.responding ? text.responding : text.ready);
   const callLabel = active ? text.stop : availability.checking ? text.checking : !availability.ready ? text.unavailable : text.start;
   const toggle = <button type="button" lang={text.lang} className={`voice-status-badge${active ? ' voice-status-active' : ''}`} aria-label={callLabel} title={active ? text.end : error || callLabel}
     aria-pressed={active} disabled={restoredCallBusy || lifecycleState.frozen || (!active && (lifecycleState.busy || !state.contextReady || !availability.ready || Boolean(lifecycleState.error)))}
+    onPointerDown={event => {
+      if (!active && !event.currentTarget.disabled && event.isPrimary && event.button === 0) lifecycle?.preparePress();
+    }}
+    onPointerCancel={lifecycle?.cancelPress}
+    onPointerLeave={event => { if (event.buttons) lifecycle?.cancelPress(); }}
+    onKeyDown={lifecycle?.cancelPress}
     onClick={restoredCall !== 'none' ? () => void resolveRestoredCall(true) : active ? () => { if (lifecycle) void lifecycle.stop(); else runtime.pause(); } : start}>
     <Icon name={active ? 'hangUp' : 'phone'} />
   </button>;
   const sessionControls = <div className="voice-call-actions ll-actions" lang={text.lang} role="group" aria-label={text.controls}>
-    <button type="button" className="ll-button" disabled={state.state !== 'ready'} aria-pressed={state.muted}
-      onClick={() => runtime.voice.setMuted(!state.muted)}>{state.muted ? text.unmute : text.mute}</button>
+    {state.assistantSpeaking && <button type="button" className="ll-button voice-interrupt" aria-label={text.interrupt}
+      onClick={() => runtime.voice.interrupt()}>{text.interruptLabel}</button>}
+    <button type="button" className="ll-button voice-microphone" disabled={state.state !== 'ready'} aria-pressed={state.muted}
+      title={state.muted ? text.unmute : text.mute} onClick={() => runtime.voice.setMuted(!state.muted)}>
+      <Icon name="voice" /><span>{state.muted ? text.unmute : text.mute}</span>
+    </button>
   </div>;
   const lesson = renderLesson?.(mode, { settings, voice: runtime.voice, sessionId: runtime.sessionId, onComplete: () => {},
     connectionState: state.state, microphoneMuted: state.muted, onStartVoice: start, onStopVoice: () => { if (lifecycle) void lifecycle.stop(); else runtime.pause(); },

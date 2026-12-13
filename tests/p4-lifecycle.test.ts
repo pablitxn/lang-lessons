@@ -42,15 +42,99 @@ test('entry and context make no connection; explicit stop/restart preserves cont
   assert.equal(f.calls.filter(x => x === 'close').length, 0); assert.equal(f.runtime.getSnapshot().hadConnectedCall, true);
   f.lifecycle.dispose();
 });
+test('a press overlaps read-only checks and one confirmed start waits for both readiness and release', async t => {
+  let ready!: () => void, release!: () => void;
+  let probes = 0, releases = 0;
+  const f = fixture({}, {
+    prepareConnection() { probes++; return new Promise<void>(resolve => { ready = resolve; }); },
+    waitForReleases() { releases++; return new Promise<void>(resolve => { release = resolve; }); },
+  });
+  t.after(() => f.lifecycle.dispose());
+  f.lifecycle.preparePress(); f.lifecycle.preparePress(); await tick();
+  assert.deepEqual(f.calls, ['read']); assert.equal(probes, 1); assert.equal(releases, 0);
+  assert.equal(f.lifecycle.getSnapshot().busy, false); assert.equal(f.connects(), 0);
+  const start = f.lifecycle.start();
+  assert.equal(f.lifecycle.start(), start);
+  f.lifecycle.cancelPress(); // A subsequent pointer event cannot cancel a confirmed click.
+  await tick(); assert.equal(releases, 1);
+  ready(); await tick(); assert.deepEqual(f.calls, ['read']); assert.equal(f.connects(), 0);
+  release(); await start;
+  assert.equal(probes, 1); assert.deepEqual(f.calls, ['read', 'start']); assert.equal(f.connects(), 1);
+  f.lifecycle.preparePress(); await tick();
+  assert.equal(probes, 1, 'A connected call cannot prepare another start');
+});
+test('cancelled, expired or abandoned presses cannot start a call or expose a failed probe', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const action of ['cancel', 'expire', 'stop', 'exit', 'dispose'] as const) {
+    let first!: AbortSignal;
+    let probes = 0, releases = 0, errors = 0;
+    const f = fixture({}, {
+      async prepareConnection(signal) {
+        if (++probes === 1) { first = signal; throw new Error('Abandoned availability check'); }
+      },
+      async waitForReleases() { releases++; },
+      onUnavailable() { errors++; },
+    });
+    f.lifecycle.preparePress(); await tick();
+    if (action === 'cancel') f.lifecycle.cancelPress();
+    if (action === 'expire') t.mock.timers.tick(1000);
+    if (action === 'stop') await f.lifecycle.stop();
+    if (action === 'exit') await f.lifecycle.requestExit('home');
+    if (action === 'dispose') f.lifecycle.dispose();
+    assert.ok(first.aborted); assert.equal(releases, 0); assert.equal(errors, 0);
+    assert.equal(f.connects(), 0); assert.ok(!f.calls.includes('start'));
+    if (action === 'cancel' || action === 'expire' || action === 'stop') {
+      await f.lifecycle.start();
+      assert.equal(probes, 2); assert.equal(releases, 1); assert.equal(f.connects(), 1);
+      assert.deepEqual(f.calls, ['read', 'read', 'start']);
+    }
+    f.lifecycle.dispose();
+  }
+});
+test('dragging away cancels the in-flight session read and leaves the next tap independent', async t => {
+  const f = fixture();
+  t.after(() => f.lifecycle.dispose());
+  const read = f.sessions.read;
+  let aborted = 0;
+  f.sessions.read = (_id, signal) => new Promise((_resolve, reject) => {
+    signal?.addEventListener('abort', () => { aborted++; reject(signal.reason); }, { once: true });
+  });
+  f.lifecycle.preparePress();
+  f.lifecycle.cancelPress();
+  await tick();
+  assert.equal(aborted, 1);
+  assert.deepEqual(f.calls, []);
+  f.sessions.read = read;
+  await f.lifecycle.start();
+  assert.deepEqual(f.calls, ['read', 'start']);
+});
+
+test('failed or superseded press checks cannot allocate a segment on click', async () => {
+  for (const action of ['unavailable', 'stale', 'release-failed'] as const) {
+    const errors: unknown[] = [];
+    const f = fixture({}, {
+      async prepareConnection() { if (action === 'unavailable') throw new Error('Voice unavailable'); },
+      async waitForReleases() { if (action === 'release-failed') throw new Error('Release failed'); },
+      onUnavailable(error) { errors.push(error); },
+    });
+    f.lifecycle.preparePress(); await tick(); assert.equal(errors.length, 0);
+    if (action === 'stale') f.stale();
+    await f.lifecycle.start();
+    assert.deepEqual(f.calls, ['read']); assert.equal(f.connects(), 0);
+    assert.equal(errors.length, action === 'unavailable' ? 1 : 0);
+    if (action !== 'stale') assert.match(f.lifecycle.getSnapshot().callError, /Voice unavailable|Release failed/);
+    f.lifecycle.dispose();
+  }
+});
 test('unavailable voice fails before segment allocation and explicit retry remains recoverable', async () => {
   let ready = false; let prepares = 0;
   const f = fixture({}, { prepareConnection: async () => { prepares++; if (!ready) throw new Error('Tutor calls are unavailable.'); } });
   await f.lifecycle.start();
-  assert.equal(prepares, 1); assert.deepEqual(f.calls, []); assert.equal(f.connects(), 0);
+  assert.equal(prepares, 1); assert.deepEqual(f.calls, ['read']); assert.equal(f.connects(), 0);
   assert.equal(f.lifecycle.getSnapshot().error, '');
   assert.match(f.lifecycle.getSnapshot().callError, /unavailable/);
   ready = true; await f.lifecycle.start();
-  assert.equal(prepares, 2); assert.deepEqual(f.calls, ['read', 'start']); assert.equal(f.connects(), 1);
+  assert.equal(prepares, 2); assert.deepEqual(f.calls, ['read', 'read', 'start']); assert.equal(f.connects(), 1);
   assert.equal(f.lifecycle.getSnapshot().callError, ''); f.lifecycle.dispose();
 });
 test('unavailable voice does not prevent written-only session exit', async () => {
@@ -58,13 +142,13 @@ test('unavailable voice does not prevent written-only session exit', async () =>
   await f.lifecycle.start();
   assert.equal(await f.lifecycle.requestExit('home'), 'saved');
   assert.equal(f.lifecycle.getSnapshot().confirming, false); assert.equal(f.connects(), 0);
-  assert.deepEqual(f.calls, ['freeze', 'flush', 'navigate:home']); f.lifecycle.dispose();
+  assert.deepEqual(f.calls, ['read', 'freeze', 'flush', 'navigate:home']); f.lifecycle.dispose();
 });
 test('stop and exit cancel readiness without waiting for an ignored abort or allocating a segment', async () => {
   for (const action of ['stop', 'exit', 'dispose'] as const) {
     let release!: () => void; let signal!: AbortSignal;
     const f = fixture({}, { prepareConnection: pendingSignal => { signal = pendingSignal; return new Promise<void>(resolve => { release = resolve; }); } });
-    const start = f.lifecycle.start(); await tick(); assert.deepEqual(f.calls, []);
+    const start = f.lifecycle.start(); await tick(); assert.deepEqual(f.calls, ['read']);
     if (action === 'exit') assert.equal(await f.lifecycle.requestExit('home'), 'saved');
     else if (action === 'stop') await f.lifecycle.stop();
     else f.lifecycle.dispose();
@@ -77,7 +161,20 @@ test('a superseded account during readiness cannot allocate a call segment', asy
   let release!: () => void;
   const f = fixture({}, { prepareConnection: () => new Promise<void>(resolve => { release = resolve; }) });
   const start = f.lifecycle.start(); await tick(); f.stale(); release(); await start;
-  assert.deepEqual(f.calls, []); assert.equal(f.connects(), 0); f.lifecycle.dispose();
+  assert.deepEqual(f.calls, ['read']); assert.equal(f.connects(), 0); f.lifecycle.dispose();
+});
+test('a failed revision read aborts readiness and allows explicit retry without allocating a segment', async () => {
+  let signal!: AbortSignal;
+  const f = fixture({}, { prepareConnection: async current => { signal = current; } });
+  const read = f.sessions.read;
+  f.sessions.read = async () => { throw new Error('Untrusted response'); };
+  await f.lifecycle.start();
+  assert.ok(signal.aborted);
+  assert.match(f.lifecycle.getSnapshot().callError, /lesson could not be checked/);
+  assert.equal(f.lifecycle.getSnapshot().error, '');
+  assert.equal(f.connects(), 0);
+  f.sessions.read = read; await f.lifecycle.start();
+  assert.equal(f.connects(), 1); f.lifecycle.dispose();
 });
 test('stop while reading a start revision prevents allocating a later call segment', async () => {
   const f = fixture(); let release!: () => void; const read = f.sessions.read;
@@ -293,6 +390,35 @@ test('exit does not wait for a browser permission prompt that ignores abort', as
   assert.equal(f.runtime.getSnapshot().state, 'offline');
   release(); await tick(); assert.equal(f.runtime.getSnapshot().hadConnectedCall, false);
   f.lifecycle.dispose();
+});
+
+test('hangup overlaps timing and revision checks but waits for both before the authoritative stop', async () => {
+  for (const outcome of ['ok', 'report-failed', 'read-failed', 'stale'] as const) {
+    const f = fixture(); f.lifecycle.dispose();
+    let active = true;
+    let finishReport!: () => void;
+    const lifecycle = createSessionLifecycle(f.runtime, {
+      sessions: f.sessions,
+      progress: { async flush() { throw new Error('Unexpected flush'); } },
+      async reportCall() {
+        f.calls.push('report');
+        await new Promise<void>(resolve => { finishReport = resolve; });
+        if (outcome === 'report-failed') throw new Error('Metrics unavailable');
+      },
+      freezeWrites() {}, releasePreparation() {}, operationId: () => 'operation', isCurrent: () => active, navigate() {},
+    });
+    await lifecycle.start(); f.calls.length = 0;
+    if (outcome === 'read-failed') f.sessions.read = async () => { f.calls.push('read'); throw new Error('Offline'); };
+    const stopping = lifecycle.stop(); await tick();
+    assert.equal(f.runtime.getSnapshot().state, 'offline');
+    assert.equal(lifecycle.getSnapshot().busy, true);
+    assert.deepEqual(f.calls, ['read', 'report']);
+    if (outcome === 'stale') active = false;
+    finishReport(); await stopping;
+    assert.equal(f.calls.includes('stop'), outcome === 'ok' || outcome === 'report-failed');
+    if (outcome === 'read-failed') assert.match(lifecycle.getSnapshot().error, /could not be confirmed/);
+    lifecycle.dispose();
+  }
 });
 
 test('confirmed current-call departure reports intervals and cleans up without closing written practice', async () => {

@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { sentences } = require('../content/en-wp-03/sentences.json');
-const { installBrowserTransport, inspectTransport } = require('../tests/helpers/browser-transport.cjs');
+const { installBrowserTransport, inspectTransport, assessSpeech, readyLiveCall, endLiveCall } = require('../tests/helpers/browser-transport.cjs');
 
 // Actual app + feature + controller rendering with intercepted WebRTC transport.
 // These lifecycle checks do not validate real audio, pronunciation, cost or a provider.
@@ -12,7 +12,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
     env: { ...process.env, XDG_CONFIG_HOME: '/tmp/lang-lessons-browser-config', XDG_CACHE_HOME: '/tmp/lang-lessons-browser-cache' } });
   async function setup(port, viewport) {
     const origin = `http://127.0.0.1:${port}`;
-    const context = await browser.newContext({ viewport });
+    const context = await browser.newContext({ viewport, hasTouch: true });
     const transport = await installBrowserTransport(context, origin);
     const page = await context.newPage(); const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -27,7 +27,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
     return transport.learningCalls.filter(path => path === '/api/learning/session/start-call').length;
   }
   async function ready(page) {
-    await page.waitForFunction(() => window.__voiceTransportFixture.peers.at(-1)?.channel?.readyState === 'open');
+    await readyLiveCall(page);
     await page.waitForFunction(() => [...document.querySelectorAll('button')].some(button => button.textContent === 'Mute microphone' && !button.disabled));
     assert.equal(await page.getByRole('button', { name: 'Stop tutor', exact: true }).count(), 1);
     assert.equal(await page.locator('header .voice-status-badge').innerText(), '');
@@ -46,7 +46,27 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
   async function assertReleased(page) {
     const state = await inspectTransport(page);
     assert.ok(state.tracks.every(track => track.stopped));
+    assert.equal(state.streamsClosed, state.streamsOpened);
     assert.ok(state.peers.every(peer => peer.closed && peer.channel === 'closed'));
+  }
+  async function interruptReply(page) {
+    // Audio events are injected. Verify the actual controls and outgoing data channel commands.
+    const callBar = page.locator('.voice-call-bar');
+    const height = await callBar.evaluate(bar => bar.offsetHeight);
+    await assessSpeech(page, 'Can I have a hint?', [], 'fixture-question', true);
+    const interrupt = page.getByRole('button', { name: 'Interrupt tutor', exact: true });
+    await interrupt.waitFor();
+    assert.ok(await interrupt.evaluate(button => {
+      const bounds = button.getBoundingClientRect();
+      return button.offsetHeight >= 44 && bounds.left >= 0 && bounds.right <= innerWidth && bounds.bottom <= innerHeight;
+    }), 'Interrupt is a visible touch target');
+    assert.equal(await callBar.evaluate(bar => bar.offsetHeight), height, 'The call controls do not move the exercise during speech');
+    await interrupt.tap();
+    await page.getByText('Ready to talk', { exact: true }).waitFor();
+    const stop = await page.evaluate(() => window.__voiceTransportFixture.messages.at(-1));
+    assert.equal(stop.type, 'session.instructions.append');
+    assert.match(stop.content, /stop speaking/i);
+    assert.equal((await inspectTransport(page)).peers[0].closed, false);
   }
   try {
     for (const port of ports) {
@@ -60,6 +80,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
           const firstId = await exercise.getAttribute(attribute);
           assert.ok(firstId); assert.equal(transport.sessionRequests, 1);
           assert.equal((await inspectTransport(page)).mediaCalls, 1);
+          if (mode === 'sentence') await interruptReply(page);
           assert.doesNotMatch(await page.locator('body').innerText(), /mock|session mode|ask your coach a question/i);
           assert.equal(await page.getByRole('region', { name: 'Coach response', exact: true }).count(), 0);
           assert.equal(await page.locator('.ll-progress:visible').count(), 0);
@@ -114,12 +135,28 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
           assert.equal(persisted.appIcon, 'duo');
           assert.equal(persisted.learningLanguage, 'en');
           assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []);
-          console.log(JSON.stringify({ status: 'passed', mode, port, viewport, evidence: 'actual app rendering; mocked browser transport; no real microphone/provider', checks: ['one explicit connection', 'progress home-only', 'settings preserve exercise/session', 'microphone mute', 'pause release/resume', 'reference home-only', 'route cleanup', '200% text/reflow', 'preferences-only storage', 'no external requests'] }));
+          console.log(JSON.stringify({ status: 'passed', mode, port, viewport, evidence: 'actual app rendering; mocked browser transport; no real microphone/provider', checks: ['one explicit Live connection', ...(mode === 'sentence' ? ['committed audio before transcript', 'Live tap interruption'] : []), 'progress home-only', 'settings preserve exercise/session', 'microphone mute', 'pause release/resume', 'reference home-only', 'route cleanup', '200% text/reflow', 'preferences-only storage', 'no external requests'] }));
           await context.close();
         }
       }
       // Cancellation and failures need no viewport duplication. They target resource ownership.
       const viewport = { width: 390, height: 844 };
+      {
+        const { context, page, transport, errors } = await setup(port, viewport);
+        await page.getByRole('link', { name: 'Start Picture practice', exact: true }).click();
+        await page.getByRole('button', { name: 'Start tutor', exact: true }).waitFor();
+        let release; transport.statusBarrier = new Promise(resolve => { release = resolve; });
+        const pendingStatus = page.waitForRequest(request => request.url().endsWith('/api/realtime/status'));
+        await startTutor(page); await pendingStatus;
+        await page.getByText('Connecting voice…', { exact: true }).waitFor();
+        await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+        await page.getByRole('button', { name: 'Start tutor', exact: true }).waitFor();
+        release();
+        assert.equal((await inspectTransport(page)).mediaCalls, 0);
+        assert.equal(callStarts(transport), 0);
+        assert.equal(transport.sessionRequests, 0);
+        assert.deepEqual(errors, []); await context.close();
+      }
       {
         const { context, page, transport, errors } = await setup(port, viewport);
         await page.getByRole('link', { name: 'Start Verb practice', exact: true }).click();
@@ -164,6 +201,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
         assert.equal(transport.learningCalls.includes('/api/learning/session/start-call'), false);
         await startTutor(page); await ready(page);
         assert.equal(transport.sessionRequests, 1); assert.equal((await inspectTransport(page)).mediaCalls, 1);
+        await endLiveCall(page);
         assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []); await context.close();
       }
       {
@@ -182,6 +220,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
         assert.equal(transport.sessionRequests, 0); assert.equal((await inspectTransport(page)).mediaCalls, 0);
         await startTutor(page); await ready(page);
         assert.equal(transport.sessionRequests, 1);
+        await endLiveCall(page);
         assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []); await context.close();
       }
       {
@@ -214,6 +253,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
         await startTutor(page); await ready(page);
         assert.equal(await page.locator('.ll-sentences[data-exercise-id]').count(), 1);
         assert.equal((await inspectTransport(page)).mediaCalls, 1); assert.equal(transport.sessionRequests, 1);
+        await endLiveCall(page);
         assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []); await context.close();
       }
       {
@@ -225,6 +265,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
         transport.sessionStatus = 200;
         await startTutor(page); await ready(page);
         assert.equal(transport.sessionRequests, 2); assert.equal((await inspectTransport(page)).mediaCalls, 2);
+        await endLiveCall(page);
         assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []); await context.close();
       }
       {
@@ -236,6 +277,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
         await page.evaluate(() => { window.__voiceTransportFixture.mediaError = null; });
         await startTutor(page); await ready(page);
         assert.equal(transport.sessionRequests, 1);
+        await endLiveCall(page);
         assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []); await context.close();
       }
       {
@@ -268,6 +310,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
         release(); await ready(page);
         assert.equal(callStarts(transport), 2);
         assert.equal((await inspectTransport(page)).mediaCalls, 2); assert.equal(transport.sessionRequests, 2);
+        await endLiveCall(page);
         assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []); await context.close();
       }
       {
@@ -286,6 +329,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
         await startTutor(page); await ready(page);
         assert.equal(callStarts(transport), 2, 'Explicit retry allocates a single replacement segment');
         assert.equal((await inspectTransport(page)).mediaCalls, 2); assert.equal(transport.sessionRequests, 2);
+        await endLiveCall(page);
         assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []); await context.close();
       }
       {

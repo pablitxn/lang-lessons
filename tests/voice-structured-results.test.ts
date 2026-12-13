@@ -34,8 +34,8 @@ function fixture() {
     assert.equal(typeof value, 'string');
     return value as string;
   };
-  const finish = (id: string, output: unknown[]) => receive({ type: 'response.done', response: {
-    id: `provider-${id}`, metadata: { request_id: id }, status: 'completed', output,
+  const finish = (id: string, output: unknown[], usage: unknown = { input_token_details: { audio_tokens: 10 } }) => receive({ type: 'response.done', response: {
+    id: `provider-${id}`, metadata: { request_id: id }, status: 'completed', output, usage,
   } });
   const assess = (refs: readonly AttemptRef[] = [pronunciation]) => {
     receive({ type: 'input_audio_buffer.speech_started', item_id: 'structured-audio' });
@@ -62,7 +62,7 @@ test('assessment requests force a bounded result function with actual schema enu
     const id = f.assess([pronunciation, meaning]);
     const request = f.latest();
     assert.equal(request.conversation, 'none');
-    assert.deepEqual(request.output_modalities, ['text']);
+    assert.deepEqual(request.output_modalities, ['audio']);
     assert.deepEqual(request.tool_choice, { type: 'function', name: resultFunction });
     const tools = array(request.tools);
     assert.equal(tools.length, 1);
@@ -77,9 +77,12 @@ test('assessment requests force a bounded result function with actual schema enu
     assert.deepEqual(object(properties.requestId).enum, [id]);
     const results = object(properties.results);
     assert.equal(results.type, 'array');
-    assert.equal(results.minItems, 2);
+    assert.equal(results.minItems, 0);
     assert.equal(results.maxItems, 2);
-    const result = object(results.items);
+    const variants = array(object(results.items).anyOf);
+    assert.equal(variants.length, 2);
+    assert.deepEqual(object(variants[0]).enum, ['pronunciation:base', 'meaning']);
+    const result = object(variants[1]);
     assert.equal(result.additionalProperties, false);
     const fields = object(result.properties);
     assert.deepEqual(new Set(array(object(fields.obligation).enum)), new Set(['pronunciation:base', 'meaning']));
@@ -87,6 +90,39 @@ test('assessment requests force a bounded result function with actual schema enu
     assert.equal(object(fields.audioClear).type, 'boolean');
     assert.equal(object(fields.feedback).maxLength, 600);
     assert.deepEqual(new Set(array(object(properties.intent).enum)), new Set(['practice', 'question', 'pause', 'stop', 'change-mode']));
+  } finally { f.protocol.dispose(); }
+});
+test('a compact unattempted name is uncertain while an independent clear audio verdict still applies', () => {
+  const f = fixture();
+  try {
+    const id = f.assess([pronunciation, { ...pronunciation, obligation: 'meaning' }]);
+    const payload = assessment(id);
+    f.finish(id, [tool({ ...payload, results: [...payload.results, 'meaning'] })]);
+    const results = assessments(f.events)[0]!.batch.results;
+    assert.deepEqual(results.map(result => result.status), ['accepted', 'uncertain']);
+    assert.equal(f.events.some(event => event.type === 'error'), false);
+  } finally { f.protocol.dispose(); }
+});
+test('compact verdicts cannot omit, duplicate or introduce obligations', () => {
+  for (const names of [[], ['spelling:past'], ['pronunciation:base'], ['other']]) {
+    const f = fixture();
+    try {
+      const id = f.assess([pronunciation, { ...pronunciation, obligation: 'meaning' }]);
+      const payload = assessment(id);
+      f.finish(id, [tool({ ...payload, results: [...payload.results, ...names] })]);
+      assert.ok(assessments(f.events)[0]?.batch.results.every(result => result.status === 'uncertain'));
+      assert.ok(f.events.some(event => event.type === 'error'));
+    } finally { f.protocol.dispose(); }
+  }
+});
+test('a pure spoken question can omit the checklist but cannot certify or reject any attempt', () => {
+  const f = fixture();
+  try {
+    const id = f.assess([pronunciation, { ...pronunciation, obligation: 'meaning' }]);
+    f.finish(id, [tool({ requestId: id, intent: 'question', coachText: '¿Qué significa el verbo?', results: [] })]);
+    assert.deepEqual(assessments(f.events)[0]!.batch.results.map(item => item.status), ['uncertain', 'uncertain']);
+    assert.deepEqual(f.latest().output_modalities, ['audio']);
+    assert.equal(f.events.some(event => event.type === 'error'), false);
   } finally { f.protocol.dispose(); }
 });
 
@@ -171,6 +207,19 @@ for (const [description, output] of invalidOutputs) test(`structured results rej
   } finally { f.protocol.dispose(); }
 });
 
+test('missing, zero or malformed audio usage cannot certify pronunciation even if the model claims clarity', () => {
+  for (const tokens of [undefined, null, 0, '10', -1, 1.5, true]) {
+    const f = fixture();
+    try {
+      const id = f.assess();
+      f.finish(id, [tool(assessment(id))], tokens === undefined ? null : { input_token_details: { audio_tokens: tokens } });
+      const item = assessments(f.events)[0]!.batch.results[0]!;
+      assert.equal(item.status, 'uncertain');
+      assert.deepEqual(item.source, { kind: 'audio', utteranceId: 'structured-audio', audioAvailable: false });
+    } finally { f.protocol.dispose(); }
+  }
+});
+
 test('a result function without clear captured audio cannot certify pronunciation', () => {
   const f = fixture();
   try {
@@ -221,6 +270,9 @@ test('validated coaching schedules tool-free audio rather than another structure
     assert.equal(f.events.some(event => event.type === 'feedback'), true);
     const speech = f.latest();
     assert.deepEqual(speech.output_modalities, ['audio']);
+    assert.equal(speech.conversation, 'auto');
+    assert.match(String(speech.instructions), /verbatim/);
+    assert.match(String(speech.instructions), /warm.*attentive/);
     assert.deepEqual(speech.tools, []);
     assert.equal(speech.tool_choice, 'none');
   } finally { f.protocol.dispose(); }

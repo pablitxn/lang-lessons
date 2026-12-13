@@ -1,3 +1,5 @@
+import { liveAnswer } from './helpers/live-broker';
+import type { LiveAssessment } from '../server/live-assessment';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
@@ -35,10 +37,22 @@ test('authenticated broker binds canonical segments and durable release receipts
     const provider: typeof fetch = async input => {
       upstream.push(String(input));
       return String(input).endsWith('/hangup') ? new Response(null, { status: 200 })
-        : new Response('v=0\r\ns=synthetic-answer\r\n', { status: 201, headers: { location: '/v1/realtime/calls/fixture-call-id' } });
+        : liveAnswer('live_fixture-call-id');
     };
+    // Both provider connections are simulated. Receipt ownership is checked by PostgreSQL.
+    const subscriptions: string[] = [];
+    const submitted: unknown[] = [];
+    const fixtureAssessment = ({ callId }: { callId: string }): LiveAssessment => ({
+      subscribe(response) {
+        subscriptions.push(callId);
+        response.writeHead(200, { 'Content-Type': 'application/x-ndjson' });
+        response.end('{"type":"fixture"}\n');
+      },
+      send(message) { submitted.push(message); return true; },
+      stop() {},
+    });
     async function launch() {
-      const server = createRealtimeServer({ enabled: true, apiKey: 'synthetic-no-network', model: 'fixture', allowedOrigins: [origin], maxDurationSeconds: 600 }, provider, undefined, learningNodeBridge({ origin, brokerAuthority: authority } as LearningHttpServices, origin), authority);
+      const server = createRealtimeServer({ enabled: true, apiKey: 'synthetic-no-network', model: 'fixture', allowedOrigins: [origin], maxDurationSeconds: 600 }, provider, undefined, learningNodeBridge({ origin, brokerAuthority: authority } as LearningHttpServices, origin), authority, undefined, fixtureAssessment);
       servers.push(server); server.listen(0, '127.0.0.1'); await once(server, 'listening');
       const address = server.address(); assert.ok(address && typeof address !== 'string'); return `http://127.0.0.1:${address.port}`;
     }
@@ -55,13 +69,34 @@ test('authenticated broker binds canonical segments and durable release receipts
     const rows = await pool.query('SELECT * FROM learning_broker_receipts');
     assert.equal(rows.rows[0].state, 'created'); assert.equal(rows.rows[0].user_id, 'student');
     assert.ok(!JSON.stringify(rows.rows).includes(receipt.releaseToken));
+    const message = { type: 'response.cancel', response_id: 'resp_fixture', event_id: 'c1' };
+    const channels = [
+      { path: '/api/realtime/session/events', fields: {} },
+      { path: '/api/realtime/session/assessment', fields: { message } },
+    ];
+    for (const { path, fields } of channels) {
+      const body = { releaseToken: receipt.releaseToken, ...fields };
+      assert.equal((await post('', path, body)).status, 401);
+      assert.equal((await post('other', path, body)).status, 403);
+      assert.equal((await post('student', path, { ...body, releaseToken: randomUUID() })).status, 403);
+    }
+    assert.deepEqual(subscriptions, []); assert.deepEqual(submitted, []);
+    const events = await post('student', '/api/realtime/session/events', { releaseToken: receipt.releaseToken });
+    assert.equal(events.status, 200); assert.equal(await events.text(), '{"type":"fixture"}\n');
+    const sent = await post('student', '/api/realtime/session/assessment', { releaseToken: receipt.releaseToken, message });
+    assert.equal(sent.status, 202); assert.deepEqual(await sent.json(), { accepted: true });
+    assert.deepEqual(subscriptions, ['live_fixture-call-id']); assert.deepEqual(submitted, [message]);
     assert.equal((await pool.query("SELECT count(*)::int AS n FROM learning_time_intervals WHERE source='tutor'")).rows[0].n, 0, 'SDP acceptance is not genuine connection evidence');
     assert.equal((await post('other', '/api/realtime/session/end', { releaseToken: receipt.releaseToken })).status, 403);
     assert.equal(upstream.length, 1);
     // A restart loses the in-memory lease, but must retain the explicit hangup obligation.
     servers[0]!.closeAllConnections(); await new Promise<void>(resolve => servers[0]!.close(() => resolve())); base = await launch();
+    for (const { path, fields } of channels) {
+      assert.equal((await post('student', path, { releaseToken: receipt.releaseToken, ...fields })).status, 403);
+    }
+    assert.equal(subscriptions.length, 1); assert.equal(submitted.length, 1);
     assert.equal((await post('student', '/api/realtime/session/end', { releaseToken: receipt.releaseToken })).status, 200);
-    assert.equal(upstream.length, 2); assert.ok(upstream[1]!.endsWith('/fixture-call-id/hangup'));
+    assert.equal(upstream.length, 2); assert.ok(upstream[1]!.endsWith('/v1/live/sessions/live_fixture-call-id/hangup'));
     assert.equal((await post('student', '/api/realtime/session/end', { releaseToken: receipt.releaseToken })).status, 200);
     assert.equal(upstream.length, 2, 'durable ended receipt makes replay free of another provider call');
     let terminateCalls = 0; let terminationSucceeds = false;

@@ -38,7 +38,8 @@ export function createSessionRuntime(base: VoiceAdapter, sessionId: string, opti
   let context: ExerciseContext | null = null;
   let abort: AbortController | null = null;
   let starting: Promise<void> | null = null;
-  let snapshot = { state: 'offline' as VoiceState, muted: true, learnerSpeaking: false, assistantSpeaking: false, error: '', contextReady: false, paused: false, hadConnectedCall: false };
+  let snapshot = { state: 'offline' as VoiceState, muted: true, learnerSpeaking: false, assistantSpeaking: false,
+    transcribing: false, responding: false, error: '', contextReady: false, paused: false, hadConnectedCall: false };
   const eventBase = () => ({ sessionId, eventId: `root-${++sequence}` });
   function claimUtterance(utteranceId: string) {
     submittedUtterances.add(utteranceId);
@@ -48,7 +49,10 @@ export function createSessionRuntime(base: VoiceAdapter, sessionId: string, opti
     if (event.sessionId !== sessionId) return;
     if (event.type === 'state' && event.state === 'ready') snapshot = { ...snapshot, hadConnectedCall: true };
     if (event.type === 'state') snapshot = { ...snapshot, state: event.state, error: event.state === 'ready' || event.state === 'connecting' ? '' : snapshot.error,
-      ...(event.state === 'offline' || event.state === 'error' ? { muted: true, learnerSpeaking: false, assistantSpeaking: false } : {}) };
+      ...(event.state === 'offline' || event.state === 'error'
+        ? { muted: true, learnerSpeaking: false, assistantSpeaking: false, transcribing: false, responding: false } : {}) };
+    if (event.type === 'transcription-pending') snapshot = { ...snapshot, transcribing: event.count > 0 };
+    if (event.type === 'response-pending') snapshot = { ...snapshot, responding: event.count > 0 };
     if (event.type === 'microphone') snapshot = { ...snapshot, muted: event.muted };
     if (event.type === 'speech') snapshot = { ...snapshot, [event.speaker === 'learner' ? 'learnerSpeaking' : 'assistantSpeaking']: event.active };
     if (event.type === 'error') snapshot = { ...snapshot, error: event.message };
@@ -56,13 +60,14 @@ export function createSessionRuntime(base: VoiceAdapter, sessionId: string, opti
       snapshot = { ...snapshot, paused: event.intent !== 'practice' };
     }
     for (const listener of listeners) listener(event);
-    if (event.type === 'transcript' && event.final && base.mode === 'openai-realtime') {
+    if ((event.type === 'audio-committed' || event.type === 'transcript' && event.final && !event.uncertain && event.text.trim())
+      && base.mode === 'openai-realtime' && !submittedUtterances.has(event.utteranceId)) {
       // A feature can reserve audio synchronously while its assessment waits in a queue.
       // Keep unclaimed natural questions available after the lesson checklist.
       const epoch = connectionEpoch;
       queueMicrotask(() => {
         if (epoch !== connectionEpoch || snapshot.state !== 'ready' || submittedUtterances.has(event.utteranceId) || !context
-          || context.exerciseId !== event.identity.exerciseId || context.generation !== event.identity.generation) return;
+          || !sameExercise(context, event.identity)) return;
         void voice.submit({ ...event.identity, inputId: `conversation-${event.utteranceId}`, kind: 'utterance',
           utteranceId: event.utteranceId, text: event.text, attempts: [] }).catch(() => {
           if (epoch !== connectionEpoch) return;
@@ -81,7 +86,7 @@ export function createSessionRuntime(base: VoiceAdapter, sessionId: string, opti
     pending?.abort(); base.disconnect();
     if (snapshot.state !== 'offline') emit({ ...eventBase(), type: 'state', state: 'offline' });
   }
-  function start(segment?: import('../contracts').CallSegmentRef): Promise<void> {
+  function start(segment?: import('../contracts').VoiceConnectOptions['segment']): Promise<void> {
     if (starting) return starting;
     if (snapshot.state === 'ready') return Promise.resolve();
     stop();
