@@ -18,8 +18,10 @@ export interface SessionLifecyclePorts {
 
 /** Memory-only UI coordination. Server commands remain the authority for lifecycle revisions. */
 export function createSessionLifecycle(runtime: ReturnType<typeof createSessionRuntime>, ports: SessionLifecyclePorts, options: {
-  /** Readiness only: this must not allocate a call or request microphone access. */
+  /** Read-only and safe on pointer down. No UI updates, releases, allocation or media. */
   prepareConnection?: (signal: AbortSignal) => Promise<void>;
+  onUnavailable?: (error: unknown) => void;
+  waitForReleases?: () => Promise<unknown>;
 } = {}) {
   let snapshot = { confirming: false, callStarting: false, busy: false, frozen: false, error: '', callError: '', uncertainClose: false, canRetryExit: false };
   const listeners = new Set<() => void>();
@@ -44,11 +46,58 @@ export function createSessionLifecycle(runtime: ReturnType<typeof createSessionR
   let saved = false;
   let pendingCallCleanup = false;
   const current = () => !disposed && ports.isCurrent();
-  async function prepareConnection(signal: AbortSignal) {
+  const canStart = () => current() && !snapshot.busy && !snapshot.confirming && !snapshot.frozen && !snapshot.error;
+  async function readRevision(signal?: AbortSignal) {
+    const session = await ports.sessions.read(runtime.sessionId, signal);
+    if (!current() || session.sessionId !== runtime.sessionId || session.status !== 'open') throw new Error('Session is no longer active.');
+    return session.revision;
+  }
+  function mutation(expectedRevision: number) {
+    return { sessionId: runtime.sessionId, operationId: ports.operationId(), expectedRevision };
+  }
+  function checkStart() {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const readiness = Promise.resolve().then(() => { signal.throwIfAborted(); return options.prepareConnection?.(signal); });
+    const revision = readRevision(signal);
+    // A cancelled gesture may leave both promises without a click to observe them.
+    void Promise.all([readiness, revision]).catch(() => {});
+    return { controller, readiness, revision };
+  }
+  let pressed: (ReturnType<typeof checkStart> & { expires: number; timer: ReturnType<typeof setTimeout> }) | undefined;
+  function cancelPress() {
+    if (!pressed) return;
+    clearTimeout(pressed.timer);
+    pressed.controller.abort();
+    pressed = undefined;
+  }
+  function preparePress() {
+    if (!canStart() || segment || callOperation || pressed) return;
+    // Only bridge the current gesture. A long press must recheck the session.
+    const lifetime = 750;
+    pressed = { ...checkStart(), expires: performance.now() + lifetime, timer: setTimeout(cancelPress, lifetime) };
+  }
+  function consumePress() {
+    if (pressed && performance.now() >= pressed.expires) cancelPress();
+    if (!pressed) return checkStart();
+    const checks = pressed;
+    clearTimeout(checks.timer);
+    pressed = undefined;
+    return checks;
+  }
+  async function prepareStart({ controller: { signal }, readiness, revision }: ReturnType<typeof checkStart>) {
     let onAbort!: () => void;
     try {
-      await Promise.race([
-        Promise.resolve().then(() => { signal.throwIfAborted(); return options.prepareConnection?.(signal); }),
+      // Only a confirmed start may retry a previous release or surface a failed probe.
+      const [expectedRevision] = await Promise.race([
+        Promise.all([
+          revision.catch(() => { throw new Error('The lesson could not be checked. Please try again.'); }),
+          readiness.catch(error => {
+            if (!signal.aborted && current()) options.onUnavailable?.(error);
+            throw error;
+          }),
+          options.waitForReleases?.(),
+        ]),
         new Promise<never>((_, reject) => {
           onAbort = () => reject(signal.reason);
           signal.addEventListener('abort', onAbort, { once: true });
@@ -56,19 +105,22 @@ export function createSessionLifecycle(runtime: ReturnType<typeof createSessionR
         }),
       ]);
       signal.throwIfAborted();
+      return mutation(expectedRevision);
     } finally { signal.removeEventListener('abort', onAbort); }
-  }
-  async function mutation() {
-    const session = await ports.sessions.read(runtime.sessionId);
-    if (!current() || session.sessionId !== runtime.sessionId || session.status !== 'open') throw new Error('Session is no longer active.');
-    return { sessionId: runtime.sessionId, operationId: ports.operationId(), expectedRevision: session.revision };
   }
   async function endSegment() {
     if (!segment) return;
     observe();
     const ending = segment;
-    if (ports.reportCall) { try { await ports.reportCall(ending, intervals); } catch { /* Missing metrics stay unavailable; never prevent safe cleanup. */ } }
-    const result = await ports.sessions.stopCall({ ...await mutation(), segment: ending });
+    // The timing receipt does not change the session revision. Finish both
+    // operations before stopping, but missing metrics must not block cleanup.
+    const [revision] = await Promise.allSettled([
+      readRevision(),
+      Promise.resolve().then(() => ports.reportCall?.(ending, intervals)),
+    ]);
+    if (revision.status === 'rejected') throw revision.reason;
+    if (!current() || segment !== ending) throw new Error('Session is no longer active.');
+    const result = await ports.sessions.stopCall({ ...mutation(revision.value), segment: ending });
     if (result.sessionId !== runtime.sessionId || result.status !== 'open') throw new Error('Call stop response mismatch.');
     if (segment === ending) segment = null;
   }
@@ -133,6 +185,7 @@ export function createSessionLifecycle(runtime: ReturnType<typeof createSessionR
     } catch (error) { releasePreparation(); throw error; }
   }
   function requestExit(target: string, finalize = false): Promise<'saved' | 'closed' | 'cancelled' | 'stale' | undefined> {
+    cancelPress();
     if (exitOperation) return exitOperation;
     if (!current() || snapshot.uncertainClose || snapshot.error) return Promise.resolve(undefined);
     if (saved) return Promise.resolve('saved');
@@ -156,12 +209,13 @@ export function createSessionLifecycle(runtime: ReturnType<typeof createSessionR
   }
   return {
     getSnapshot: () => snapshot,
+    preparePress, cancelPress,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     /** A successful readiness read clears only the transient preflight notice. */
     clearCallError() { if (current() && snapshot.callError) update({ callError: '' }); },
     start(): Promise<void> {
       if (callOperation) return callOperation;
-      if (!current() || snapshot.busy || snapshot.confirming || snapshot.frozen || snapshot.error) return Promise.resolve();
+      if (!canStart()) return Promise.resolve();
       const state = runtime.getSnapshot().state;
       if (segment && state !== 'offline' && state !== 'error') return Promise.resolve();
       const token = ++epoch;
@@ -170,26 +224,33 @@ export function createSessionLifecycle(runtime: ReturnType<typeof createSessionR
         // A transport disconnect is not a server stop receipt. Reconcile before replacement.
         if (segment) { runtime.stop(); await endSegment(); }
         if (!current() || token !== epoch) return;
-        if (options.prepareConnection) {
-          const pending = new AbortController(); preparation = pending;
-          try { await prepareConnection(pending.signal); }
-          catch (error) {
-            // A readiness failure has no server mutation to reconcile. Keep it
-            // retryable and allow written-only exit without a lifecycle fence.
-            if (current() && token === epoch && !pending.signal.aborted) update({ callError: error instanceof Error ? error.message : 'Tutor calls are unavailable. Please try again.' });
-            return;
-          } finally { if (preparation === pending) preparation = null; }
-        }
+        const checks = consumePress();
+        const pending = checks.controller; preparation = pending;
+        let command;
+        try { command = await prepareStart(checks); }
+        catch (error) {
+          if (current() && token === epoch && !pending.signal.aborted) update({ callError: error instanceof Error ? error.message : 'Tutor calls are unavailable. Please try again.' });
+          pending.abort();
+          return;
+        } finally { if (preparation === pending) preparation = null; }
         if (!current() || token !== epoch) return;
-        const command = await mutation();
-        if (!current() || token !== epoch) return;
-        const result = await ports.sessions.startCall(command);
-        if (result.session.sessionId !== runtime.sessionId || result.segment.sessionId !== runtime.sessionId
-          || result.session.status !== 'open') throw new Error('Call start response mismatch.');
-        segment = result.segment; intervals = []; connectedAt = null;
+        const allocation = ports.sessions.startCall(command).then(result => {
+          if (result.session.sessionId !== runtime.sessionId || result.segment.sessionId !== runtime.sessionId
+            || result.session.status !== 'open') throw new Error('Call start response mismatch.');
+          segment = result.segment; intervals = []; connectedAt = null;
+          if (!current() || token !== epoch) runtime.stop();
+          return segment;
+        });
+        // Only WebRTC can prepare its local offer while waiting for the server.
+        // Always collect the receipt even if permission fails or the user hangs up.
+        const connecting = runtime.voice.mode === 'openai-realtime' ? runtime.start(allocation) : null;
+        void connecting?.catch(() => {});
+        let allocated: CallSegmentRef;
+        try { allocated = await allocation; }
+        catch (error) { runtime.stop(); throw error; }
         if (!current()) return;
         if (token !== epoch) { await endSegment(); return; }
-        try { await runtime.start(segment); }
+        try { await (connecting ?? runtime.start(allocated)); }
         catch {
           // Media failure/cancellation is recoverable after an authoritative stop
           // receipt. The runtime retains its transport error for explicit retry.
@@ -201,6 +262,7 @@ export function createSessionLifecycle(runtime: ReturnType<typeof createSessionR
       return callOperation;
     },
     stop(): Promise<void> {
+      cancelPress();
       epoch++; preparation?.abort(); runtime.pause();
       if (callOperation) return callOperation;
       update({ busy: true, error: '', callError: '' });
@@ -230,6 +292,7 @@ export function createSessionLifecycle(runtime: ReturnType<typeof createSessionR
       observe();
     },
     dispose() {
+      cancelPress();
       disposed = true; epoch++; preparation?.abort(); decision?.('cancel'); decision = null;
       // Observe the final offline transition before detaching so cleanup ends measured time.
       runtime.stop(); observe();

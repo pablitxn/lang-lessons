@@ -28,6 +28,7 @@ export interface SentenceLessonProps extends LessonModuleProps {
   progressSink?: import("../../contracts").ProgressSink;
   onProgressError?: () => void;
   canWrite?: () => boolean;
+  claimUtterance?: (utteranceId: string) => void;
   connectionState?: VoiceState;
   microphoneMuted?: boolean;
   sessionControls?: ReactNode;
@@ -60,6 +61,7 @@ export function SentenceLesson(props: SentenceLessonProps) {
         onComplete: id => complete.current(id),
         ...(props.writtenPractice ? { writtenPracticeUserId: props.writtenPractice.userId, onWrittenPracticeChange: binding.changed } : {}),
         canWrite: () => writeGate.current?.() !== false,
+        ...(props.claimUtterance ? { claimUtterance: props.claimUtterance } : {}),
         ...(props.progressSink ? { progressSink: props.progressSink } : {}),
         onProgressError: () => { setProgressError(true); props.onProgressError?.(); },
         ...(props.connectionState ? { connectionState: props.connectionState } : {}),

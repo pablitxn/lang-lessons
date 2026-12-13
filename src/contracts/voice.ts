@@ -5,8 +5,8 @@ export type ProviderMode = 'mock' | 'openai-realtime';
 export type VoiceState = 'offline' | 'connecting' | 'ready' | 'reconnecting' | 'error';
 export interface VoiceConnectOptions {
   sessionId: string;
-  /** Canonical server-issued segment for the authenticated broker. */
-  segment?: import('./session').CallSegmentRef;
+  /** Local media may prepare in parallel. Await the canonical segment before sending SDP. */
+  segment?: import('./session').CallSegmentRef | Promise<import('./session').CallSegmentRef>;
   /** Abort on unmount, stop, mode change or session replacement. */
   signal: AbortSignal;
 }
@@ -35,6 +35,8 @@ export type VoiceEvent = VoiceEventBase & (
   | { type: 'speech'; speaker: 'learner' | 'assistant'; active: boolean }
   | { type: 'intent'; intent: 'question' | 'question-resolved' | 'practice' | 'pause' | 'stop' | 'change-mode' }
   | { type: 'transcript'; identity: ExerciseIdentity; utteranceId: string; text: string; final: boolean; uncertain: boolean; sentenceScope?: SentenceAudioScope }
+  /** The assessor can already hear this item. Its display transcript may arrive later. */
+  | { type: 'audio-committed'; identity: ExerciseIdentity; utteranceId: string; text: ''; final: true; uncertain: false; sentenceScope?: SentenceAudioScope }
   | { type: 'assessment'; batch: AssessmentBatch }
   | { type: 'hint'; hint: HintResult }
   | { type: 'feedback'; identity: ExerciseIdentity; text: string }
@@ -60,4 +62,4 @@ export interface VoiceAdapter {
 }
 /** A server exchanges SDP for the browser. Permanent API keys never enter client JS. */
 export interface RealtimeSessionRequest { sdp: string }
-export interface RealtimeSessionResponse { sdp: string; maxDurationSeconds: number; releaseToken: string }
+export interface RealtimeSessionResponse { sdp: string; maxDurationSeconds: number; releaseToken: string; provider: 'live' }

@@ -158,10 +158,10 @@ test('accepted French written reviews use only authoritative French tense values
 
 test('provider session defaults to English and accepts only the canonical French binding', () => {
   const config: BrokerConfig = { enabled: false, apiKey: '', model: 'fixture', allowedOrigins: [origin], maxDurationSeconds: 600 };
-  assert.match(providerSession(config).instructions, /English coach/);
-  assert.match(providerSession(config, 'fr').instructions, /French coach/);
-  assert.match(providerSession(config, 'fr').instructions, /Explain in Spanish/);
-  assert.equal(providerSession(config, 'fr').audio.input.turn_detection.create_response, false);
+  assert.match(providerSession(config).instructions, /English tutor/);
+  assert.match(providerSession(config, 'fr').instructions, /French tutor/);
+  assert.match(providerSession(config, 'fr').instructions, /Spanish/);
+  assert.deepEqual(providerSession(config, 'fr').delegation, { type: 'client' });
 });
 
 test('French canonical feedback is grounded Spanish and cannot certify pronunciation or use another language summary', async () => {

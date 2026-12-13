@@ -130,9 +130,15 @@ export function createApplicationClient(request: typeof fetch = fetch, expired: 
   }
   const commands: SessionCommands = {
     create: async input => snapshot(await json('/api/learning/session/create', input)),
-    read: async sessionId => snapshot(await json(`/api/learning/session?sessionId=${encodeURIComponent(sessionId)}`)),
+    read: async (sessionId, signal) => {
+      const deadline = AbortSignal.timeout(10000);
+      return snapshot(await json(`/api/learning/session?sessionId=${encodeURIComponent(sessionId)}`, undefined,
+        signal ? AbortSignal.any([signal, deadline]) : deadline));
+    },
     startCall: async input => {
-      const value = await json('/api/learning/session/start-call', input);
+      // Local capture can already be active. A timeout is an ambiguous mutation,
+      // so let the lifecycle stop media and fence the session without retrying.
+      const value = await json('/api/learning/session/start-call', input, AbortSignal.timeout(15000));
       if (!object(value) || !object(value.segment) || !id(value.segment.sessionId) || !id(value.segment.segmentId)
         || !Number.isSafeInteger(value.segment.connectionEpoch) || value.segment.connectionEpoch < 1) throw new Error('Invalid segment response');
       return { session: snapshot(value.session), segment: value.segment as CallSegmentRef };

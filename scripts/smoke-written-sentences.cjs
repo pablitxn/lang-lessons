@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { mkdirSync } = require('node:fs');
 const { join } = require('node:path');
 const { chromium } = require('playwright');
-const { installBrowserTransport, inspectTransport } = require('../tests/helpers/browser-transport.cjs');
+const { installBrowserTransport, inspectTransport, assessSpeech, readyLiveCall, endLiveCall } = require('../tests/helpers/browser-transport.cjs');
 
 // Actual application rendering with intercepted media, WebRTC and provider verdicts.
 // No physical microphone, live model response or pronunciation evidence is used.
@@ -19,7 +19,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
   const tenseLabels = ['Present simple', 'Present continuous', 'Present perfect', 'Present perfect continuous',
     'Past simple', 'Past continuous', 'Past perfect', 'Past perfect continuous',
     'Future simple · will', 'Future going to', 'Future continuous', 'Future perfect', 'Future perfect continuous'];
-  const responseCount = page => page.evaluate(() => window.__voiceTransportFixture.messages.filter(message => message.type === 'response.create').length);
+  const responseCount = page => page.evaluate(() => window.__voiceTransportFixture.assessments.filter(message => message.type === 'lesson.request' || message.type === 'lesson.assess').length);
 
   async function chooseTense(page, label) {
     await page.getByRole('combobox', { name: 'Verb tense', exact: true }).click();
@@ -64,28 +64,6 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
     await page.getByRole('button', { name: 'Close preferences', exact: true }).click();
   }
 
-  async function assessSpeech(page, text, obligations, item) {
-    const count = await responseCount(page);
-    await page.evaluate(({ text, item }) => {
-      const channel = window.__voiceTransportFixture.peers.at(-1).channel;
-      const receive = event => channel.onmessage({ data: JSON.stringify(event) });
-      receive({ type: 'input_audio_buffer.speech_started', item_id: item });
-      receive({ type: 'input_audio_buffer.speech_stopped', item_id: item });
-      receive({ type: 'conversation.item.input_audio_transcription.completed', item_id: item, transcript: text });
-    }, { text, item });
-    await page.waitForFunction(count => window.__voiceTransportFixture.messages.filter(message => message.type === 'response.create').length > count, count);
-    await page.evaluate(obligations => {
-      const fixture = window.__voiceTransportFixture;
-      const requestId = fixture.messages.filter(message => message.type === 'response.create').at(-1).response.metadata.request_id;
-      fixture.peers.at(-1).channel.onmessage({ data: JSON.stringify({ type: 'response.done', response: {
-        id: `written-smoke-${requestId}`, metadata: { request_id: requestId }, status: 'completed',
-        output: [{ type: 'function_call', name: 'report_lesson_result', arguments: JSON.stringify({ requestId,
-          results: obligations.map(obligation => ({ obligation, status: 'accepted', audioClear: true, feedback: 'Injected browser fixture verdict.' })),
-          intent: 'practice', coachText: '' }) }],
-      } }) });
-    }, obligations);
-  }
-
   async function assertLayout(page) {
     for (const size of ['', '200%']) {
       await page.evaluate(size => { document.documentElement.style.fontSize = size; }, size);
@@ -110,7 +88,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
         const page = await context.newPage(); const errors = [];
         page.on('pageerror', error => errors.push(error.message));
         await page.goto(`${origin}/#/sentence`, { waitUntil: 'networkidle' });
-        if (enabled) { await page.locator('header').getByRole('button', { name: 'Start tutor', exact: true }).click(); await page.waitForFunction(() => window.__voiceTransportFixture.peers.at(-1)?.channel?.readyState === 'open'); }
+        if (enabled) { await page.locator('header').getByRole('button', { name: 'Start tutor', exact: true }).click(); await readyLiveCall(page); }
         else { const call = page.locator('header').getByRole('button', { name: 'Voice unavailable', exact: true }); await call.waitFor(); assert.equal(await call.isDisabled(), true); assert.ok(transport.statusRequests >= 1); }
         const lesson = page.locator('.ll-sentences[data-exercise-id]');
         const exerciseId = await lesson.getAttribute('data-exercise-id');
@@ -253,6 +231,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
           checks: ['inline input', 'automatic feedback without a check button', 'Enter finalization', 'neutral unreviewed annotation', 'no answer disclosure', 'local tense retry and correction', 'no invented oral evidence', 'IME', 'draft and tense lifecycle', '200% reflow',
             ...(enabled ? ['independent spoken stages', 'same call'] : ['no voice session or media request'])],
           evidence: 'actual Chromium rendering; injected media and verdicts; no physical microphone or provider' }));
+        if (enabled) await endLiveCall(page);
         await context.close();
       }
     }
@@ -320,7 +299,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
       page.on('pageerror', error => errors.push(error.message));
       await page.goto(`${origin}/#/sentence`, { waitUntil: 'networkidle' });
       await page.locator('header').getByRole('button', { name: 'Start tutor', exact: true }).click();
-      await page.waitForFunction(() => window.__voiceTransportFixture.peers.at(-1)?.channel?.readyState === 'open');
+      await readyLiveCall(page);
       const lesson = page.locator('.ll-sentences[data-exercise-id]');
       const previous = await lesson.getAttribute('data-exercise-id');
       await page.getByRole('button', { name: 'Preferences', exact: true }).click();
@@ -357,6 +336,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
       assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []);
       console.log(JSON.stringify({ status: 'passed', checks: ['tense follows matched alternative', 'curriculum filter is not the answer', 'edit resets tense', 'oral evidence unchanged', 'same call', 'no model requests'],
         evidence: 'actual Chromium rendering; injected voice transport; deterministic local tense comparison' }));
+      await endLiveCall(page);
       await context.close();
     }
 

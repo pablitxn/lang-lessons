@@ -3,13 +3,15 @@ import assert from 'node:assert/strict';
 import { createRealtimeVoiceAdapter, type RealtimeDependencies } from '../src/voice/realtime';
 import type { AttemptRef, VoiceEvent } from '../src/contracts';
 import { verbContext } from './helpers/assessment-fixtures';
+import { createSessionRuntime } from '../src/app/session-runtime';
+import { createSessionLifecycle } from '../src/app/session-lifecycle';
 
 function fixture() {
   const events: VoiceEvent[] = [];
   const track = { enabled: true, stops: 0, stop() { this.stops++; } };
   const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
   const channel = { readyState: 'open', onopen: null as (() => void) | null, onclose: null as (() => void) | null,
-    onerror: null as (() => void) | null, onmessage: null, sent: [] as string[], closes: 0,
+    onerror: null as (() => void) | null, onmessage: null as ((event: { data: string }) => void) | null, sent: [] as string[], closes: 0,
     send(value: string) { this.sent.push(value); }, close() { this.closes++; this.onclose?.(); } };
   const peer = { ontrack: null, onconnectionstatechange: null as (() => void) | null, connectionState: 'connected', closes: 0,
     addTrack() {}, createDataChannel: () => channel, createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\noffer' }),
@@ -32,6 +34,59 @@ function fixture() {
     },
   };
   return { events, track, stream, channel, peer, audio, dependencies, calls: () => calls, releases: () => releases };
+}
+
+for (const outcome of ['ready', 'denied', 'stop', 'rejected', 'stale'] as const) {
+  test(`authenticated startup prepares local WebRTC during allocation but gates the broker: ${outcome}`, async t => {
+    const f = fixture();
+    const session = { sessionId: 's1', mode: 'verb-visible' as const, status: 'open' as const, revision: 1 };
+    const segment = { sessionId: 's1', segmentId: 'segment', connectionEpoch: 1 };
+    let finish!: () => void;
+    let allocated = 0, stopped = 0, offers = 0, current = true;
+    let posted: unknown;
+    const fetcher = f.dependencies.fetch;
+    f.dependencies.fetch = async (url, init) => {
+      if (!String(url).endsWith('/end')) posted = JSON.parse(String(init?.body)).segment;
+      return fetcher(url, init);
+    };
+    const offer = f.peer.createOffer;
+    f.peer.createOffer = () => { offers++; return offer(); };
+    if (outcome === 'denied') f.dependencies.getUserMedia = async () => { throw new DOMException('Denied', 'NotAllowedError'); };
+    const runtime = createSessionRuntime(createRealtimeVoiceAdapter({ dependencies: f.dependencies }), session.sessionId);
+    const lifecycle = createSessionLifecycle(runtime, {
+      sessions: {
+        async read() { return session; },
+        async startCall() {
+          allocated++;
+          await new Promise<void>(resolve => { finish = resolve; });
+          if (outcome === 'rejected') throw new Error('Rejected');
+          return { session, segment };
+        },
+        async stopCall(input) { assert.deepEqual(input.segment, segment); stopped++; return session; },
+        async confirmClose() { throw new Error('Unexpected close'); },
+        async create() { throw new Error('Unexpected session'); }, async readClose() { return null; },
+      },
+      progress: { async flush() { throw new Error('Unexpected flush'); } },
+      operationId: () => 'operation', isCurrent: () => current, freezeWrites() {}, releasePreparation() {}, navigate() {},
+    }, { prepareConnection: async () => {} });
+    t.after(() => lifecycle.dispose());
+    const start = lifecycle.start();
+    assert.equal(lifecycle.start(), start);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(allocated, 1); assert.equal(offers, outcome === 'denied' ? 0 : 1);
+    assert.equal(f.calls(), 0);
+    if (outcome === 'stop') { void lifecycle.stop(); assert.equal(f.track.stops, 1); }
+    if (outcome === 'stale') current = false;
+    finish(); await start;
+    assert.equal(f.calls(), outcome === 'ready' ? 1 : 0);
+    assert.equal(stopped, outcome === 'denied' || outcome === 'stop' ? 1 : 0);
+    if (outcome === 'ready') {
+      assert.deepEqual(posted, segment); assert.equal(runtime.getSnapshot().state, 'ready');
+      await lifecycle.stop();
+    }
+    if (outcome === 'rejected') assert.match(lifecycle.getSnapshot().error, /needs checking/);
+    assert.equal(f.track.stops, outcome === 'denied' ? 0 : 1);
+  });
 }
 test('typed spelling works before voice starts and after it stops without microphone or provider activity', async () => {
   const f = fixture(); let media = 0;
@@ -73,6 +128,31 @@ test('real adapter with mocked transport owns microphone mute and releases every
   assert.equal(f.track.stops, 1); assert.equal(f.peer.closes, 1); assert.equal(f.channel.closes, 1);
   assert.equal(f.audio.muted, true); assert.equal(f.audio.pauses, 1);
   assert.equal(f.releases(), 1);
+});
+test('a delayed playback denial from an interrupted reply cannot disconnect a newer reply', async t => {
+  const f = fixture();
+  const failed: (() => void)[] = [];
+  f.audio.play = () => new Promise<void>((_, reject) => failed.push(() => reject(new Error('Deferred denial'))));
+  const adapter = createRealtimeVoiceAdapter({ dependencies: f.dependencies });
+  t.after(() => adapter.disconnect());
+  adapter.setContext(verbContext());
+  await adapter.connect({ sessionId: 's1', signal: new AbortController().signal });
+  const receive = (message: object) => f.channel.onmessage!({ data: JSON.stringify(message) });
+  const metadata = () => JSON.parse(f.channel.sent.at(-1)!).response.metadata;
+  for (const id of ['first', 'second']) {
+    await adapter.askQuestion!({ ...verbContext(), requestId: id, text: 'Help?' });
+    const request = metadata();
+    receive({ type: 'response.done', response: { id: `answer-${id}`, metadata: request, status: 'completed', output: [
+      { type: 'function_call', name: 'report_lesson_result', arguments: JSON.stringify({ requestId: request.request_id, text: 'Pensá en la acción.' }) },
+    ] } });
+    receive({ type: 'response.created', response: { id, metadata: metadata() } });
+    receive({ type: 'output_audio_buffer.started', response_id: id });
+    if (id === 'first') adapter.interrupt();
+  }
+  failed[0]!(); await Promise.resolve();
+  assert.equal(f.audio.muted, false); assert.equal(f.peer.closes, 0);
+  failed[1]!(); await Promise.resolve();
+  assert.equal(f.audio.muted, true); assert.equal(f.peer.closes, 1);
 });
 test('a microphone result arriving after abort is stopped before any network call', async () => {
   const f = fixture(); let resolve!: (stream: MediaStream) => void;

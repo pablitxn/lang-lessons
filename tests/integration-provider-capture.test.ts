@@ -1,8 +1,9 @@
+import { liveAnswer, mockAssessment } from './helpers/live-broker';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { BasicTracerProvider, SimpleSpanProcessor, InMemorySpanExporter } from '@opentelemetry/sdk-trace-base';
-import { createProviderCapture, projectProviderEvidence, providerSidebandConnector } from '../server/provider-capture';
+import { createProviderCapture, projectProviderEvidence } from '../server/provider-capture';
 import { createPhoenixDebugSink } from '../server/debug-evidence';
 import type { BrokerBinding } from '../server/broker/authority';
 const binding = { identity: { userId: 'user', role: 'student' }, segment: { sessionId: 'session', segmentId: 'segment', connectionEpoch: 1 }, tokenDigest: 'never-export' } as BrokerBinding;
@@ -15,6 +16,23 @@ function fixture(sink?: { record(value: any): Promise<void> }) {
     connect() { const socket = new Socket(); sockets.push(socket); return socket; }, gap() { gaps++; } });
   return { capture, sockets, records, gaps: () => gaps };
 }
+test('Live sideband fragments are deduplicated and redacted together only on explicit capture', async () => {
+  const records: unknown[] = [];
+  const capture = createProviderCapture({ policy, synthetic: true, sink: { async record(value) { records.push(value.event); } } });
+  const handle = capture.start(binding, 'live_fixture');
+  const input = { type: 'session.input_transcript.delta', event_id: 'a', delta: 'password=', start_ms: 10, end_ms: 30 };
+  handle.observe!(JSON.stringify(input));
+  handle.observe!(JSON.stringify(input));
+  handle.observe!(JSON.stringify({ ...input, type: 'session.output_transcript.delta', event_id: 'b', delta: 'Try again' }));
+  handle.observe!(JSON.stringify({ ...input, event_id: 'c', delta: 'fixture-secret', start_ms: 30, end_ms: 50 }));
+  handle.observe!(JSON.stringify({ ...input, type: 'session.input_audio.append', event_id: 'd', audio: 'PRIVATE' }));
+  assert.deepEqual(records, []);
+  await handle.stop();
+  assert.deepEqual(records, [
+    { eventId: 'a', kind: 'transcript', speaker: 'learner', text: 'password=[REDACTED]' },
+    { eventId: 'b', kind: 'transcript', speaker: 'tutor', text: 'Try again' },
+  ]);
+});
 test('provider completed text and interactions reach only in-memory Phoenix with canonical source and no audio', async () => {
   const exporter = new InMemorySpanExporter(); const provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] });
   const f = fixture(createPhoenixDebugSink(provider.getTracer('synthetic'))); const handle = f.capture.start(binding, 'rtc_fixture');
@@ -30,7 +48,7 @@ test('audio, deltas, arbitrary provider bodies and invented connection events ar
   for (const type of ['response.output_audio.delta', 'response.output_audio_transcript.delta', 'session.created', 'connection.connected', 'error', '__proto__']) assert.equal(projectProviderEvidence({ ...learner, type }), null);
   assert.equal(projectProviderEvidence({ ...learner, content_index: -1 }), null);
   assert.equal(projectProviderEvidence({ ...learner, transcript: 'x'.repeat(16001) }), null);
-  assert.throws(() => providerSidebandConnector('unused')('../escape'));
+  assert.throws(() => fixture().capture.start(binding, '../escape'));
 });
 test('duplicate, conflicting and oversized synthetic events are bounded without raw diagnostics', async () => {
   const f = fixture(); const h = f.capture.start(binding, 'rtc_fixture'); const socket = f.sockets[0]!;
@@ -73,13 +91,13 @@ test('real broker starts capture after durable receipt and stops it only after c
   const authority: import('../server/broker/authority').BrokerAuthority = {
     authenticate: async () => binding.identity, reserve: async () => binding,
     created: async () => { order.push('receipt'); }, rejected: async () => {}, isEnded: async () => false,
-    ended: async () => { order.push('ended'); }, authorizeRelease: async () => ({ binding, state: 'created', providerCallId: 'rtc_fixture' }),
+    ended: async () => { order.push('ended'); }, authorizeRelease: async () => ({ binding, state: 'created', providerCallId: 'live:live_fixture' }),
   };
   const transport: typeof fetch = async url => String(url).endsWith('/hangup') ? new Response(null, { status: cleanup ? 200 : 503 })
-    : new Response('v=0\r\n', { status: 201, headers: { location: '/v1/realtime/calls/rtc_fixture' } });
+    : liveAnswer();
   const origin = 'http://127.0.0.1:5200';
   const server = createRealtimeServer({ enabled: true, apiKey: 'synthetic-unused', model: 'fixture', allowedOrigins: [origin], maxDurationSeconds: 600 }, transport, undefined, undefined, authority,
-    { start(actual, callId) { assert.deepEqual(actual, binding); assert.equal(callId, 'rtc_fixture'); order.push('capture'); return { async stop() { order.push('stop'); } }; }, async shutdown() {} });
+    { start(actual, callId) { assert.deepEqual(actual, binding); assert.equal(callId, 'live_fixture'); order.push('capture'); return { async stop() { order.push('stop'); } }; }, async shutdown() {} }, mockAssessment);
   server.listen(0, '127.0.0.1'); await once(server, 'listening'); const address = server.address(); assert.ok(address && typeof address !== 'string');
   const url = `http://127.0.0.1:${address.port}/api/realtime/session`; const headers = { origin, 'content-type': 'application/json' };
   try {
@@ -130,12 +148,19 @@ test('live observer capacity is bounded and becomes available after draining', a
   await handles[0]!.stop(); const h = f.capture.start(binding, 'rtc_next'); await h.stop(); await f.capture.shutdown();
 });
 
-test('shutdown retains the two-second bound and suppresses queued exports after a stalled sink resumes', async () => {
+test('shutdown retains the two-second bound and suppresses queued exports after a stalled sink resumes', { timeout: 3000 }, async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   let release!: () => void; const held = new Promise<void>(resolve => { release = resolve; }); let calls = 0;
   const f = fixture({ async record() { calls++; await held; } }); f.capture.start(binding, 'rtc_fixture');
   for (let i = 0; i < 3; i++) f.sockets[0]!.receive({ ...learner, event_id: `timeout-${i}` });
   await new Promise<void>(resolve => setImmediate(resolve)); f.sockets[0]!.emit('close');
-  const start = Date.now(); await f.capture.shutdown(); assert.ok(Date.now() - start < 3000);
+  let finished = false;
+  const stopping = f.capture.shutdown().then(() => { finished = true; });
+  t.mock.timers.tick(1999);
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.equal(finished, false);
+  t.mock.timers.tick(1);
+  await stopping;
   assert.equal(calls, 1); assert.ok(f.gaps() >= 2);
   release(); await new Promise<void>(resolve => setImmediate(resolve)); assert.equal(calls, 1);
 });

@@ -1,7 +1,8 @@
 """Validate authored data and regression coverage, never grade live language/audio."""
 
-import json
 import hashlib
+import json
+import os
 import re
 from collections import Counter
 from urllib.parse import urlparse
@@ -20,7 +21,15 @@ def load_content(root=ROOT):
     return {name: json.loads((root / name).read_text()) for name in FILES}
 
 
-def validate(bundle):
+def inspect_photo(path):
+    if not path.is_file():
+        return None
+    raw = path.read_bytes()
+    jpeg = raw.startswith(b"\xff\xd8\xff") and raw.endswith(b"\xff\xd9")
+    return hashlib.sha256(raw).hexdigest(), jpeg, len(raw)
+
+
+def validate(bundle, *, photo_reader=inspect_photo):
     """Return content-integrity errors; no semantic or acoustic scoring is implied."""
     errors = []
 
@@ -85,9 +94,11 @@ def validate(bundle):
     require(len({a["asset_id"] for a in assets}) == len(assets), "duplicate photo ID")
     require(len({a["sha256"] for a in assets}) == len(assets), "each photo must have distinct bytes")
     asset_dir = ROOT.parents[1] / "public/images/verbs"
-    require(sorted(p.name for p in asset_dir.iterdir() if p.is_file()) == sorted(Path(a["file"]).name for a in assets), "asset files must match the photo ledger; generated assets forbidden")
+    with os.scandir(asset_dir) as entries:
+        filenames = sorted(entry.name for entry in entries if entry.is_file())
+    require(filenames == sorted(Path(a["file"]).name for a in assets), "asset files must match the photo ledger; generated assets forbidden")
     for asset in assets:
-        validate_asset(asset, ROOT.parents[1], require)
+        validate_asset(asset, ROOT.parents[1], require, photo_reader=photo_reader)
     for verb in verbs:
         primary = next((a for a in assets if a["content_id"] == verb["id"]), None)
         cue = verb["image_cue"]
@@ -175,21 +186,21 @@ def validate(bundle):
     return errors
 
 
-def validate_asset(asset, repo_root, require):
+def validate_asset(asset, repo_root, require, *, photo_reader=inspect_photo):
     """Check photo declarations, local JPEG bytes and provenance; not an AI detector."""
     label = asset["content_id"]
     relative = asset["file"]
     if not re.fullmatch(r"public/images/verbs/[a-z]+-[0-9]+\.jpg", relative):
         require(False, f"{label}: unsafe photograph file path")
         return
-    path = repo_root / relative
-    if not path.is_file():
+    properties = photo_reader(repo_root / relative)
+    if properties is None:
         require(False, f"{label}: photograph file missing")
         return
-    raw = path.read_bytes()
-    require(hashlib.sha256(raw).hexdigest() == asset["sha256"], f"{label}: photograph checksum mismatch")
-    require(raw.startswith(b"\xff\xd8\xff") and raw.endswith(b"\xff\xd9"), f"{label}: invalid JPEG signature")
-    require(0 < len(raw) <= 500_000, f"{label}: photo exceeds the 500 KB budget")
+    digest, jpeg, size = properties
+    require(digest == asset["sha256"], f"{label}: photograph checksum mismatch")
+    require(jpeg, f"{label}: invalid JPEG signature")
+    require(0 < size <= 500_000, f"{label}: photo exceeds the 500 KB budget")
     require(asset.get("media_type") == "photograph" and asset.get("review_status") == "source-and-visual-reviewed", f"{label}: only reviewed real photographs are allowed")
     for key in ["creator", "provider", "license", "rights_basis", "attribution", "reviewed_on", "transformations", "nonvisual_cue_es", "context_es"]:
         require(bool(asset.get(key)), f"{label}: missing photograph provenance {key}")

@@ -10,11 +10,13 @@
     "dev": "node scripts/dev-local.mjs",
     "dev:frontend": "vite --host 127.0.0.1",
     "dev:voice": "node --env-file-if-exists=accounts.local/app.env --env-file-if-exists=.env.local --import tsx server/index.ts",
-    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/lessons.tsbuildinfo",
+    "build": "npm run typecheck && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node --import tsx --test tests/*.test.ts",
+    "test": "node scripts/check.mjs --test-only",
+    "test:isolated": "node --import tsx --test tests/*.test.ts",
     "test:content": "python3 content/en-wp-03/check_content.py && python3 -m unittest discover -s content/en-wp-03/tests",
-    "check": "npm test && npm run test:content && npm run build",
+    "check": "node scripts/check.mjs && vite build",
     "test:browser": "node scripts/smoke-browser.cjs",
     "telemetry:smoke": "node --import tsx scripts/smoke-telemetry.ts",
     "db:migrate": "node --import tsx server/migrate.ts"
@@ -24,21 +26,21 @@
     "@opentelemetry/exporter-trace-otlp-proto": "0.223.0",
     "@opentelemetry/resources": "2.12.0",
     "@opentelemetry/sdk-trace-base": "2.12.0",
-    "better-auth": "1.7.10",
+    "better-auth": "1.7.12",
     "pg": "8.23.1",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "ws": "8.22.0"
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tsx": "4.23.15",
+    "ws": "8.23.0"
   },
   "devDependencies": {
-    "@types/node": "26.6.3",
+    "@types/node": "26.6.5",
     "@types/pg": "8.23.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@types/ws": "8.18.2",
-    "@vitejs/plugin-react": "6.1.1",
-    "tsx": "4.23.15",
+    "@vitejs/plugin-react": "6.1.2",
     "typescript": "7.0.2",
-    "vite": "8.3.1"
+    "vite": "8.3.5"
   }
 }

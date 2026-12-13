@@ -1,4 +1,3 @@
-import WebSocket from 'ws';
 import type { BrokerBinding } from './broker/authority';
 import type { DebugEvidence, DebugEvidencePolicy, DebugEvidenceSink } from './debug-evidence';
 import { createDebugEvidenceRecorder } from './debug-evidence';
@@ -9,7 +8,7 @@ export interface CaptureSocket {
   terminate(): void;
 }
 export interface ProviderCapture {
-  start(binding: BrokerBinding, callId: string): { stop(): Promise<void> };
+  start(binding: BrokerBinding, callId: string): { observe?(raw: unknown): void; stop(): Promise<void> };
   shutdown(): Promise<void>;
 }
 const id = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9_:.-]{1,200}$/.test(v);
@@ -39,7 +38,7 @@ export function projectProviderEvidence(value: unknown): DebugEvidence | null {
 /** Does not infer learner connectivity, create calls, fetch audio or replay missed events. */
 export function createProviderCapture(options: {
   policy: DebugEvidencePolicy; sink: DebugEvidenceSink;
-  connect(callId: string): CaptureSocket;
+  connect?(callId: string): CaptureSocket;
   synthetic: boolean;
   gap?: (segment: BrokerBinding['segment']) => void;
 }): ProviderCapture {
@@ -64,29 +63,57 @@ export function createProviderCapture(options: {
       // LRU replay window: only fully drained, inactive entries can be evicted.
       recorders.delete(recorderKey); recorders.set(recorderKey, entry);
       const recorder = entry.recorder;
-      const socket = options.connect(callId);
+      // Live shares the assessment sideband. Never attach a second audio socket.
+      const socket = options.connect?.(callId);
       active.get(key)?.supersede();
       entry.users++;
       let accepting = true; let draining = true; let superseded = false; let pending = 0; let queue = Promise.resolve(); let stopped: Promise<void> | undefined;
       const gap = () => { try { options.gap?.(segment); } catch { /* Metadata diagnostics must not break cleanup. */ } };
-      const handle = { supersede() { superseded = true; void handle.stop(); }, stop() {
+      // Live supplies timed text fragments without a turn boundary. Combine
+      // each speaker's text before redaction so split secrets stay together.
+      const fragments = new Map<'learner' | 'tutor', DebugEvidence>();
+      const seen = new Set<string>();
+      function projectFragment(value: unknown) {
+        if (!value || typeof value !== 'object' || !('type' in value)
+          || (value.type !== 'session.input_transcript.delta' && value.type !== 'session.output_transcript.delta')) return;
+        if (!('event_id' in value) || !id(value.event_id) || !('delta' in value) || typeof value.delta !== 'string'
+          || !value.delta || !('start_ms' in value) || typeof value.start_ms !== 'number' || !Number.isSafeInteger(value.start_ms)
+          || !('end_ms' in value) || typeof value.end_ms !== 'number' || !Number.isSafeInteger(value.end_ms)
+          || value.start_ms < 0 || value.end_ms < value.start_ms) { gap(); return; }
+        if (seen.has(value.event_id)) return;
+        const speaker = value.type === 'session.input_transcript.delta' ? 'learner' : 'tutor';
+        const previous = fragments.get(speaker);
+        if (seen.size >= 8192 || (previous?.text.length ?? 0) + value.delta.length > options.policy.maxTextCharacters) {
+          gap(); return;
+        }
+        seen.add(value.event_id);
+        fragments.set(speaker, { speaker, eventId: previous?.eventId ?? value.event_id, kind: 'transcript',
+          text: (previous?.text ?? '') + value.delta });
+      }
+      const handle = { observe, supersede() { superseded = true; void handle.stop(); }, stop() {
         if (stopped) return stopped;
         accepting = false; if (active.get(key) === handle) active.delete(key);
+        if (!superseded) for (const event of fragments.values()) enqueue(event);
+        fragments.clear(); seen.clear();
         stopped = new Promise<void>(resolve => {
           const timer = setTimeout(() => { draining = false; gap(); resolve(); }, 2000);
           void queue.finally(() => { clearTimeout(timer); entry.users--; owned.delete(handle); resolve(); });
         });
-        try { socket.terminate(); } catch { gap(); }
+        try { socket?.terminate(); } catch { gap(); }
         return stopped;
       } };
       owned.add(handle); active.set(key, handle);
-      socket.on('message', raw => {
+      function observe(raw: unknown) {
         if (!accepting || active.get(key) !== handle) return;
         // Size-check bytes before decoding; never retain raw provider payloads.
         if (!(typeof raw === 'string' || Buffer.isBuffer(raw)) || Buffer.byteLength(raw) > 65536) { gap(); return; }
-        let event: DebugEvidence | null;
-        try { event = projectProviderEvidence(JSON.parse(raw.toString())); } catch { gap(); return; }
-        if (!event) return;
+        let value: unknown;
+        try { value = JSON.parse(raw.toString()); } catch { gap(); return; }
+        const event = projectProviderEvidence(value);
+        if (event) enqueue(event);
+        else projectFragment(value);
+      }
+      function enqueue(event: DebugEvidence) {
         if (pending >= 64) { gap(); return; }
         pending++;
         queue = queue.then(async () => {
@@ -95,22 +122,12 @@ export function createProviderCapture(options: {
           const result = await recorder.record(segment, event, options.synthetic, 'provider-observed');
           if (['invalid', 'conflict', 'blocked'].includes(result)) gap();
         }).catch(gap).finally(() => { pending--; });
-      });
+      }
+      socket?.on('message', observe);
       const lost = () => { if (accepting) { gap(); void handle.stop(); } };
-      socket.on('error', lost); socket.on('close', lost);
+      socket?.on('error', lost); socket?.on('close', lost);
       return handle;
     },
     async shutdown() { shutdown = true; await Promise.all([...owned].map(handle => handle.stop())); },
-  };
-}
-
-/** Fixed provider origin and server credential. Constructing the factory makes no connection. */
-export function providerSidebandConnector(apiKey: string): (callId: string) => CaptureSocket {
-  return callId => {
-    if (!apiKey || !/^[A-Za-z0-9_-]{1,200}$/.test(callId)) throw new Error('Invalid sideband configuration.');
-    return new WebSocket(`wss://api.openai.com/v1/realtime?call_id=${encodeURIComponent(callId)}`, {
-      headers: { Authorization: `Bearer ${apiKey}` }, maxPayload: 65536, handshakeTimeout: 10000,
-      followRedirects: false, perMessageDeflate: false,
-    });
   };
 }

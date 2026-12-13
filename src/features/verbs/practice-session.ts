@@ -38,7 +38,7 @@ export interface VerbSessionOptions {
   random?: () => number;
   /** Injectable ephemeral namespace for deterministic fixtures, never persisted. */
   namespace?: string;
-  /** Root reserves a live transcript while this feature queues its assessment. */
+  /** Root reserves a live utterance while this feature queues its assessment. */
   claimUtterance?: ((utteranceId: string) => void) | undefined;
 }
 interface PendingUtterance extends ExerciseIdentity { text: string; utteranceId: string; uncertain: boolean }
@@ -103,6 +103,7 @@ export function createVerbSession(options: VerbSessionOptions) {
   let coachText = language === 'fr' ? 'Decí el significado en español, pronunciá el infinitivo, la forma de je en presente y el participio; creá una oración natural con cada forma.' : 'Say the meaning in Spanish, pronounce all three forms, and make one original sentence for each. Any order works.';
   let clarification = '';
   let lastUtterance = '';
+  let awaitingTranscript: string | undefined;
   let question = '';
   let muted = false;
   let queue: PendingUtterance[] = [];
@@ -174,7 +175,7 @@ export function createVerbSession(options: VerbSessionOptions) {
     restoredExerciseId = null; spellingOffsets = {}; spellingRestoreAttempts = {};
     generation++; drafts = { ...next.drafts }; queue = []; heard = new Set();
     draftRevisions = emptyRevisions(); submittedRevisions = {};
-    hintTargetKey = ''; hintLevel = 1; lastUtterance = ''; clarification = '';
+    hintTargetKey = ''; hintLevel = 1; lastUtterance = ''; awaitingTranscript = undefined; clarification = '';
     pendingHintId = ''; pendingQuestionId = ''; question = '';
     coachText = 'Keep speaking naturally, and ask questions whenever you need.';
     // Prime the progress observer with fresh local refs without submitting
@@ -248,7 +249,7 @@ export function createVerbSession(options: VerbSessionOptions) {
     restoring = true;
     try {
       voice.interrupt(); oralEpoch = crypto.randomUUID(); queue = []; heard = new Set(); muted = true;
-      lastUtterance = ''; question = ''; pendingQuestionId = ''; pendingHintId = ''; clarification = '';
+      lastUtterance = ''; awaitingTranscript = undefined; question = ''; pendingQuestionId = ''; pendingHintId = ''; clarification = '';
       generation = saved.identity.generation; restoredExerciseId = saved.identity.exerciseId;
       const index = history.findIndex(entry => entry.verb.id === verb.id);
       if (index > 0) [history[0], history[index]] = [history[index]!, history[0]!];
@@ -330,7 +331,8 @@ export function createVerbSession(options: VerbSessionOptions) {
     return controller.getOpenObligations().filter(obligation => !obligation.startsWith('spelling:'));
   }
   function drain() {
-    if (disposed || options.canWrite?.() === false || !queue.length) return;
+    if (disposed || !queue.length) return;
+    if (options.canWrite?.() === false) { clearQueue(); return; }
     const snapshot = controller.getSnapshot();
     if (snapshot.interaction.questionPending || snapshot.interaction.intent !== 'practice' || snapshot.interaction.connection !== 'ready') {
       clearQueue(); return;
@@ -366,7 +368,25 @@ export function createVerbSession(options: VerbSessionOptions) {
   }
   function handleEvent(event: VoiceEvent) {
     if (disposed || event.sessionId !== sessionId) return;
-    if (options.canWrite?.() === false && (event.type === 'assessment' || event.type === 'transcript')) return;
+    const oral = event.type === 'transcript' || event.type === 'audio-committed';
+    if (options.canWrite?.() === false && (event.type === 'assessment' || oral)) {
+      if (oral && event.final) {
+        heard.add(event.utteranceId);
+        options.claimUtterance?.(event.utteranceId);
+      }
+      awaitingTranscript = undefined;
+      if (queue.length) clearQueue();
+      return;
+    }
+    if (event.type === 'error' || event.type === 'state' && event.state !== 'ready') awaitingTranscript = undefined;
+    if (oral && event.final && heard.has(event.utteranceId)) {
+      // The audio already owns its attempt, including while it waits in the queue.
+      if (event.type === 'transcript' && awaitingTranscript === event.utteranceId && sameExercise(controller.getSnapshot(), event.identity)) {
+        awaitingTranscript = undefined;
+        if (!event.uncertain && event.text.trim()) { lastUtterance = event.text; publish(); }
+      }
+      return;
+    }
     controller.handleVoiceEvent(event);
     if (event.type === 'microphone') { muted = event.muted; publish(); }
     if (event.type === 'intent' && event.intent === 'question-resolved') {
@@ -380,13 +400,15 @@ export function createVerbSession(options: VerbSessionOptions) {
       coachText = event.text; publish();
     }
     if (event.type === 'error' || (event.type === 'state' && event.state !== 'ready') || (event.type === 'intent' && event.intent !== 'question-resolved')) clearQueue();
-    if (event.type !== 'transcript' || !event.final || !sameExercise(controller.getSnapshot(), event.identity) || heard.has(event.utteranceId)) return;
+    if (!oral || !event.final || !sameExercise(controller.getSnapshot(), event.identity)) return;
     heard.add(event.utteranceId);
-    lastUtterance = event.text;
+    awaitingTranscript = event.type === 'audio-committed' ? event.utteranceId : undefined;
+    if (event.type === 'transcript') lastUtterance = event.text;
     const interaction = controller.getSnapshot().interaction;
-    if (interaction.questionPending) question = event.text;
-    clarification = event.uncertain ? "I didn't catch that clearly. Please say it again when you are ready." : '';
-    if (event.uncertain) coachText = clarification;
+    if (interaction.questionPending && event.type === 'transcript') question = event.text;
+    const uncertain = event.type === 'transcript' && (event.uncertain || !event.text.trim());
+    clarification = uncertain ? "I didn't catch that clearly. Please say it again when you are ready." : '';
+    if (uncertain) coachText = clarification;
     publish();
     if (interaction.questionPending || interaction.intent !== 'practice' || interaction.connection !== 'ready') return;
     if (!oralTargets().length) return; // Root retains natural conversation after the checklist.
@@ -396,7 +418,7 @@ export function createVerbSession(options: VerbSessionOptions) {
       publish(); return;
     }
     claimUtterance?.(event.utteranceId);
-    queue.push({ ...event.identity, text: event.text, utteranceId: event.utteranceId, uncertain: event.uncertain });
+    queue.push({ ...event.identity, text: event.text, utteranceId: event.utteranceId, uncertain });
     controller.setPresentationHold(queueHold, true);
     scheduleDrain();
   }
@@ -498,7 +520,7 @@ export function createVerbSession(options: VerbSessionOptions) {
       catch { failed(request, stillRelevant); }
     },
     setMuted(next: boolean) { if (!disposed) voice.setMuted(next); },
-    pause() { if (!disposed) { clearQueue(); controller.setInteraction({ intent: 'pause' }); voice.interrupt(); } },
+    pause() { if (!disposed) { awaitingTranscript = undefined; clearQueue(); controller.setInteraction({ intent: 'pause' }); voice.interrupt(); } },
     resume() { if (!disposed) controller.setInteraction({ intent: 'practice', questionPending: false }); },
     dispose() {
       if (disposed) return;

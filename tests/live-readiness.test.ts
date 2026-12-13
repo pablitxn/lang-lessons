@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict';
+import test, { type TestContext } from 'node:test';
+import { createSessionRuntime } from '../src/app/session-runtime';
+import { createSentenceSession } from '../src/features/sentences/practice-session';
+import { createLivePlayback } from '../src/voice/live';
+import { createRealtimeVoiceAdapter } from '../src/voice/realtime';
+import { sentenceContext } from './helpers/assessment-fixtures';
+
+const started = { type: 'session.started', session: { id: 'live_fixture', model: 'gpt-live-1.1' } };
+const drain = () => new Promise<void>(resolve => setImmediate(resolve));
+
+/** Separate mock transports let the assessment stream beat the WebRTC data channel. */
+async function connecting(t: TestContext) {
+  const context = sentenceContext();
+  assert.equal(context.mode, 'sentence');
+  const { sessionId, sentence } = context;
+  const channel = { readyState: 'open', onopen() {}, onmessage(_event: { data: string }) {}, send() {}, close() {} };
+  let open!: () => void;
+  const opened = new Promise<void>(resolve => { open = resolve; });
+  let enqueue!: (event: object) => void;
+  const submitted: string[] = [];
+  const voice = createRealtimeVoiceAdapter({ dependencies: {
+    getUserMedia: async () => ({ getTracks: () => [], getAudioTracks: () => [] }) as unknown as MediaStream,
+    createAudio: () => ({ pause() {} } as HTMLAudioElement),
+    createPeer: () => ({
+      close() {}, createDataChannel: () => channel, createOffer: () => ({ sdp: 'v=0' }),
+      async setLocalDescription() {}, async setRemoteDescription() { channel.onopen(); open(); },
+    }) as unknown as RTCPeerConnection,
+    fetch: async (url, init) => {
+      if (String(url).endsWith('/events')) return new Response(new ReadableStream({ start(controller) {
+        enqueue = event => controller.enqueue(new TextEncoder().encode(JSON.stringify(event) + '\n'));
+        init!.signal!.addEventListener('abort', () => controller.close(), { once: true });
+      } }));
+      if (String(url).endsWith('/assessment')) {
+        submitted.push(JSON.parse(String(init?.body)).message.itemId);
+        return Response.json({ accepted: true }, { status: 202 });
+      }
+      if (String(url).endsWith('/end')) return Response.json({ ended: true });
+      return Response.json({ sdp: 'v=0', releaseToken: 'x'.repeat(32), maxDurationSeconds: 30, provider: 'live' });
+    },
+  } });
+  const runtime = createSessionRuntime(voice, sessionId);
+  const session = createSentenceSession({ voice: runtime.voice, sessionId, claimUtterance: runtime.claimUtterance,
+    difficulty: sentence.difficulty, sentences: [sentence], onComplete() {} });
+  t.after(() => { session.dispose(); runtime.stop(); });
+  const ready = runtime.start();
+  await opened;
+  async function speech(item_id: string) {
+    for (const phase of ['speech_started', 'speech_stopped', 'committed']) {
+      enqueue({ type: 'input_audio_buffer.' + phase, item_id });
+    }
+    enqueue({ type: 'conversation.item.input_audio_transcription.completed', item_id, transcript: 'We have lived here since 2020.' });
+    await drain();
+  }
+  return { runtime, session, submitted, ready, speech, enqueue,
+    start: () => channel.onmessage({ data: JSON.stringify(started) }) };
+}
+
+test('a complete utterance before Live readiness reaches the mounted lesson exactly once, in order', async t => {
+  const f = await connecting(t);
+  await f.speech('early');
+  assert.equal(f.runtime.getSnapshot().state, 'connecting');
+  assert.deepEqual(f.submitted, []);
+  f.start(); await f.ready; await drain();
+  assert.deepEqual(f.submitted, ['early']);
+  const view = f.session.getSnapshot();
+  assert.equal(view.lastResponse, 'We have lived here since 2020.');
+  assert.equal(view.assessment.evidence.translation?.status, 'processing');
+  assert.equal(view.assessment.interaction.learnerSpeaking, false);
+  assert.equal(f.runtime.getSnapshot().transcribing, false);
+});
+
+test('early speech cannot move to another exercise while the handshake is pending', async t => {
+  const f = await connecting(t);
+  await f.speech('previous');
+  assert.ok(f.session.skip());
+  f.start(); await f.ready; await drain();
+  assert.equal(f.session.getSnapshot().lastResponse, '');
+  assert.deepEqual(f.submitted, []);
+  await f.speech('fresh');
+  assert.deepEqual(f.submitted, ['fresh']);
+});
+
+test('ending a connecting call discards the queued turn even if Live starts late', async t => {
+  const f = await connecting(t);
+  await f.speech('abandoned');
+  const cancelled = assert.rejects(f.ready);
+  f.runtime.stop(); f.start();
+  await cancelled; await drain();
+  assert.equal(f.runtime.getSnapshot().state, 'offline');
+  assert.deepEqual(f.submitted, []);
+});
+
+test('an excessive pre-ready backlog fails closed without submitting audio', async t => {
+  const f = await connecting(t);
+  const rejected = assert.rejects(f.ready);
+  for (let n = 0; n < 65; n++) f.enqueue({ type: 'input_audio_buffer.speech_started', item_id: 'item_' + n });
+  await rejected;
+  assert.equal(f.runtime.getSnapshot().state, 'error');
+  assert.deepEqual(f.submitted, []);
+});
+
+function playback(t: TestContext) {
+  const lines: string[] = [];
+  const finished: boolean[] = [];
+  const live = createLivePlayback({ peer: {} as RTCPeerConnection, send() {}, started() {}, failed: assert.fail, interrupted: assert.fail });
+  t.after(() => live.dispose());
+  live.receive(JSON.stringify(started));
+  let time = 0;
+  return { lines, finished,
+    listen: (choices: string[], speaking = false) => live.playback.listen!(choices, text => lines.push(text), ok => finished.push(ok), speaking),
+    delta: (delta: string) => live.receive(JSON.stringify({
+      type: 'session.output_transcript.delta', delta, start_ms: time, end_ms: time += 100,
+    })) };
+}
+
+test('a hint and repeat sharing their first word keep both candidates across speech stop', t => {
+  const p = playback(t);
+  const choices = ['¿Cómo armaste la frase?', '¿Cómo te fue con el ejemplo?'];
+  p.listen(choices, true);
+  p.delta('¿Cómo');
+  assert.deepEqual(p.lines, []);
+  p.listen(choices);
+  p.delta(' te');
+  assert.deepEqual(p.lines, [choices[1]]);
+  p.delta(' fue con el ejemplo?');
+  assert.deepEqual(p.finished, []);
+});
+
+test('unique and equivalent approved lines start on the first distinguishing fragment', t => {
+  for (const other of ['Probá otra frase.', 'Cómo armaste la frase', '¿Cómo armaste la frase?']) {
+    const p = playback(t);
+    p.listen(['¿Cómo armaste la frase?', other]);
+    p.delta('¿Cómo');
+    assert.deepEqual(p.lines, ['¿Cómo armaste la frase?']);
+  }
+});
+
+test('local barge-in requires two fresh nearby microphone samples and respects mute and teardown', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const samples = [10, 10, 300, 330, 355, 390, 430];
+  let interrupted = 0, reads = 0, muted = false;
+  const peer = {
+    async getStats() {
+      const timestamp = samples[reads++];
+      return new Map([[0, { kind: 'audio', type: 'media-source', timestamp, audioLevel: 0.1 }]]);
+    },
+  } as unknown as RTCPeerConnection;
+  const live = createLivePlayback({ peer, send() {}, started() {}, failed: assert.fail,
+    microphoneEnabled: () => !muted, interrupted() { interrupted++; live.playback.interrupt(); } });
+  t.after(() => live.dispose());
+  live.receive(JSON.stringify(started));
+  live.playback.speak('Una pista.', false, () => {}, () => {});
+  live.receive(JSON.stringify({ type: 'session.output_transcript.delta', delta: 'Una', start_ms: 10, end_ms: 20 }));
+  async function sample(ms: number) { t.mock.timers.tick(ms); await drain(); }
+  await sample(100);
+  await sample(30);
+  await sample(30);
+  assert.equal(interrupted, 0, 'Cached or widely separated readings do not interrupt');
+  muted = true;
+  await sample(30);
+  await sample(50);
+  muted = false;
+  await sample(50);
+  assert.equal(interrupted, 0);
+  await sample(30);
+  assert.equal(interrupted, 1);
+  await sample(1000);
+  assert.equal(reads, 7, 'The monitor stops polling with the line');
+});

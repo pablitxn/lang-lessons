@@ -162,11 +162,24 @@ retries. Written drafts persist locally in account/session-scoped IndexedDB; hin
 cached only in the mounted lesson's memory. Provider failure leaves the writing
 field usable and never counts as a learner error.
 
-`check` runs Node/TypeScript behavior tests, curriculum integrity and Python
-mutation tests, strict type checking and the production build. The curriculum
-checks require Python 3.10+.
-Run them alone with `npm run test:content`. JSON module attributes and explicit
-TypeScript-extension imports are supported by the shared no-emit configuration.
+`npm run check` runs the full Node suite, curriculum checks and strict TypeScript
+checking before Vite builds the production app. On multicore machines these
+checks run in parallel. A single-CPU runner runs them in sequence. TypeScript
+keeps incremental state under `node_modules/.cache` until the next clean install.
+
+| Command | Scope |
+| --- | --- |
+| `npm test` | All `tests/*.test.ts` files in up to four shards. Tests run serially within each shard and share loaded modules. |
+| `npm test -- tests/assessment.test.ts` | Only the specified file or files for a short feedback loop. |
+| `npm run test:isolated` | Full Node suite with a fresh process per file to diagnose shared state. |
+| `npm run test:content` | Curriculum integrity and Python 3.10+ mutation tests. |
+| `npm run typecheck` | Strict no-emit TypeScript checking. |
+
+Use test-scoped mocks and clean up globals, timers and sockets after each test.
+Setting a browser opt-in such as `UX_BROWSER=1` or configuring
+`P2_DISPOSABLE_DATABASE_URL` automatically restores process isolation. Browser
+and database coverage remain opt-in. The standalone browser helper below runs
+each viewport in its own browser context.
 Preview binds loopback on 4174. No new CI, hosting, security configuration
 or deployment is installed by this foundation.
 
@@ -194,9 +207,22 @@ screen alone makes no paid provider request. Check the
 project's model access, credit balance and enforced monthly spend limit first.
 An alert alone does not cap spending, and even enforced limits can allow a small
 overrun while enforcement propagates. See the [official spend-limit guide](https://developers.openai.com/api/docs/guides/spend-limits).
-`OPENAI_REALTIME_MODEL` is an optional server override; the current broker default
-is `gpt-realtime-2.1`. Key creation and a green local check do not prove that the
-account can use that model or that real speech assessment works.
+The tutor uses [GPT-Live 1.1](https://developers.openai.com/api/docs/models/gpt-live-1.1)
+and Calandria over a single WebRTC connection. A separate server-side
+`gpt-realtime-2.1` assessor hears the same speech and grades oral exercises.
+Once a translation is accepted, Live can answer spoken grammar questions
+and respond to explanations while that assessment is still running.
+Only the assessor can grant credit. A late verdict does not restart a
+reply the learner has already interrupted.
+For nine fixed prompts the browser can play a verified Calandria recording
+on demand after validation. The first download of a selected line costs
+12–31 kB. Personalized speech, slower repeats and fallback use Live.
+The [mobile call measurements](docs/evidence/2026-12-13-mobile-tutor.md)
+separate audio latency from assessment message size.
+Both services and input transcription can incur charges. The server overrides are
+`OPENAI_LIVE_MODEL` for conversation and `OPENAI_REALTIME_MODEL` for assessment.
+The broker needs outbound HTTPS and WebSocket access to OpenAI. Keep the
+`/api/realtime/session/events` response streaming through any reverse proxy.
 
 Authenticated practice requires PostgreSQL and an administrator-provisioned account.
 Docker is optional; no OAuth redirect or public tunnel is provisioned by the app.
