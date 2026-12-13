@@ -74,6 +74,8 @@ export function createIndexedDbWrittenSnapshotStore(factory: IDBFactory = indexe
     });
   }
   return {
+    /** Open the database without reading any account, session or draft. */
+    async prepare() { await open(); },
     async save(scope: ProgressScope, input: WrittenPracticeSnapshot) {
       const value = parseWrittenSnapshot(scope, input);
       if (!value) throw new Error('Invalid written recovery snapshot or scope.');
@@ -84,3 +86,5 @@ export function createIndexedDbWrittenSnapshotStore(factory: IDBFactory = indexe
     async close() { const database = await opening; database?.close(); opening = undefined; },
   };
 }
+
+export type WrittenSnapshotStore = ReturnType<typeof createIndexedDbWrittenSnapshotStore>;

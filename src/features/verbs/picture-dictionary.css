@@ -1,5 +1,33 @@
-.verb-completion { margin-top: 28px; overflow-wrap: anywhere; }
+.verb-completion { margin-top: 20px; overflow-wrap: anywhere; }
+.verb-conjugation { grid-column: 1 / -1; margin-top: 12px; font-size: .9375rem; line-height: 1.6; }
+.verb-conjugation summary { min-height: 44px; padding: 10px 0; cursor: pointer; color: var(--primary, #08675f); font-weight: 600; }
+.verb-conjugation p, .verb-conjugation ul { margin: 0 0 10px; }
+.verb-conjugation strong { display: block; }
+.verb-conjugation ul { padding-left: 1.25rem; }
+.verb-conjugation li + li { margin-top: 6px; }
 .dictionary-footer { display: flex; justify-content: flex-end; margin-top: 18px; }
-.verb-completion .dictionary-next { display: inline-flex; align-items: center; justify-content: space-between; gap: 28px; max-width: 100%; min-height: 44px; border-color: var(--line, #d9dfd5); border-radius: 12px; background: transparent; color: var(--ink, #203b32); font-size: .8125rem; font-weight: 500; }
-.verb-completion .dictionary-next:hover { background: var(--surface, #eef1e8); }
-.dictionary-next svg { width: 18px; height: 18px; flex-shrink: 0; }
+.verb-completion .dictionary-next { display: inline-flex; align-items: center; justify-content: space-between; gap: 22px; max-width: 100%; min-height: 48px; border-color: transparent; border-radius: 12px; background: var(--primary, #08675f); color: var(--primary-ink, white); font-size: .875rem; font-weight: 600; }
+.verb-completion .dictionary-next:hover:not(:disabled) { background: color-mix(in srgb, var(--primary, #08675f) 87%, var(--ink, #203b32)); }
+.dictionary-next svg { flex-shrink: 0; }
+@media (max-width: 540px) { .verb-completion .dictionary-next { width: 100%; } }
+
+@container practice (min-width: 49rem) {
+  .verb-completion { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 24px; align-items: center; }
+  .verb-completion .dictionary-entry {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 14px 28px;
+    align-items: center;
+  }
+  .verb-completion :is(.dictionary-eyebrow, .dictionary-heading, .dictionary-forms) { margin: 0; grid-column: 1; }
+  .verb-completion :is(.dictionary-senses, .dictionary-unavailable) {
+    grid-area: 1 / 2 / 4 / 3;
+    padding-left: 28px;
+    border-left: 1px solid var(--line);
+  }
+  .verb-completion :is(.writing-practice, .dictionary-footer) { margin: 0; }
+  .verb-completion .writing-practice-toggle { min-height: 48px; padding: 6px 12px; }
+  .verb-completion .writing-practice:has([aria-expanded="true"]) { grid-column: 1 / -1; }
+  .verb-completion .dictionary-footer { grid-column: 2; }
+}

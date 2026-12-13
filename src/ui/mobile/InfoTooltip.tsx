@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Icon } from '../Icon';
 import './info-tooltip.css';
 
 export interface InfoTooltipProps {
@@ -102,21 +103,31 @@ export function InfoTooltip(props: InfoTooltipProps) {
         positionPortal(tooltip.current, anchor, boundary, props.placement ?? 'above', props.avoidSelectors ?? []);
         return;
       }
-      let top = (window.visualViewport?.offsetTop ?? 0) + 8;
+      const viewport = window.visualViewport;
+      let top = (viewport?.offsetTop ?? 0) + 8;
+      let bottom = top + (viewport?.height ?? window.innerHeight) - 16;
       // Respect the exercise's scroll viewport as well as the browser viewport.
       for (let ancestor = root.current.parentElement; ancestor; ancestor = ancestor.parentElement) {
         if (/(auto|scroll|hidden|clip)/u.test(getComputedStyle(ancestor).overflowY)) {
-          top = Math.max(top, ancestor.getBoundingClientRect().top + ancestor.clientTop + 8);
+          const innerTop = ancestor.getBoundingClientRect().top + ancestor.clientTop;
+          top = Math.max(top, innerTop + 8);
+          bottom = Math.min(bottom, innerTop + ancestor.clientHeight - 8);
         }
       }
-      const available = Math.max(0, button.current.getBoundingClientRect().top - top);
-      tooltip.current.style.maxHeight = `${available}px`;
-      tooltip.current.style.visibility = available < 24 ? 'hidden' : '';
+      const anchor = button.current.getBoundingClientRect();
+      const above = anchor.top - top;
+      const below = bottom - anchor.bottom;
+      const flip = above < tooltip.current.scrollHeight + 2 && below > above;
+      const available = flip ? below : above;
+      tooltip.current.dataset.placement = flip ? 'below' : 'above';
+      tooltip.current.style.maxHeight = `${Math.max(0, available)}px`;
+      tooltip.current.style.visibility = available < 24 || anchor.bottom <= top || anchor.top >= bottom ? 'hidden' : '';
     };
     position();
     window.addEventListener('resize', position);
     document.addEventListener('scroll', position, true);
     window.visualViewport?.addEventListener('resize', position);
+    window.visualViewport?.addEventListener('scroll', position);
     const observer = new ResizeObserver(position);
     if (button.current) observer.observe(button.current);
     if (props.externalAnchor) observer.observe(props.externalAnchor);
@@ -124,6 +135,7 @@ export function InfoTooltip(props: InfoTooltipProps) {
       window.removeEventListener('resize', position);
       document.removeEventListener('scroll', position, true);
       window.visualViewport?.removeEventListener('resize', position);
+      window.visualViewport?.removeEventListener('scroll', position);
       observer.disconnect();
     };
   }, [open, props.text, props.portal, props.externalAnchor, props.placement, props.anchorBoundarySelector, props.avoidSelectors]);
@@ -140,9 +152,7 @@ export function InfoTooltip(props: InfoTooltipProps) {
     <button ref={button} type="button" className={`ll-button ll-info-button${props.buttonClassName ? ` ${props.buttonClassName}` : ''}`}
       aria-label={props.label} aria-expanded={open} aria-describedby={open ? id : undefined}
       disabled={props.disabled} onMouseEnter={() => { if (!props.disabled) setOpen(true); }} onClick={() => setOpen(true)}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7h.01" />
-      </svg>
+      <Icon name="info" size={20} />
     </button>
     {props.portal && content ? createPortal(content, document.body) : content}
   </span>;

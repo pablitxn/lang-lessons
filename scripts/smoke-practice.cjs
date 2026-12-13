@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+const { sentences } = require('../content/en-wp-03/sentences.json');
 const { installBrowserTransport, inspectTransport } = require('../tests/helpers/browser-transport.cjs');
 
 // Actual app + feature + controller rendering with intercepted WebRTC transport.
@@ -21,6 +22,9 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
   }
   async function startTutor(page) {
     await page.locator('header').getByRole('button', { name: 'Start tutor', exact: true }).click();
+  }
+  function callStarts(transport) {
+    return transport.learningCalls.filter(path => path === '/api/learning/session/start-call').length;
   }
   async function ready(page) {
     await page.waitForFunction(() => window.__voiceTransportFixture.peers.at(-1)?.channel?.readyState === 'open');
@@ -86,14 +90,19 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
           await call.getByRole('button', { name: 'Start tutor', exact: true }).click(); await ready(page);
           assert.equal(transport.sessionRequests, 2); assert.equal((await inspectTransport(page)).mediaCalls, 2);
           assert.equal(await exercise.getAttribute(attribute), firstId);
-          assert.equal(await page.getByRole('button', { name: 'Reference table', exact: true }).count(), 0);
+          assert.equal(await page.getByRole('button', { name: /^(Resources|Reference table)$/ }).count(), 0);
           assert.equal(await exercise.getAttribute(attribute), firstId);
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
           await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-          assert.equal(await page.evaluate(() => document.querySelector('.ll-exercise').getBoundingClientRect().bottom <= innerHeight), true);
-          await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+          const reachable = await page.locator('.lesson-panel').evaluate(panel => {
+            panel.scrollTop = panel.scrollHeight;
+            const bounds = panel.getBoundingClientRect();
+            const exercise = panel.querySelector('.ll-exercise').getBoundingClientRect();
+            return exercise.bottom <= bounds.bottom && bounds.bottom <= innerHeight && panel.scrollWidth <= panel.clientWidth;
+          });
+          assert.ok(reachable, `${mode} stays reachable inside the scrolling panel at 200% text`);
+          await page.evaluate(() => { document.documentElement.style.fontSize = ''; document.querySelector('.lesson-panel').scrollTop = 0; });
           if (port === ports[0] && [390, 1024].includes(viewport.width)) await page.screenshot({ path: `/tmp/lang-lessons-voice-ui-final-${mode}-${viewport.width}.png`, fullPage: true });
           const routeRelease = page.waitForResponse(response => response.url().endsWith('/api/realtime/session/end'));
           await page.getByRole('link', { name: 'All lessons', exact: true }).click();
@@ -101,7 +110,9 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
           await page.getByRole('heading', { name: 'Choose a lesson', exact: true }).waitFor(); await assertReleased(page);
           assert.equal(transport.releaseRequests, 2);
           const persisted = await page.evaluate(() => JSON.parse(localStorage.getItem('lang-lessons.account-settings.v1:browser-fixture-student')).settings);
-          assert.deepEqual(Object.keys(persisted).sort(), ['difficulty', 'helpEnabled', 'preferredMode', 'schemaVersion', 'sentenceTense', 'theme', 'untimedHelp']);
+          assert.deepEqual(Object.keys(persisted).sort(), ['appIcon', 'difficulty', 'helpEnabled', 'learningLanguage', 'navigationSounds', 'notificationSounds', 'preferredMode', 'schemaVersion', 'sentenceTense', 'soundEnabled', 'soundPack', 'soundVolume', 'theme', 'untimedHelp']);
+          assert.equal(persisted.appIcon, 'duo');
+          assert.equal(persisted.learningLanguage, 'en');
           assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []);
           console.log(JSON.stringify({ status: 'passed', mode, port, viewport, evidence: 'actual app rendering; mocked browser transport; no real microphone/provider', checks: ['one explicit connection', 'progress home-only', 'settings preserve exercise/session', 'microphone mute', 'pause release/resume', 'reference home-only', 'route cleanup', '200% text/reflow', 'preferences-only storage', 'no external requests'] }));
           await context.close();
@@ -109,6 +120,36 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
       }
       // Cancellation and failures need no viewport duplication. They target resource ownership.
       const viewport = { width: 390, height: 844 };
+      {
+        const { context, page, transport, errors } = await setup(port, viewport);
+        await page.getByRole('link', { name: 'Start Verb practice', exact: true }).click();
+        const past = page.getByRole('textbox', { name: 'Past', exact: true });
+        await past.fill('unfinished');
+        await page.getByRole('button', { name: 'Start tutor', exact: true }).waitFor();
+        const entryChecks = transport.statusRequests;
+        assert.ok(entryChecks >= 1);
+        const preflight = page.waitForResponse(response => response.url().endsWith('/api/realtime/status'));
+        await startTutor(page); await ready(page);
+        assert.equal((await preflight).request().method(), 'GET');
+        assert.equal(transport.statusRequests, entryChecks + 1, 'One readiness check per authenticated start');
+        assert.equal(callStarts(transport), 1);
+        const switchLesson = page.getByRole('link', { name: 'Sentence practice', exact: true });
+        await switchLesson.click();
+        await page.getByRole('button', { name: 'Keep practicing', exact: true }).click();
+        assert.equal(await past.inputValue(), 'unfinished');
+        assert.equal(transport.releaseRequests, 0);
+        assert.equal(transport.learningCalls.filter(path => path.endsWith('/session/enter')).length, 1);
+        await switchLesson.click();
+        await page.getByRole('button', { name: 'Leave session', exact: true }).click();
+        await page.getByRole('textbox', { name: 'English translation', exact: true }).waitFor();
+        await assertReleased(page);
+        assert.equal(transport.releaseRequests, 1);
+        await page.getByRole('link', { name: 'Verb practice', exact: true }).click();
+        assert.equal(await past.inputValue(), 'unfinished');
+        assert.equal(transport.sessionRequests, 1);
+        assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []);
+        await context.close();
+      }
       {
         const { context, page, transport, errors } = await setup(port, viewport);
         transport.enabled = false;
@@ -153,15 +194,24 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
         await page.getByRole('link', { name: 'Start Sentence practice', exact: true }).click();
         await page.getByRole('heading', { name: 'Sentence practice', exact: true, level: 1 }).waitFor();
         await page.locator('header').getByRole('button', { name: 'Start tutor', exact: true }).waitFor();
-        assert.equal(await page.locator('header').getByRole('button', { name: 'Start tutor', exact: true }).isDisabled(), true);
-        await page.getByText(/No authored prompt matches grammar 3 and vocabulary 3/).waitFor();
-        assert.equal(await page.locator('.ll-sentences[data-exercise-id]').count(), 0);
+        const prompt = page.locator('.ll-spanish');
+        const first = await prompt.innerText();
+        const difficultyOf = text => sentences.find(sentence => sentence.prompt_es === text)?.difficulty;
+        assert.deepEqual(difficultyOf(first), { grammar: 3, vocabulary: 3 });
+        const answer = page.getByRole('textbox', { name: 'English translation', exact: true });
+        await answer.fill('The');
         assert.equal((await inspectTransport(page)).mediaCalls, 0); assert.equal(transport.sessionRequests, 0); assert.ok(transport.statusRequests >= 1);
         await page.getByRole('button', { name: 'Preferences', exact: true }).click();
         await page.getByRole('navigation', { name: 'Preferences sections' }).getByRole('button', { name: 'Learning', exact: true }).click();
         await page.getByLabel('Grammar difficulty', { exact: true }).selectOption('1');
         await page.getByLabel('Vocabulary difficulty', { exact: true }).selectOption('1');
-        await page.getByRole('button', { name: 'Close preferences', exact: true }).click(); await startTutor(page); await ready(page);
+        await page.getByRole('button', { name: 'Close preferences', exact: true }).click();
+        assert.equal(await prompt.innerText(), first);
+        assert.equal(await answer.inputValue(), 'The');
+        await page.getByRole('button', { name: 'Next sentence', exact: true }).click();
+        await page.getByText(first, { exact: true }).waitFor({ state: 'detached' });
+        assert.deepEqual(difficultyOf(await prompt.innerText()), { grammar: 1, vocabulary: 1 });
+        await startTutor(page); await ready(page);
         assert.equal(await page.locator('.ll-sentences[data-exercise-id]').count(), 1);
         assert.equal((await inspectTransport(page)).mediaCalls, 1); assert.equal(transport.sessionRequests, 1);
         assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []); await context.close();
@@ -208,11 +258,15 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
         await page.getByRole('link', { name: 'All lessons', exact: true }).click();
         await page.getByRole('button', { name: 'Leave session', exact: true }).click(); await pendingRelease;
         await page.getByRole('heading', { name: 'Choose a lesson', exact: true }).waitFor();
+        await page.getByRole('link', { name: 'Start Verb practice', exact: true }).click();
+        await page.getByRole('button', { name: 'Start tutor', exact: true }).waitFor();
         const nextPreflight = page.waitForResponse(response => response.url().endsWith('/api/realtime/status'));
-        await page.getByRole('link', { name: 'Start Verb practice', exact: true }).click(); await startTutor(page); await nextPreflight;
+        await startTutor(page); await nextPreflight;
         await page.locator('header').getByRole('button', { name: 'Stop tutor', exact: true }).waitFor();
         assert.equal((await inspectTransport(page)).mediaCalls, 1); assert.equal(transport.sessionRequests, 1);
+        assert.equal(callStarts(transport), 1, 'Pending release blocks a new call segment across lessons');
         release(); await ready(page);
+        assert.equal(callStarts(transport), 2);
         assert.equal((await inspectTransport(page)).mediaCalls, 2); assert.equal(transport.sessionRequests, 2);
         assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []); await context.close();
       }
@@ -221,12 +275,16 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
         await page.getByRole('link', { name: 'Start Picture practice', exact: true }).click(); await startTutor(page); await ready(page);
         transport.releaseStatus = 503;
         const failedRelease = page.waitForResponse(response => response.url().endsWith('/api/realtime/session/end'));
-        await page.locator('header').getByRole('button', { name: 'Stop tutor', exact: true }).click(); await failedRelease;
+        const stopped = page.waitForResponse(response => response.url().endsWith('/api/learning/session/stop-call'));
+        await page.locator('header').getByRole('button', { name: 'Stop tutor', exact: true }).click();
+        await Promise.all([failedRelease, stopped]);
         await startTutor(page);
         await openVoiceError(page);
         assert.equal((await inspectTransport(page)).mediaCalls, 1); assert.equal(transport.sessionRequests, 1);
+        assert.equal(callStarts(transport), 1, 'Failed release blocks a new call segment');
         transport.releaseStatus = 200;
         await startTutor(page); await ready(page);
+        assert.equal(callStarts(transport), 2, 'Explicit retry allocates a single replacement segment');
         assert.equal((await inspectTransport(page)).mediaCalls, 2); assert.equal(transport.sessionRequests, 2);
         assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []); await context.close();
       }
@@ -267,7 +325,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
         await assertReleased(page); assert.equal(transport.sessionRequests, 1);
         assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []); await context.close();
       }
-      console.log(JSON.stringify({ status: 'passed', port, evidence: 'mocked browser transport only', checks: ['unsupported difficulty creates no call; valid context starts once', 'broker error explicit retry', 'microphone denial explicit retry', 'late microphone cancellation', 'pending preflight cancellation', 'pending broker cancellation', 'cross-lesson release gate', 'failed release blocks new call until retry'] }));
+      console.log(JSON.stringify({ status: 'passed', port, evidence: 'mocked browser transport only', checks: ['difficulty applies to the next prompt and preserves the draft before starting voice', 'broker error explicit retry', 'microphone denial explicit retry', 'late microphone cancellation', 'pending preflight cancellation', 'pending broker cancellation', 'cross-lesson release gate', 'failed release blocks new call until retry'] }));
     }
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

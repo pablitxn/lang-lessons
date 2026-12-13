@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { TIMING } from '../../contracts';
 import type { AttemptRef, EvidenceResult, FormGuidance, LearningLanguage } from '../../contracts';
+import { Icon } from '../Icon';
 import { attemptKey, currentSpellingResult, spellingSegments } from './presentation';
 
 export interface SpellingFieldProps {
@@ -11,6 +12,7 @@ export interface SpellingFieldProps {
   attempt?: AttemptRef;
   result?: EvidenceResult;
   processing?: boolean;
+  inlineSuccess?: boolean;
   helpEnabled?: boolean;
   untimedHelp?: boolean;
   guidance?: Pick<FormGuidance, 'ipa' | 'spanishSoundGuide'> | undefined;
@@ -42,6 +44,7 @@ export function SpellingField(props: SpellingFieldProps) {
   const current = !processing && !compositionActive ? currentSpellingResult(attempt, result, value) : undefined;
   const error = current?.status === 'incorrect';
   const accepted = current?.status === 'accepted';
+  const inlineSuccess = accepted && props.inlineSuccess;
   const eligible = helpEnabled && error;
   const offerKey = eligible ? `${attemptKey(current.ref)}:${current.spelling?.submittedText}` : '';
 
@@ -139,6 +142,10 @@ export function SpellingField(props: SpellingFieldProps) {
     }}>
     <label htmlFor={id}>{label}</label>
     <div className="ll-field-controls">
+      {inlineSuccess && <span className="ll-spelling ll-correct ll-field-check" aria-hidden="true">
+        <Icon name="check" size={18} />
+      </span>}
+      {!value && <Icon name="pencil" size={18} className="ll-writing-icon" />}
       <input id={id} lang={props.language ?? 'en'} value={value} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
         aria-invalid={error || undefined} aria-describedby={`${id}-status${eligible ? ` ${id}-help-shortcut` : ''}${guideOpen && eligible ? ` ${id}-guide` : ''}`}
         aria-keyshortcuts={eligible ? 'Alt+ArrowDown' : undefined}
@@ -160,9 +167,9 @@ export function SpellingField(props: SpellingFieldProps) {
           if (event.key === 'Enter' && !event.nativeEvent.isComposing && !composing.current) { event.preventDefault(); offerHelp(); finalize(); }
         }} />
     </div>
-    {current && (accepted || error) && <div className="ll-spelling-feedback">
+    {current && !inlineSuccess && (accepted || error) && <div className="ll-spelling-feedback">
       <div className={`ll-spelling ${accepted ? 'll-correct' : ''}`} aria-hidden="true" tabIndex={-1}>
-        <span className="ll-outcome-icon">{accepted ? '✓' : '!'}</span>
+        <span className="ll-outcome-icon"><Icon name={accepted ? 'check' : 'alert'} size={16} /></span>
         {spellingSegments(current).map((segment, index) => <span key={index} className={!accepted && segment.incorrect ? 'll-incorrect' : undefined}
           data-gap={segment.gap || undefined}>{segment.text}</span>)}
       </div>
@@ -172,9 +179,7 @@ export function SpellingField(props: SpellingFieldProps) {
         onFocus={showGuide} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) closeGuide(); }}>
         <button className="ll-sound-help-trigger" type="button" aria-label={`${text('Sound help for', 'Ayuda de pronunciación para')} ${label}`} tabIndex={-1} title={text('Sound help (Alt+↓ from the answer)', 'Ayuda de pronunciación (Alt+↓ desde la respuesta)')}
           aria-describedby={guideOpen ? `${id}-guide` : undefined} onMouseEnter={showGuide} onClick={showGuide}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4M12 17h.01" />
-          </svg>
+          <Icon name="help" size={18} />
         </button>
         {guideOpen && <span id={`${id}-guide`} className="ll-guide ll-sound-tooltip" role="tooltip">
           {guidance ? <><span className="ll-sound-tooltip-line"><span className="ll-muted">{text('Phonetics', 'Fonética')}</span><span className="ll-sound-quote">{guidance.ipa}</span></span>

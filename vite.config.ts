@@ -2,7 +2,31 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const proxy = { '/api': { target: 'http://127.0.0.1:8787', changeOrigin: false } };
+const sharedPractice = [
+  'app/LessonSession.tsx', 'app/browser-progress.tsx', 'assessment/', 'content/authored-tense.ts',
+  'features/progress/', 'features/writing/', 'features/verbs/VerbFormSummary.tsx',
+  'ui/mobile/', 'ui/dictionary/DictionaryEntryCard.tsx',
+];
 export default defineConfig({
+  build: {
+    rolldownOptions: {
+      output: {
+        // Keep the catalog independent. Group the modules used together on every
+        // lesson visit while leaving curricula and photo ledgers language-specific.
+        codeSplitting: {
+          groups: [
+            { name: 'catalog', tags: ['$initial'] },
+            { name: 'practice', test: id => sharedPractice.some(path => id.includes(`/src/${path}`)) },
+            { name: 'dictionary-credits', test: '/src/ui/dictionary/dictionary-credits.ts' },
+            { name: 'sentences', test: '/src/features/sentences/index.ts' },
+            { name: 'verbs', test: '/src/features/verbs/index.ts' },
+            { name: 'dictionary-en', test: '/src/features/verbs/dictionary/english.ts' },
+            { name: 'dictionary-fr', test: '/src/features/verbs/dictionary/french.ts' },
+          ],
+        },
+      },
+    },
+  },
   plugins: [react(), {
     name: 'canonical-local-navigation',
     configureServer(server) {

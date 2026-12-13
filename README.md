@@ -6,8 +6,11 @@ Authenticated students see lesson cards. Selecting a lesson opens written practi
 without starting audio. The tutor starts only after an explicit Start action. The lesson keeps compact
 mute and pause/resume controls; failures collapse into a red header badge that
 opens the message and controls. Your avatar opens Preferences.
-Progress and Reference open modal dialogs from the fixed icon footer; next
-controls show an arrow with a descriptive accessible label.
+Progress and Resources open modal dialogs from the fixed home footer.
+Inside a lesson, select Picture, Verb or Sentence to switch directly.
+All lessons returns to the previous catalog position. Both routes save the
+current draft and ask for confirmation if a tutor call is connected.
+Next controls show an arrow with a descriptive accessible label.
 Preferences use a fixed-size dialog with a sidebar for Profile, Appearance, Voice
 and Learning, with compact icon navigation on small screens and sign-out at the
 bottom. Only the content panel scrolls. They include system/light/dark
@@ -27,14 +30,35 @@ preferences without a language remain English.
 French includes 25 useful irregular verbs, real local photographs, Spanish meaning
 and sound guides, a sourced dictionary, complete present conjugations, auxiliary
 and agreement notes. The written fields are **infinitive**, **présent with je/j’**
-and **past participle**. Oral original sentences use natural infinitival,
+(without the pronoun) and **masculine singular past participle**. Oral original sentences use natural infinitival,
 present and complete participial constructions. These are not renamed English
 past forms. The nine French constructions are présent, passé composé, imparfait,
 futur proche, futur simple, conditionnel présent, passé récent, plus-que-parfait
-and futur antérieur, with 135 Spanish prompts
-covering all independent grammar/vocabulary selections. Reference, written checks,
+and futur antérieur, with 162 Spanish prompts
+covering all independent grammar/vocabulary selections. Resources, written checks,
 tense selection, optional hints, voice controls and professor reporting are shared.
 See [French curriculum](content/fr/README.md) and [parity contract](docs/french-parity.md).
+
+## Embedded resources
+
+Open **Resources** (English) or **Recursos** (French) on the lesson catalog.
+The reader loads the selected course on demand. Use **Índice** on narrow screens.
+Search across the three sections by title, meaning, conjugation or example.
+An empty search restores the section list. **Tabla comparativa** keeps the
+compact tense reference available alongside the detailed guides.
+
+Each Spanish-language guide links a photograph, timeline, sentence breakdown,
+translated examples, a comparison, a common error and a local self-check.
+Underlined sentence parts open the glossary or a verb entry. The arrows in
+the header retrace visits. The links below each article follow the section order.
+Search, reading history and self-check answers live only in the open dialog.
+Opening it never starts a lesson or contacts the tutor.
+
+The [content directory](src/content/resources) contains the guides and glossary.
+Verb forms, sound guides, examples and photograph credits reuse the reviewed
+curriculum. Add a matching scene diagram in [Timeline](src/app/resources/Timeline.tsx)
+when adding a tense. The [content tests](tests/content-resources.test.ts) check
+internal links, formula text, photograph hashes and language coverage.
 
 ## Local development
 
@@ -61,8 +85,8 @@ compact verb-tense selector, checked locally against the construction actually
 written. Changing the draft resets that selection. Both steps remain available
 during the same voice call. Written checks do not complete
 the separate oral requirements. For verbs, write the requested forms and speak the meaning,
-pronunciations and original sentences. Progress opens the current lesson's
-requirements; Preferences and reference dialogs preserve the current exercise.
+pronunciations and original sentences. The catalog contains Progress and
+Resources. Opening Preferences preserves the current exercise.
 Sentence practice accepts translation before explanation and waits for **Next
 exercise**. The hang-up button releases the microphone and connection; starting
 another call keeps the same exercise. **All lessons** ends the call and returns home.
@@ -78,7 +102,16 @@ displaying a session list. Text-only navigation saves without a close dialog.
 Only a currently connected tutor call requires confirmation before leaving;
 historical calls do not turn written practice into a recovery workflow.
 
-Learning and appearance preferences save automatically to an account-scoped device
+**Preferences → Sounds** lets learners turn on interface effects, adjust volume
+and mute navigation or notifications independently. Effects start off. Choose
+one of five original sets or five [Kenney sets](public/sounds/library/CREDITS.md)
+and use the play buttons to preview each cue. The original WAVs can be rebuilt
+with `python3 scripts/generate-interface-sounds.py`. All playback is local.
+Effects pause during tutor calls and microphone checks. Tutor audio has its
+own controls. Profile save confirmations and failures use the two notification
+cues. Routine autosaves stay silent.
+
+Learning, sound and appearance preferences save automatically to an account-scoped device
 cache and the authenticated account in PostgreSQL. Pending changes survive offline
 reloads and retry when the app becomes visible or goes online. Revision checks
 merge only the fields changed locally when another device has also saved settings.
@@ -192,14 +225,25 @@ Then run the existing helpers (omit port 4174 if preview is not running):
 
 ```sh
 npm run test:browser -- 5174 4174
+node scripts/smoke-resources.cjs 5174
 node scripts/smoke-practice.cjs 5174 4174
+node scripts/smoke-lesson-entry.cjs 4174
+node scripts/smoke-lesson-navigation.cjs 4174
+node scripts/smoke-design-flows.cjs 4174
 node scripts/smoke-past-tenses.cjs 5174
 node scripts/smoke-tense-expansion.cjs 5174
 node scripts/smoke-written-sentences.cjs 5174
 node scripts/smoke-preferences-layout.cjs 5174
+node scripts/smoke-interface-sounds.cjs 5174
 node scripts/smoke-session-continuity.cjs 5174
 node scripts/smoke-voice-start-failures.cjs 5174
 ```
+
+The [design review map](docs/ux-flow-review.md) covers the first visit, repeat
+use, interruption and recovery. The design flows helper simulates account,
+configuration, sync, microphone, lesson and sign-out failures. It also verifies
+that the progress dialog resumes the latest lesson without displaying answers.
+Set `EVIDENCE_DIR` to save screenshots using synthetic accounts.
 
 The helpers check 320x640, 390x844, 844x390 and 1024x768 viewport rendering,
 home cards, direct lesson URLs, back navigation, preference dialogs, theme and
@@ -211,6 +255,13 @@ actual Chromium renders with simulated transport, not real audio evidence.
 The preferences layout helper also covers 705x924, fixed footer clearance, stable
 dialog bounds, internal scrolling, sidebar sign-out and native select keyboard
 behavior. Screenshots are saved to `/tmp/lang-lessons-preferences-layout`.
+The interface sounds helper follows all 50 local WAVs through Chromium's Web
+Audio decoder and verifies playback starts, account restoration, separate mutes,
+navigation and silence during a simulated call. Set `EVIDENCE_DIR` to capture
+the sound panel. Physical speakers and microphone quality require device testing.
+The lesson entry helper checks fast touch navigation, data saver, delayed
+authorization and restoration of the saved picture and draft. It accepts one
+development or preview port and defaults to 5174.
 The continuity helper checks direct entry, reload and return for all three
 exercises, including draft/identity/photo preservation and no written-only
 resume/finalize controls or audio requests.
@@ -262,10 +313,10 @@ receipts describe their original local revisions.
 
 ## Present, past and future practice
 
-English sentence practice has 150 Spanish prompts across present and past simple,
+English sentence practice has 231 Spanish prompts across present and past simple,
 continuous, perfect and perfect continuous, plus will, going to, future continuous,
 future perfect and future perfect continuous. In **Preferences → Learning → Sentence
-tenses**, choose all constructions for the current language or one construction. Grammar and vocabulary stay independent. Changed settings
+tenses** (**Preferencias → Aprendizaje → Tiempos verbales** for French), choose all constructions or one construction. Every tense and grammar/vocabulary combination has at least two distinct prompts. Changed settings
 apply to the next prompt and preserve current progress; unsupported combinations
 show a message instead of silently changing difficulty. Older saved preferences
 keep the default selection of all constructions. Both verb modes retain their three spelling/form families

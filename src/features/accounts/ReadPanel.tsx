@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ReadResult } from './access';
+import { LoadingStatus } from '../../ui/LoadingStatus';
+import { Notice } from '../../ui/Notice';
 import './accounts.css';
 
 /** Callers key this panel by actor, grants and resource to discard prior data. */
@@ -15,8 +17,10 @@ export function ReadPanel<T>({ load, children }: { load: (signal: AbortSignal) =
     return () => controller.abort();
   }, [load, attempt]);
   const result = state?.loader === load ? state.result : null;
-  if (!result) return <p role="status">Loading…</p>;
-  if (result === 'error') return <div><p role="alert">Could not load this view.</p><button onClick={() => { setState(null); setAttempt(value => value + 1); }}>Try again</button></div>;
-  if (result.status === 'denied') return <p role="alert">Access denied. Your permissions may have changed.</p>;
+  if (!result) return <LoadingStatus>Loading…</LoadingStatus>;
+  if (result === 'error') return <Notice tone="error" actions={
+    <button type="button" onClick={() => { setState(null); setAttempt(value => value + 1); }}>Try again</button>
+  }>Could not load this view.</Notice>;
+  if (result.status === 'denied') return <Notice tone="error">Access denied. Your permissions may have changed.</Notice>;
   return <>{children(result.value)}</>;
 }

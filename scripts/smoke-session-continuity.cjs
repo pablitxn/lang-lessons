@@ -76,8 +76,12 @@ function assertIdentity(actual, expected) {
         assert.equal((await (await untouchedReturn).json()).session.sessionId, session.sessionId);
         await lessonReady(page, mode, '');
         assertIdentity(await savedDraft(page, mode.id, session.sessionId, ''), untouched);
-        const draft = `private unfinished ${mode.id} ${viewport.width}`;
+        const draft = mode.id === 'sentence' ? 'The constructor finishes tomorrow.' : `private unfinished ${mode.id} ${viewport.width}`;
         await input.fill(draft);
+        if (mode.id === 'sentence' && viewport.width === 390) {
+          await input.press('Enter');
+          await page.locator('.sentences-review-status').filter({ hasText: /Sin comprobar/ }).waitFor();
+        }
         const before = await savedDraft(page, mode.id, session.sessionId, draft);
         assert.equal(await page.locator(mode.selector).getAttribute(mode.attribute), before.identity.exerciseId);
         assert.equal((await inspectTransport(page)).mediaCalls, 0);

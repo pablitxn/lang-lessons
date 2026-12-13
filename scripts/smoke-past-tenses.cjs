@@ -28,8 +28,8 @@ const authored = require('../content/en-wp-03/sentences.json');
       const requestId = fixture.messages.filter(m => m.type === 'response.create').at(-1).response.metadata.request_id;
       fixture.peers.at(-1).channel.onmessage({ data: JSON.stringify({ type: 'response.done', response: {
         id: `response-${requestId}`, metadata: { request_id: requestId }, status: 'completed',
-        output: [{ type: 'message', content: [{ type: 'text', text: JSON.stringify({ requestId,
-          results: obligations.map(obligation => ({ obligation, status: 'accepted', audioClear: true, feedback: 'Injected browser fixture verdict.' })), intent: 'practice' }) }] }],
+        output: [{ type: 'function_call', name: 'report_lesson_result', arguments: JSON.stringify({ requestId,
+          results: obligations.map(obligation => ({ obligation, status: 'accepted', audioClear: true, feedback: 'Injected browser fixture verdict.' })), intent: 'practice', coachText: '' }) }],
       } }) });
     }, obligations);
   }
@@ -56,10 +56,10 @@ const authored = require('../content/en-wp-03/sentences.json');
         const lesson = page.locator('.ll-sentences[data-exercise-id]'); const identity = await lesson.getAttribute('data-exercise-id');
         assert.equal(await lesson.locator('.ll-spanish').innerText(), expected.prompt_es);
         assert.equal(await page.getByRole('button', { name: 'Preferences', exact: true }).isEnabled(), true);
-        assert.equal(await page.getByRole('button', { name: 'Next sentence', exact: true }).innerText(), '→');
+        assert.equal(await page.getByRole('button', { name: 'Next sentence', exact: true }).locator('svg[data-icon="arrowRight"][aria-hidden="true"]').count(), 1);
         const dock = page.locator('footer.ll-dock[aria-label="Lesson tools"]');
         assert.equal(await dock.getByRole('button', { name: 'Your progress', exact: true }).count(), 0);
-        assert.equal(await dock.getByRole('button', { name: 'Reference table', exact: true }).count(), 0);
+        assert.equal(await dock.getByRole('button', { name: /^(Resources|Reference table)$/ }).count(), 0);
         assert.equal(transport.sessionRequests, 1);
         if (tense === 'past_perfect_continuous' && viewport.width === 390) await page.screenshot({ path: join(output, 'sentence-past-perfect-continuous.png'), fullPage: true });
         await assess(page, expected.accepted_examples[0].text, ['translation'], 'translation-audio');
@@ -74,7 +74,7 @@ const authored = require('../content/en-wp-03/sentences.json');
         assert.equal(await lesson.getAttribute('data-exercise-id'), identity); assert.equal(await lesson.getAttribute('data-stage'), 'explanation');
         await assess(page, expected.accepted_examples[0].structure, ['tense', 'structure', 'meaning-fit'], 'explanation-audio');
         await page.getByRole('button', { name: 'Next exercise', exact: true }).waitFor();
-        assert.equal(await page.getByRole('button', { name: 'Next exercise', exact: true }).innerText(), '→');
+        assert.equal(await page.getByRole('button', { name: 'Next exercise', exact: true }).locator('svg[data-icon="arrowRight"][aria-hidden="true"]').count(), 1);
         await page.getByRole('button', { name: 'Next exercise', exact: true }).click();
         await page.waitForFunction(id => document.querySelector('.ll-sentences').dataset.exerciseId !== id, identity);
         const next = authored.sentences.find(s => s.difficulty.grammar === 1 && s.difficulty.vocabulary === 1 && s.accepted_examples.some(a => a.tense.replaceAll('_', '-') === nextTense));
@@ -105,14 +105,14 @@ const authored = require('../content/en-wp-03/sentences.json');
         await page.getByRole('button', { name: 'Close preferences', exact: true }).click();
         assert.equal(await lesson.getAttribute('data-exercise-id'), before);
         const next = page.getByRole('button', { name: 'Next sentence', exact: true });
-        assert.equal(await next.innerText(), '→'); await next.click();
+        assert.equal(await next.locator('svg[data-icon="arrowRight"][aria-hidden="true"]').count(), 1); await next.click();
         await page.waitForFunction(id => document.querySelector('.ll-sentences').dataset.exerciseId !== id, before);
         assert.equal(await lesson.locator('.ll-spanish').innerText(), expected.prompt_es);
         assert.equal(await page.locator('.voice-call-bar').count(), 0);
         assert.doesNotMatch(await lesson.innerText(), /Voice is unavailable/);
         const dock = page.locator('footer.ll-dock[aria-label="Lesson tools"]');
         assert.equal(await dock.getByRole('button', { name: 'Your progress', exact: true }).count(), 0);
-        assert.equal(await dock.getByRole('button', { name: 'Reference table', exact: true }).count(), 0);
+        assert.equal(await dock.getByRole('button', { name: /^(Resources|Reference table)$/ }).count(), 0);
         assert.match(await page.locator('.voice-call-error').innerText(), /Voice is unavailable right now\. You can keep practicing here\./);
         assert.equal(await page.getByRole('button', { name: 'Unmute microphone', exact: true }).count(), 0);
         assert.equal(await page.getByRole('button', { name: 'Start tutor', exact: true }).count(), 0);
@@ -131,13 +131,15 @@ const authored = require('../content/en-wp-03/sentences.json');
       const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
       const transport = await installBrowserTransport(context, origin);
       const page = await context.newPage(); await page.goto(`${origin}/`, { waitUntil: 'networkidle' });
-      await page.getByRole('button', { name: 'Reference table', exact: true }).click();
-      const guide = page.getByRole('dialog', { name: 'Reference', exact: true });
+      await page.getByRole('button', { name: 'Resources', exact: true }).click();
+      const guide = page.getByRole('dialog', { name: 'Resources', exact: true });
+      await guide.getByRole('button', { name: 'Índice', exact: true }).click();
+      await guide.getByRole('button', { name: 'Tabla comparativa', exact: true }).click();
       assert.equal(await guide.locator('tbody tr').count(), authored.scope.length);
       for (const label of ['Past simple', 'Past continuous', 'Past perfect', 'Past perfect continuous']) {
         assert.equal(await guide.getByRole('rowheader', { name: label, exact: true }).count(), 1);
       }
-      await page.getByRole('button', { name: 'Close table', exact: true }).click();
+      await guide.getByRole('button', { name: 'Close resources', exact: true }).click();
       assert.equal(transport.sessionRequests, 0); assert.deepEqual(transport.externalRequests, []);
       await context.close();
     }

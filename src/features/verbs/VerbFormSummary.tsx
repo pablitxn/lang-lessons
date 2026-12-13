@@ -1,4 +1,20 @@
-import { getFormGuidance, getVerbForms, type PracticeVerbForm, type VerbEntry } from '../../contracts';
+import { getFormGuidance, getVerbForms, type FrenchVerbEntry, type PracticeVerbForm, type VerbEntry } from '../../contracts';
+
+export function frenchPresent(verb: FrenchVerbEntry) {
+  return verb.presentConjugation.map(({ pronoun, form }) => {
+    if (pronoun === 'je' && /^[aeiouyéèêîôûœ]/iu.test(form)) return `j’${form}`;
+    return /['’]$/u.test(pronoun) ? `${pronoun}${form}` : `${pronoun} ${form}`;
+  }).join(' · ');
+}
+
+export function FrenchVerbNotes({ verb }: { verb: FrenchVerbEntry }) {
+  return <details className="verb-conjugation" lang="es">
+    <summary>Conjugación y notas</summary>
+    <p><strong>Presente</strong> <span lang="fr">{frenchPresent(verb)}</span></p>
+    <p><strong>Auxiliar del passé composé</strong> <span lang="fr">{verb.auxiliary}</span></p>
+    <ul>{verb.notes.map(note => <li key={note}>{note}</li>)}</ul>
+  </details>;
+}
 
 /** A compact reference of the forms the learner has just completed. */
 export function VerbFormSummary({ verb }: { verb: VerbEntry }) {

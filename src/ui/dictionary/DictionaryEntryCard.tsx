@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { DictionaryEntry, DictionarySense, LearningLanguage } from '../../contracts';
+import { Icon } from '../Icon';
 import './dictionary-entry.css';
 
 /** Shared dictionary presentation; supplied source wording is never generated here. */
@@ -9,7 +10,7 @@ export function DictionaryEntryCard({ entry, language, definitionLanguage = lang
 }) {
   return <article className="dictionary-entry">
     <div className="dictionary-eyebrow" lang="es">
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M10 4v12M3 3.5c3-.7 5 .1 7 1.3 2-1.2 4-2 7-1.3v12c-3-.7-5 .1-7 1.3-2-1.2-4-2-7-1.3z" /></svg>
+      <Icon name="dictionary" size={16} />
       {title}
     </div>
     <header className="dictionary-heading">

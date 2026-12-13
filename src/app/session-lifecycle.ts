@@ -217,8 +217,10 @@ export function createSessionLifecycle(runtime: ReturnType<typeof createSessionR
     requestExit(target: string) { return requestExit(target); },
     /** Explicit legacy recovery maintenance; ordinary navigation preserves written practice. */
     finalize(target: string) { return requestExit(target, true); },
-    retryExit() {
+    retryExit(destination?: string) {
       if (!snapshot.canRetryExit || snapshot.busy || exitTarget === null || !current()) return Promise.resolve();
+      // An ordinary failed save leaves the lesson open. A close must retain its original target.
+      if (destination && exitKind === 'save') exitTarget = destination;
       update({ error: '', uncertainClose: false, canRetryExit: false });
       return requestExit(exitTarget);
     },

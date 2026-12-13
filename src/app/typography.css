@@ -1,0 +1,25 @@
+/* Latin variable subsets from Fontsource. Other scripts and IPA use local fallbacks. */
+@font-face {
+  font-family: "DM Sans";
+  src: url("/fonts/dm-sans/dm-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fraunces";
+  src: url("/fonts/fraunces/fraunces-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fraunces";
+  src: url("/fonts/fraunces/fraunces-latin-wght-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --font-ui: "DM Sans", system-ui, sans-serif;
+  --font-reading: "Fraunces", Georgia, serif;
+}

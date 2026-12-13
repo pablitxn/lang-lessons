@@ -148,6 +148,13 @@ test('sentence tools keep help in the cue and support scoped dictionary and opti
       await dictionaryCard.getByRole('heading', { name: 'be', exact: true }).waitFor();
       assert.equal(dictionaryRequests.length, beforeLocal, 'A reviewed local verb form uses the existing dictionary snapshot');
       assert.match(await dictionaryCard.locator('.dictionary-forms').innerText(), /was \/ were/);
+      assert.match(await dictionaryCard.innerText(), /funciona como auxiliar/);
+      assert.doesNotMatch(await dictionaryCard.innerText(), /To occupy a place/);
+      await dictionaryCard.getByRole('button', { name: 'Consultar otras acepciones' }).click();
+      await dictionaryCard.getByRole('heading', { name: 'been', exact: true }).waitFor();
+      assert.deepEqual(dictionaryRequests.at(-1), { identity, sentenceId: 'sentence-since-2020', word: 'been' });
+      await dictionaryCard.getByRole('button', { name: 'Volver al verbo' }).click();
+      await dictionaryCard.getByRole('heading', { name: 'be', exact: true }).waitFor();
       await lesson.getByRole('button', { name: 'Consultar living', exact: true }).click();
       await dictionaryCard.getByRole('heading', { name: 'living', exact: true }).waitFor();
       assert.equal(dictionaryRequests.at(-1).word, 'living');

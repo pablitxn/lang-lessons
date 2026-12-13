@@ -5,11 +5,14 @@ import { compareWrittenTranslation, MAX_WRITTEN_TRANSLATION_LENGTH } from './wri
 import { snapshotIdentity, snapshotObject, type SentenceWrittenSnapshot } from '../progress/written-snapshot';
 
 export function createSentenceWrittenPractice(options: { identity: ExerciseIdentity; sentence: SentenceEntry; userId?: string; sink?: ProgressSink; onError?: () => void }) {
-  const allowedTenses: readonly Tense[] = tensesForLanguage(options.sentence.language ?? (options.sentence.alternatives.some(item => item.tense.startsWith('fr-')) ? 'fr' : 'en'));
+  const language = options.sentence.language ?? (options.sentence.alternatives.some(item => item.tense.startsWith('fr-')) ? 'fr' : 'en');
+  const allowedTenses: readonly Tense[] = tensesForLanguage(language);
+  // Only a reviewed issue can highlight text in the lesson. Skip reference distances on submit and restore.
+  const checkDraft = (text: string) => compareWrittenTranslation(text, options.sentence.alternatives, language, 'verdict');
   let draft = ''; let finalized = false; let selectedTense: Tense | null = null;
   let events: PracticeEvent[] = [];
   const revisions = { 'written:translation': 0, 'written:tense': 0 };
-  let result = compareWrittenTranslation('', options.sentence.alternatives);
+  let result = checkDraft('');
   function emit(obligation: WrittenPracticeRef['obligation'], outcome: 'accepted' | 'incorrect' | 'uncertain' | null) {
     const ref: WrittenPracticeRef = { ...options.identity, obligation, attemptId: crypto.randomUUID(), revision: ++revisions[obligation] };
     const common = { schemaVersion: 1 as const, eventId: crypto.randomUUID(), ref, source: 'typed' as const, trust: 'client-reported' as const };
@@ -24,7 +27,7 @@ export function createSentenceWrittenPractice(options: { identity: ExerciseIdent
     finalized = false; selectedTense = null;
   }
   return {
-    getSnapshot: () => ({ draft, finalized, result: finalized ? result : undefined, selectedTense }),
+    getSnapshot: () => ({ draft, finalized, result: finalized ? result : undefined, selectedTense: result.status === 'matched' ? selectedTense : null }),
     edit(value: string) {
       value = value.slice(0, MAX_WRITTEN_TRANSLATION_LENGTH);
       if (value === draft) return;
@@ -33,7 +36,9 @@ export function createSentenceWrittenPractice(options: { identity: ExerciseIdent
     invalidate,
     finalize() {
       if (finalized || !draft.trim()) return;
-      result = compareWrittenTranslation(draft, options.sentence.alternatives); finalized = true;
+      result = checkDraft(draft);
+      if (result.status === 'empty') return;
+      finalized = true;
       // An authored-reference mismatch cannot establish semantic incorrectness.
       emit('written:translation', result.status === 'matched' ? 'accepted' : 'uncertain');
     },
@@ -64,15 +69,19 @@ export function createSentenceWrittenPractice(options: { identity: ExerciseIdent
         if (event.ref.revision <= nextRevisions[obligation]) return false;
         nextRevisions[obligation] = event.ref.revision; ids.add(event.eventId); parsed.push(event);
       }
-      const comparison = compareWrittenTranslation(value.draft, options.sentence.alternatives);
+      const comparison = checkDraft(value.finalized ? value.draft : '');
       if (value.selectedTense !== null && !allowedTenses.includes(value.selectedTense as Tense)) return false;
-      if (value.selectedTense !== null && (!value.finalized || comparison.status !== 'matched')) return false;
       const translation = [...parsed].reverse().find(event => event.ref.obligation === 'written:translation');
       const tense = [...parsed].reverse().find(event => event.ref.obligation === 'written:tense');
+      // Old drafts may now match an added alternative, or need a question
+      // mark. Keep the original events for invalidation without replaying them.
+      const historicalMatch = comparison.matchedAlternative ?? (comparison.missingQuestionMark
+        && translation?.kind === 'attempt-result' && translation.result === 'accepted' ? comparison.closestAlternative : undefined);
+      if (value.selectedTense !== null && (!value.finalized || !historicalMatch)) return false;
       if (value.finalized ? !value.draft.trim() || translation?.kind !== 'attempt-result'
-        || translation.result !== (comparison.status === 'matched' ? 'accepted' : 'uncertain') : translation?.kind === 'attempt-result') return false;
+        || !(translation.result === 'uncertain' || (translation.result === 'accepted' && historicalMatch)) : translation?.kind === 'attempt-result') return false;
       if (value.selectedTense !== null ? tense?.kind !== 'attempt-result'
-        || tense.result !== (value.selectedTense === comparison.matchedAlternative?.tense ? 'accepted' : 'incorrect') : tense?.kind === 'attempt-result') return false;
+        || tense.result !== (value.selectedTense === historicalMatch?.tense ? 'accepted' : 'incorrect') : tense?.kind === 'attempt-result') return false;
       draft = value.draft; finalized = value.finalized; result = comparison; selectedTense = value.selectedTense as Tense | null;
       events = parsed; Object.assign(revisions, nextRevisions); return true;
     },

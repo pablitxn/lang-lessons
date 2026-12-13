@@ -111,12 +111,12 @@ async function settingsSettled(page, language) {
   }, { key: accountKey, language });
 }
 async function chooseLanguage(page, language) {
-  await page.getByRole('button', { name: 'Preferences', exact: true }).click();
-  await page.getByRole('button', { name: 'Learning', exact: true }).click();
+  await page.getByRole('button', { name: /^(Preferences|Preferencias)$/u, exact: true }).click();
+  await page.getByRole('button', { name: /^(Learning|Aprendizaje)$/u, exact: true }).click();
   await page.getByRole('combobox', { name: 'Idioma de aprendizaje', exact: true }).selectOption(language);
   await settingsSettled(page, language);
-  await page.getByRole('dialog', { name: 'Preferences', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Close preferences', exact: true }).click();
+  await page.getByRole('dialog', { name: language === 'fr' ? 'Preferencias' : 'Preferences', exact: true }).waitFor();
+  await page.getByRole('button', { name: language === 'fr' ? 'Cerrar preferencias' : 'Close preferences', exact: true }).click();
   await page.getByText(languageLabels[language], { exact: true }).waitFor();
 }
 async function enter(page, origin, mode, language) {
@@ -124,7 +124,15 @@ async function enter(page, origin, mode, language) {
   await page.locator(`a[href="#/${mode}"]`).click();
   const { session } = await (await response).json();
   assert.equal(session.language, language); assert.equal(session.mode, mode);
-  try { await inputFor(page, mode, language).waitFor(); }
+  try {
+    await inputFor(page, mode, language).waitFor();
+    if (language === 'fr') {
+      const title = { 'verb-image': 'Imágenes', 'verb-visible': 'Verbos', sentence: 'Frases' }[mode];
+      await page.getByRole('heading', { name: title, exact: true }).waitFor();
+      await page.getByRole('link', { name: 'Todas las clases', exact: true }).waitFor();
+      await page.getByRole('region', { name: 'Ejercicio actual', exact: true }).waitFor();
+    }
+  }
   catch (error) {
     await page.screenshot({ path: `/tmp/lang-lessons-french-failure-${language}-${mode}.png`, fullPage: true });
     throw new Error(`Lesson did not render ${language}/${mode}: ${await page.locator('body').innerText()}`, { cause: error });
@@ -132,7 +140,7 @@ async function enter(page, origin, mode, language) {
   return session;
 }
 async function home(page) {
-  await page.getByRole('link', { name: 'All lessons', exact: true }).click();
+  await page.getByRole('link', { name: /^(All lessons|Todas las clases)$/u, exact: true }).click();
   await page.locator('.lesson-catalog').waitFor();
 }
 function sameSaved(actual, previous) {
@@ -154,14 +162,27 @@ async function verifyQuiet(page, state, errors) {
 }
 
 async function frenchContentPractice(page, state, origin) {
+  assert.equal(await page.title(), 'Práctica de francés');
+  await page.getByRole('button', { name: 'Preferencias', exact: true }).click();
+  await page.getByRole('button', { name: 'Perfil', exact: true }).click();
+  await page.getByRole('button', { name: 'Guardar perfil', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Créditos', exact: true }).click();
+  await page.getByRole('heading', { name: 'Diccionario', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Aprendizaje', exact: true }).click();
+  const help = page.getByRole('checkbox', { name: 'Ofrecer ayuda y revisar otras traducciones' });
+  assert.equal(await help.isChecked(), false);
+  assert.match(await page.locator('#help-note').innerText(), /se envían al tutor.*sin comprobar/);
+  await page.getByRole('button', { name: 'Cerrar preferencias', exact: true }).click();
+  await page.getByRole('button', { name: 'Voz no disponible', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Comprobar disponibilidad de voz', exact: true }).waitFor();
   for (const tense of frenchTenses) {
-    await page.getByRole('button', { name: 'Preferences', exact: true }).click();
-    await page.getByRole('button', { name: 'Learning', exact: true }).click();
-    const choices = await page.getByRole('combobox', { name: 'Sentence tenses', exact: true }).locator('option').evaluateAll(options => options.map(option => option.value));
+    await page.getByRole('button', { name: 'Preferencias', exact: true }).click();
+    await page.getByRole('button', { name: 'Aprendizaje', exact: true }).click();
+    const choices = await page.getByRole('combobox', { name: 'Tiempos verbales', exact: true }).locator('option').evaluateAll(options => options.map(option => option.value));
     assert.deepEqual(choices, ['all', ...frenchTenses], 'French settings contain the nine authored French constructions');
-    await page.getByRole('combobox', { name: 'Sentence tenses', exact: true }).selectOption(tense);
+    await page.getByRole('combobox', { name: 'Tiempos verbales', exact: true }).selectOption(tense);
     await settingsSettled(page, 'fr');
-    await page.getByRole('button', { name: 'Close preferences', exact: true }).click();
+    await page.getByRole('button', { name: 'Cerrar preferencias', exact: true }).click();
     await page.getByRole('button', { name: 'Siguiente frase', exact: true }).click();
     const current = [...state.sessions.values()].find(value => value.mode === 'sentence' && value.language === 'fr');
     const saved = await storedSnapshot(page, current.id, 'sentence', '', null);
@@ -185,7 +206,7 @@ async function frenchContentPractice(page, state, origin) {
   const session = await enter(page, origin, 'verb-image', 'fr');
   const original = await storedSnapshot(page, session.sessionId, 'verb-image', '', 'present');
   const verb = frenchVerbs.find(value => value.id === original.verbId); assert.ok(verb);
-  const labels = { infinitive: 'Infinitivo', present: 'Presente — je (sin el pronombre)', participle: 'Participio pasado' };
+  const labels = { infinitive: 'Infinitivo', present: 'Presente — je (sin el pronombre)', participle: 'Participio pasado · masculino singular' };
   const accented = Object.entries(verb.forms).find(([, guidance]) => /[àâéèêëîïôùûüç]/u.test(guidance.accepted[0]));
   assert.ok(accented, 'The deterministic first French verb exercises significant accents');
   const [accentForm, guidance] = accented;
@@ -201,6 +222,8 @@ async function frenchContentPractice(page, state, origin) {
   await dictionary.waitFor();
   await dictionary.getByRole('heading', { name: verb.lemma, exact: true }).waitFor();
   assert.ok((await dictionary.locator('.dictionary-definition').allTextContents()).some(text => text.trim()));
+  await dictionary.getByText('Conjugación y notas', { exact: true }).click();
+  assert.match(await dictionary.locator('.verb-conjugation').innerText(), /Auxiliar del passé composé/);
   assert.equal(await page.getByText('No hay contenido de diccionario para este verbo.', { exact: true }).count(), 0);
   await dictionary.getByRole('button', { name: 'Siguiente imagen', exact: true }).click();
   await page.waitForFunction(id => document.querySelector('.verbs-lesson')?.getAttribute('data-verb') !== id, verb.id);
@@ -252,7 +275,7 @@ async function activeCallLanguageSwitch(browser, origin, port) {
     await requestFrench();
     await page.getByRole('button', { name: 'Leave session', exact: true }).click();
     await settingsSettled(page, 'fr');
-    await page.getByRole('button', { name: 'Close preferences', exact: true }).click();
+    await page.getByRole('button', { name: 'Cerrar preferencias', exact: true }).click();
     await page.locator('.lesson-catalog').waitFor();
     assert.equal(state.transport.releaseRequests, 1, 'Confirmation ends exactly the active tutor transport');
     assert.equal(state.calls.filter(call => call === '/api/learning/session/stop-call').length, 1);
@@ -348,6 +371,11 @@ async function activeCallLanguageSwitch(browser, origin, port) {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
       const state = await installLanguageSessions(context, origin, { settings: { learningLanguage: 'fr' } });
       const page = await context.newPage(); const errors = []; page.on('pageerror', error => errors.push(error.message));
+      const sentenceFiles = [];
+      page.on('request', request => {
+        const path = new URL(request.url()).pathname;
+        if (path.endsWith('/sentences.json') || /\/assets\/sentences-(?:en|fr)-.*\.js$/.test(path)) sentenceFiles.push(path);
+      });
       await page.goto(`${origin}/#/sentence`, { waitUntil: 'networkidle' });
       try { await inputFor(page, 'sentence', 'fr').waitFor({ timeout: 10000 }); }
       catch (error) {
@@ -355,6 +383,8 @@ async function activeCallLanguageSwitch(browser, origin, port) {
         throw new Error(`Fresh French preference hydration failed: entries=${JSON.stringify(state.entries)} body=${await page.locator('body').innerText()} errors=${errors.join('; ')}`, { cause: error });
       }
       assert.deepEqual(state.entries.map(entry => entry.language), ['fr'], 'Authoritative French hydration precedes direct lesson entry');
+      assert.equal(sentenceFiles.length, 1, 'Only the French sentence collection is requested');
+      assert.match(sentenceFiles[0], /\/fr\/sentences\.json$|\/sentences-fr-.*\.js$/);
       const content = await frenchContentPractice(page, state, origin);
       await verifyQuiet(page, state, errors);
       console.log(JSON.stringify({ status: 'passed', port, scripts: await loadedScripts(page), evidence: 'actual Chromium with server-only French preferences; HTTP fixture', ...content,

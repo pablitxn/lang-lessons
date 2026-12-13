@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Vuelo</title>
+  <g stroke="#16382f" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#95e1bf" d="M3 22.8 61 4.3 42.6 56 28.2 41.6 18 49.8l.4-16.9Z"/>
+    <path fill="#35aa96" d="M18.4 32.9 61 4.3 26.6 37.6 18 49.8Z"/>
+    <path fill="#ffdc74" d="M61 4.3 42.6 56 25.8 37.8Z"/>
+    <path fill="#f2a337" stroke="none" d="m28.5 37.6 26.4-24.8-21.4 27.5Z"/>
+    <path d="m3.8 43.7 5.3-4.6M5.9 57l5.7-5.6m7.6 8.7 7.5-8" stroke="#35aa96" stroke-width="4.2"/>
+    <path stroke="#fff9e8" fill="none" stroke-width="2.8" d="m13.1 23.4 16.6-5.2"/>
+  </g>
+</svg>

@@ -23,6 +23,13 @@ export interface UsagePorts {
 }
 interface StreamRow { id: string; visible: boolean; sequence: number; active_interval_id: string | null; last_observed_at: Date | null }
 
+/** The caller has authorized the actor and locked their open session in this transaction. */
+export async function insertWrittenStream(client: PoolClient, sessionId: string): Promise<string> {
+  const id = randomUUID();
+  await client.query("INSERT INTO learning_time_streams(id,session_id,source) VALUES ($1,$2,'written')", [id, sessionId]);
+  return id;
+}
+
 /** Called inside the existing session transaction, so time cannot extend beyond explicit stop/close. */
 export async function finishUsage(client: PoolClient, sessionId: string, segmentId?: string, until?: Date) {
   await client.query(`UPDATE learning_time_intervals i SET ended_at=GREATEST(i.started_at,LEAST(COALESCE(i.ended_at,clock_timestamp()),COALESCE($3::timestamptz,clock_timestamp())))
@@ -94,9 +101,7 @@ export function createUsageRepository(pool: Pool, identity: AuthenticatedIdentit
   }
   return {
     /** One server-issued stream per mounted tab/exercise visit; identities are not client-supplied. */
-    openWrittenStream: (sessionId: string): Promise<string> => run(sessionId, async client => {
-      const id = randomUUID(); await client.query("INSERT INTO learning_time_streams(id,session_id,source) VALUES ($1,$2,'written')", [id, sessionId]); return id;
-    }),
+    openWrittenStream: (sessionId: string) => run(sessionId, client => insertWrittenStream(client, sessionId)),
     written(input: WrittenObservation): Promise<UsageReceipt> {
       exactKeys(input, ['schemaVersion','sessionId','streamId','eventId','sequence','kind']); requireId(input.streamId);
       if (input.schemaVersion !== 1 || !['visible','hidden','input','tap'].includes(input.kind)) throw new RepositoryError('invalid-input');

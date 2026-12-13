@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Michi</title>
+  <g stroke="#16382f" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#bca6f7" d="M8.5 24.2C7 17.7 7.5 10.1 9.3 5.8c6.2 1 12.1 4.6 16.2 8.1 4.4-1 8.6-1 13 0C42.6 10.4 48.5 6.8 54.7 5.8c1.8 4.3 2.3 11.9.8 18.4C66.9 43.6 52.4 57.7 32 57.7S-2.9 43.6 8.5 24.2Z"/>
+    <path fill="#865ba2" stroke="none" d="m14.1 13.3-.3 8.1 7.1-4.2Zm35.8 0 .3 8.1-7.1-4.2Z"/>
+    <g fill="#ffdc74">
+      <circle cx="20.9" cy="33.3" r="9.6"/>
+      <circle cx="43.1" cy="33.3" r="9.6"/>
+    </g>
+    <path fill="none" d="M30.6 32.3h2.8M4 30l7.2 2.3M60 30l-7.2 2.3"/>
+    <path d="M21.2 32v2.9M42.8 32v2.9" stroke-width="4.6"/>
+    <path fill="#16382f" stroke="none" d="M28.9 42h6.2c1.2 0 1.4.8.7 1.7L32 47.6l-3.8-3.9q-1.2-1.6.7-1.7Z"/>
+    <path d="M26 48q3 3.4 6-.8Q35 51.4 38 48" stroke-width="2.6" fill="none"/>
+  </g>
+</svg>

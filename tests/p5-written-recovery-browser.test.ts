@@ -9,7 +9,7 @@ test('Chromium reload restores local written work and replays exact pending even
  server.stdout.on('data',c=>log+=c);server.stderr.on('data',c=>log+=c);
  try {
   for(let i=0;i<100&&!log.includes('Local:');i++)await new Promise(r=>setTimeout(r,50));assert.match(log,/Local:/);
-  browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,env:{...process.env,XDG_CONFIG_HOME:'/tmp/p5-recovery-config',XDG_CACHE_HOME:'/tmp/p5-recovery-cache'}});
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium',headless:true,env:{...process.env,XDG_CONFIG_HOME:'/tmp/p5-recovery-config',XDG_CACHE_HOME:'/tmp/p5-recovery-cache'}});
   const page=await browser.newPage();await page.addInitScript('globalThis.__name=value=>value');
   await page.route('**/api/**',(r:any)=>r.fulfill({json:{accountsEnabled:false}}));await page.goto('http://127.0.0.1:5218');
   const before=await page.evaluate(async()=>{
@@ -48,6 +48,8 @@ test('Chromium reload restores local written work and replays exact pending even
   const field=page.locator('#p5-recovery-render').getByRole('textbox',{name:'English translation',exact:true});await field.waitFor();
   assert.equal(await field.inputValue(),before.snapshot.draft);
   assert.equal(await page.locator('#p5-recovery-render [data-exercise-id]').getAttribute('data-exercise-id'),before.snapshot.identity.exerciseId);
-  await page.locator('#p5-recovery-render').getByText('Translation checked.',{exact:true}).waitFor();
+  const restored=page.locator('#p5-recovery-render');
+  assert.equal(await restored.getByRole('region',{name:'Written translation',exact:true}).getAttribute('data-status'),'matched');
+  await restored.getByRole('status',{name:'Written translation feedback',exact:true}).filter({hasText:'Translation checked'}).waitFor();
  } finally {await browser?.close();if(server.exitCode===null)await new Promise<void>(r=>{server.once('exit',()=>r());server.kill('SIGTERM');});}
 });

@@ -1,0 +1,53 @@
+.p3-accounts:has(.p3-admin) { padding-inline: clamp(16px, 4vw, 48px); }
+.p3-admin button.p3-primary-button:enabled:hover { background: var(--p3-primary); }
+.p3-admin .p3-directory-heading { align-items: center; margin-bottom: 12px; }
+.p3-admin .p3-directory-heading h2 { padding-block: 0; }
+.p3-admin .p3-directory-heading button.p3-new-account { display: none; }
+.p3-admin .p3-directory-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.p3-admin .p3-directory-filters label { flex: 1 1 136px; min-width: 0; }
+.p3-admin .p3-directory-filters label:first-child { flex: 2 1 202px; }
+.p3-admin .p3-directory-filters :is(input, select) { min-height: 46px; font-size: 1rem; font-weight: 450; }
+.p3-admin .p3-filter-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin: -8px 0 8px;
+  color: var(--p3-muted);
+  font-size: .875rem;
+}
+.p3-admin .p3-filter-summary button {
+  color: var(--p3-primary);
+  background: transparent;
+  border-color: transparent;
+  padding-inline: 8px;
+}
+.p3-admin .p3-management-result { margin-bottom: 22px; border-radius: 14px; scroll-margin-block: 18px; }
+.p3-admin .p3-user-badges span { font-size: .75rem; }
+.p3-admin :is(.p3-credential-status, .p3-create-next ol, .p3-management-form .p3-field-help) { font-size: .8125rem; }
+.p3-admin .p3-setup-needed { color: var(--p3-primary); }
+.p3-admin .p3-management-actions :is(label, button) { font-size: .8125rem; }
+.p3-admin .p3-management-actions .p3-role-preview { flex-basis: 100%; margin: 0; color: var(--p3-primary); font-size: .8125rem; }
+.p3-admin .p3-technical-details { font-size: .8125rem; padding-top: 4px; }
+.p3-admin .p3-technical-details summary { min-height: 44px; padding-block: 12px; }
+.p3-admin .p3-create-panel input { scroll-margin-block-start: 110px; }
+.p3-admin .p3-dialog-actions button[data-deactivate="true"] {
+  background: var(--error, #b42318);
+  color: var(--p3-paper);
+  border-color: var(--error, #b42318);
+}
+.p3-admin .p3-dialog-actions button[data-deactivate="true"]:enabled:hover { background: var(--error, #b42318); }
+@media (max-width: 860px) {
+  .p3-admin .p3-directory-heading button.p3-new-account { display: inline-flex; gap: 6px; padding-inline: 12px; }
+  .p3-admin :is(input, select) { font-size: 1rem; }
+}
+@media (max-width: 440px) {
+  .p3-admin .p3-management-actions form > button { flex: 1 1 auto; }
+  .p3-admin .p3-dialog-actions { flex-direction: column; }
+}

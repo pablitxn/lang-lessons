@@ -376,6 +376,17 @@ test('written save retry remains a save and does not close the canonical session
   assert.deepEqual(f.calls, ['freeze', 'flush', 'release', 'freeze', 'flush', 'navigate:home']); f.lifecycle.dispose();
 });
 
+test('a new lesson selection after a failed written save replaces the failed destination only after saving', async () => {
+  const f = fixture();
+  f.rejectFlush();
+  await f.lifecycle.requestExit('#/sentence');
+  assert.equal(f.lifecycle.getSnapshot().canRetryExit, true);
+  f.setFlush(async () => ({ sessionId: 's1', journalRevision: 3 }));
+  assert.equal(await f.lifecycle.retryExit('#/verb-visible'), 'saved');
+  assert.deepEqual(f.calls, ['freeze', 'flush', 'release', 'freeze', 'flush', 'navigate:#/verb-visible']);
+  f.lifecycle.dispose();
+});
+
 test('an unrelated or invalid written receipt cannot permit departure', async () => {
   for (const receipt of [{ sessionId: 'other', journalRevision: 3 }, { sessionId: 's1', journalRevision: -1 }]) {
     const f = fixture(); f.setFlush(async () => receipt); await f.lifecycle.requestExit('home');

@@ -42,6 +42,16 @@ No paid provider, generated audio or real learner evaluation was run. The later
 asset follow-up performed actual local browser rendering/load checks as recorded
 in VALIDATION-ASSETS.md, without speech, provider or physical-device evidence.
 
+## Sentence practice (2026-12-12)
+
+The 81 additional prompts and their translations are original course material.
+They use the existing references for tense and aspect, plus the reference
+below for questions about the subject.
+
+| source_id | Reference and supported use | Access evidence |
+| --- | --- | --- |
+| british-council-questions | [British Council, Question forms](https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/question-forms) | The section on subject questions explains why ordinary questions about the subject retain statement order without an extra auxiliary. |
+
 ## Future construction references (2026-10-24)
 
 The 117 additional prompts are original course content. These references support

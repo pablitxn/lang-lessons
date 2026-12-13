@@ -4,6 +4,7 @@ import type { Role } from '../../src/contracts/accounts';
 import type { AuthenticatedIdentity } from './authorization';
 import { authorize } from './authorization';
 import { approvedAccountAccess } from './approved-policy';
+import { initialAvatar } from './initial-avatar';
 import { exactKeys, requireId, requireRevision, RepositoryError, transaction } from '../data/database';
 
 /** Local consumer DTO; integrator alone may promote this to shared contracts. */
@@ -77,7 +78,9 @@ export function createUserManagementRepository(pool: Pool) {
           const id = randomUUID();
           // Library-required name is the opaque ID, not an invented personal name.
           // No credential row, verified-email claim, invitation or password is created.
-          const inserted = await client.query('INSERT INTO "user"(id,name,email,"emailVerified") VALUES ($1,$1,$2,false) ON CONFLICT (email) DO NOTHING RETURNING id', [id, canonicalEmail]);
+          const inserted = await client.query(
+            'INSERT INTO "user"(id,name,email,"emailVerified",image) VALUES ($1,$1,$2,false,$3) ON CONFLICT (email) DO NOTHING RETURNING id',
+            [id, canonicalEmail, await initialAvatar()]);
           if (!inserted.rowCount) throw new RepositoryError('conflict');
           const { rows } = await client.query<ManagedUser>('INSERT INTO learning_users(id,role,disabled) VALUES ($1,$2,$3) RETURNING id,role,disabled,revision', [id, input.role, input.disabled]);
           return { user: rows[0]!, credentialSetup: 'pending-policy' as const };

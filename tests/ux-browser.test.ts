@@ -151,7 +151,8 @@ test('mobile UI browser fixture preserves native input, stable results, help hol
       await waitAttribute('data-holds', '0');
       assert.equal(await page.locator('.ll-spelling').count(), 0);
       await page.getByRole('button', { name: 'Process accepted', exact: true }).click();
-      assert.equal(await page.locator('.ll-spelling.ll-correct').innerText(), '✓bent');
+      assert.equal(await page.locator('.ll-spelling.ll-correct').innerText(), 'bent');
+      assert.equal(await page.locator('.ll-spelling.ll-correct .ll-outcome-icon svg[data-icon="check"]').count(), 1);
       assert.equal(await page.locator('.ll-spelling.ll-correct').evaluate((element: HTMLElement) => getComputedStyle(element).color), 'rgb(23, 100, 60)');
       assert.equal(await page.locator('.ll-incorrect').count(), 0);
       await page.getByRole('button', { name: 'Deliver stale result', exact: true }).click();

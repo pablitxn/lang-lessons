@@ -1,26 +1,47 @@
 .sentences-written { min-width: 0; margin: 0 0 24px; }
-.sentences-written-controls { flex: 1 1 auto; min-width: 0; border-bottom: 1px solid var(--line, #84988d); }
-.sentences-written .sentences-navigation { margin-bottom: 0; }
-.sentences-written-controls:focus-within { border-color: var(--primary, #08675f); box-shadow: 0 1px 0 var(--primary, #08675f); }
-.sentences-written input { display: block; box-sizing: border-box; width: 100%; min-width: 0; min-height: 52px; border: 0; border-radius: 0; background: transparent; color: var(--ink, #203b32); font: inherit; font-size: 1rem; line-height: 1.5; padding: 12px 2px; }
-.sentences-written input::placeholder { color: var(--muted, #5c6d65); }
-.sentences-written input:focus-visible { outline: none; }
-.sentences-written .ll-spelling { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sentences-written-controls { flex: 1 1 0; }
+.sentences-written-controls > textarea.writing-line-input { max-height: min(11rem, 35dvh); overflow-y: auto; }
+.sentences-written .sentences-navigation { margin: 0; align-items: flex-start; }
+.sentences-written .ll-next { margin-block: 2px; }
+.sentences-written .ll-spelling { white-space: pre-wrap; overflow-wrap: anywhere; padding: 0; letter-spacing: normal; font-size: .9375rem; }
 .sentences-written-feedback { min-width: 0; }
-.sentences-feedback-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.sentences-review-status { margin-top: 6px; color: var(--muted, #5c6d65); font-size: .875rem; line-height: 1.5; }
+.sentences-review-status button { min-height: 44px; }
+.sentences-review-status[data-review="unavailable"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  color: var(--ink, #203b32);
+  border-radius: 12px;
+  background: var(--surface, #eef0e7);
+}
+.sentences-review-status[data-review="unavailable"] > span { flex: 1 1 12rem; }
+.sentences-review-status .quiet-button, .sentence-dictionary > .quiet-button { font-size: .875rem; font-weight: 650; color: var(--primary, #08675f); background: var(--paper, #fffefa); }
+.sentence-dictionary > .quiet-button { margin-top: 12px; }
+.sentence-dictionary > .quiet-button:hover, .sentences-review-status .quiet-button:hover { border-color: currentColor; }
+.sentences-written-feedback:has(.sentences-feedback-heading) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  gap: 12px;
+  margin-top: 6px;
+  align-items: center;
+}
+.sentences-written-feedback > [role="status"] { grid-area: 1 / 1; min-width: 0; }
+.sentences-feedback-heading { grid-area: 1 / 2; justify-self: end; align-self: start; }
 .sentences-error-trigger { display: inline; border: 0; border-radius: 3px; padding: 0; background: transparent; font: inherit; letter-spacing: inherit; line-height: inherit; cursor: help; }
 .sentences-error-trigger:hover { text-decoration-thickness: 3px; }
 .sentences-missing-text { display: inline-block; margin-inline: .25em; padding: 2px 6px; border: 1px dashed color-mix(in srgb, var(--error, #b42318) 55%, var(--line, #84988d)); border-radius: 5px; color: var(--error, #b42318); font-size: .6875rem; font-weight: 500; line-height: 1.5; vertical-align: middle; white-space: normal; }
-.sentences-dictionary-toggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-width: 44px; margin-left: auto; padding: 11px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--muted, #5c6d65); font: inherit; cursor: pointer; }
-.sentences-dictionary-toggle svg { width: 20px; height: 20px; }
+.sentences-dictionary-toggle { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 11px; border: 1px solid transparent; border-radius: 50%; background: transparent; color: var(--primary, #08675f); cursor: pointer; }
 .sentences-dictionary-toggle:is(:hover, [aria-pressed="true"]) { color: var(--primary, #08675f); background: var(--surface, #eef0e7); border-color: var(--line, #84988d); }
 .sentence-dictionary-word { display: inline; padding: 2px 0; border: 0; border-radius: 3px; color: inherit; background: transparent; font: inherit; line-height: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 5px; }
-.sentence-dictionary-word:is(:hover, :focus-visible, [aria-pressed="true"]) { background: var(--surface, #eef0e7); text-decoration-style: solid; }
+.sentence-dictionary-word:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--surface, #eef0e7); text-decoration-style: solid; }
+.sentence-dictionary-word[aria-expanded="true"] { background: color-mix(in srgb, var(--primary, #08675f) 15%, transparent); text-decoration-thickness: 2px; }
 .sentence-dictionary { margin: 0 0 24px; min-width: 0; overflow-wrap: anywhere; }
 .sentence-dictionary-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; color: var(--muted, #5c6d65); font-size: .8125rem; }
-.sentence-dictionary-close { width: 44px; height: 44px; border: 1px solid transparent; border-radius: 50%; background: transparent; color: inherit; font: inherit; font-size: 1.5rem; cursor: pointer; }
+.sentence-dictionary-close { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 1px solid transparent; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
 .sentence-dictionary-close:hover { background: var(--surface, #eef0e7); border-color: var(--line, #84988d); }
-.sentence-dictionary-message { padding: 20px; border: 1px solid var(--line, #84988d); border-radius: 16px; font-size: .875rem; line-height: 1.6; }
 .sentence-cue-help { position: relative; box-sizing: border-box; min-height: 132px; padding-right: 72px; }
 .sentence-cue-information { position: absolute; inset: auto 8px 8px; pointer-events: none; }
 .sentence-cue-information :is(button, [role="tooltip"]) { pointer-events: auto; }

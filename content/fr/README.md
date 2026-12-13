@@ -1,9 +1,10 @@
 # French curriculum for Spanish-speaking learners
 
 This pack adds French to the existing three lesson modes. It has 25 useful
-third-group/irregular verbs and 135 sentence prompts across nine constructions.
-Every construction covers all nine independently selectable grammar/vocabulary
-pairs. These local levels describe task complexity, not CEFR certification.
+third-group/irregular verbs and 162 sentence prompts across nine constructions.
+Every construction has two distinct Spanish prompts for each of the nine
+grammar/vocabulary pairs. The levels describe relative task complexity within
+each construction.
 
 ## Pedagogical contract
 
@@ -24,25 +25,23 @@ negation/questions, agreement, pronouns, and subordinate clauses while keeping
 vocabulary selection independent. Authored translations are examples, not an
 exhaustive whitelist of valid oral answers.
 
-The October 24 exercise expansion preserves the original 54 entries and adds
-81 authored prompts. The six original constructions each gain nine prompts,
-one for each grammar/vocabulary pair; the three added constructions each start
-with nine prompts. The new sets vary subjects, household/travel/work/research
-contexts, affirmative clauses, negation or contrasts, and questions or linked
-clauses. Vocabulary level is independent of grammatical complexity.
+The October 24 expansion added 81 prompts to the original 54. On December 12,
+the three newest constructions each gained a second prompt for every difficulty
+pair. Learners can now skip to a different prompt even with all filters set.
+Existing prompts retain their IDs and order.
 
-| Construction | Before | Added | After |
-| --- | ---: | ---: | ---: |
-| Présent | 9 | 9 | 18 |
-| Passé composé | 9 | 9 | 18 |
-| Imparfait | 9 | 9 | 18 |
-| Futur proche | 9 | 9 | 18 |
-| Futur simple | 9 | 9 | 18 |
-| Conditionnel présent | 9 | 9 | 18 |
-| Passé récent | 0 | 9 | 9 |
-| Plus-que-parfait | 0 | 9 | 9 |
-| Futur antérieur | 0 | 9 | 9 |
-| **Total** | **54** | **81** | **135** |
+| Construction | Original | October | December | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Présent | 9 | 9 | 0 | 18 |
+| Passé composé | 9 | 9 | 0 | 18 |
+| Imparfait | 9 | 9 | 0 | 18 |
+| Futur proche | 9 | 9 | 0 | 18 |
+| Futur simple | 9 | 9 | 0 | 18 |
+| Conditionnel présent | 9 | 9 | 0 | 18 |
+| Passé récent | 0 | 9 | 9 | 18 |
+| Plus-que-parfait | 0 | 9 | 9 | 18 |
+| Futur antérieur | 0 | 9 | 9 | 18 |
+| **Total** | **54** | **81** | **27** | **162** |
 
 New contrast examples distinguish French present with `depuis` from English
 perfect aspect, ongoing past duration with `depuis` + imparfait from completed
@@ -50,8 +49,12 @@ anterior events, and future completion from a future event or state. Recent
 past uses `venir de` + infinitive; negative contrasts do not misrepresent
 `ne vient pas de` as "has not yet." Compound forms include both auxiliaries
 and explicit agreement examples. Temporal anchors appear in the visible
-Spanish prompts. Questions accept natural inversion and `est-ce que`
-formulations; unspecified speaker gender is not restricted by one example.
+Spanish prompts.
+
+The 247 French answers include multiple formulations for every question,
+including inversion and `est-ce que` where appropriate. Alternatives also cover
+gender agreement when Spanish leaves gender open, and the rectified spellings
+`connaitre`, `connaitrai` and `plait`. Written comparison still checks other accents.
 
 Sentence practice remains broader than the fixed verb-form inventory. Literary
 passé simple/passé antérieur and subjunctive paradigms are outside this everyday

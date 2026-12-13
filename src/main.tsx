@@ -2,8 +2,25 @@ import { CredentialRedemption } from './app/CredentialLinks';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LearningApplication } from './app/LearningApplication';
-import { SentenceLesson } from './features/sentences';
-import { VerbLesson } from './features/verbs';
+import type { LessonRenderer } from './app/LessonSession';
+import type { LearningLanguage, LessonMode } from './contracts';
+import { loadSentences } from './content/load-sentences';
+import { loadVerbPractice } from './features/verbs/load-practice';
+import { networkHints } from './app/lesson-assets';
+
+async function loadLesson(mode: LessonMode, language: LearningLanguage, preparePicture: boolean): Promise<LessonRenderer> {
+  if (mode === 'sentence') {
+    const [{ SentenceLesson }, sentences] = await Promise.all([import('./features/sentences'), loadSentences(language)]);
+    return (_, props) => <SentenceLesson {...props} sentences={sentences} />;
+  }
+  const [{ VerbLesson, preparePictureOpening, createPicturePreload }, practice] = await Promise.all([import('./features/verbs'), loadVerbPractice(language, mode)]);
+  const opening = preparePicture && !networkHints()?.saveData ? preparePictureOpening(practice) : undefined;
+  if (opening) {
+    const { src, verbId } = opening.firstPhotos[0]!;
+    createPicturePreload().setNext({ key: verbId, src });
+  }
+  return (_, props) => <VerbLesson {...props} mode={mode} practice={practice} opening={opening} />;
+}
 
 const credentialPage = location.pathname === '/account/credentials';
 let credentialToken: string | null = null;
@@ -12,5 +29,8 @@ if (credentialPage) {
   credentialToken = token && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null;
   history.replaceState(null, '', location.pathname);
 }
-createRoot(document.getElementById('root')!).render(<StrictMode>{credentialPage ? <CredentialRedemption token={credentialToken} /> : <LearningApplication renderLesson={(mode, props) => mode === 'sentence'
-  ? <SentenceLesson {...props} /> : <VerbLesson {...props} mode={mode} />} />}</StrictMode>);
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    {credentialPage ? <CredentialRedemption token={credentialToken} /> : <LearningApplication loadLesson={loadLesson} />}
+  </StrictMode>
+);

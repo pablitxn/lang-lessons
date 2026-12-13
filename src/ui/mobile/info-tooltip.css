@@ -1,4 +1,5 @@
 .ll-info-tooltip-root { position: relative; display: flex; justify-content: flex-end; width: 100%; }
+.ll-info-tooltip-root .ll-info-tooltip[data-placement="below"] { top: 100%; bottom: auto; }
 .ll-button.ll-info-button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 11px; border: 0; border-radius: 50%; background: transparent; color: var(--muted, #5c6d65); pointer-events: auto; }
 .ll-button.ll-info-button:hover { background: color-mix(in srgb, var(--ink, #203b32) 8%, transparent); color: var(--ink, #203b32); }
 .ll-info-button svg { display: block; width: 20px; height: 20px; }

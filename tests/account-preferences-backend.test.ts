@@ -154,3 +154,95 @@ test('French preferences survive repository recreation and legacy account snapsh
     assert.equal((await f.repository.read(identity)).settings?.learningLanguage, 'fr');
   } finally { await f.cleanup(); }
 });
+
+test('account preferences accept only supported icon IDs and normalize missing legacy icons to duo', () => {
+  const { appIcon, ...legacy } = DEFAULT_SETTINGS;
+  assert.equal(appIcon, 'duo');
+  assert.deepEqual(validateLearnerPreferences(legacy), DEFAULT_SETTINGS);
+  const { learningLanguage: _language, ...original } = legacy;
+  assert.deepEqual(validateLearnerPreferences(original), DEFAULT_SETTINGS);
+  for (const icon of ['duo', 'pipo', 'orbita', 'lucero', 'librito', 'eco', 'brote', 'comillas', 'michi', 'vuelo']) {
+    const value = { ...legacy, appIcon: icon };
+    assert.deepEqual(validateLearnerPreferences(value), value);
+  }
+  for (const invalid of ['unknown', 'https://example.invalid/icon.svg', 'data:image/png;base64,AA==', ['duo'], null]) {
+    assert.throws(() => validateLearnerPreferences({ ...legacy, appIcon: invalid }), /invalid-input/);
+  }
+});
+
+test('legacy writes preserve each saved app icon while an explicit duo resets only the current account', isolated, async () => {
+  const f = await fixture();
+  const learner = { userId: 'student' };
+  const other = { userId: 'other' };
+  const { appIcon: _icon, ...legacy } = DEFAULT_SETTINGS;
+  try {
+    await f.pool.query('INSERT INTO learning_user_preferences(user_id,revision,settings) VALUES ($1,1,$2)', [learner.userId, JSON.stringify(legacy)]);
+    assert.deepEqual(await f.repository.read(learner), { settings: DEFAULT_SETTINGS, revision: 1 });
+    assert.deepEqual(await f.repository.update(other, { settings: legacy, expectedRevision: 0 }), { settings: DEFAULT_SETTINGS, revision: 1 });
+    const selected = { ...DEFAULT_SETTINGS, appIcon: 'orbita' };
+    const independent = { ...DEFAULT_SETTINGS, appIcon: 'eco' };
+    await f.repository.update(learner, { settings: selected, expectedRevision: 1 });
+    await f.repository.update(other, { settings: independent, expectedRevision: 1 });
+
+    const repository = createLearnerPreferencesRepository(f.pool);
+    assert.deepEqual(await repository.read(learner), { settings: selected, revision: 2 });
+    const oldClient = { ...legacy, theme: 'dark' };
+    const merged = { settings: { ...selected, theme: 'dark' }, revision: 3 };
+    assert.deepEqual(await repository.update(learner, { settings: oldClient, expectedRevision: 2 }), merged);
+    await assert.rejects(repository.update(learner, { settings: legacy, expectedRevision: 2 }), /conflict/);
+    assert.deepEqual(await f.repository.read(learner), merged);
+
+    const reset = { ...oldClient, appIcon: 'duo' };
+    await repository.update(learner, { settings: reset, expectedRevision: 3 });
+    assert.deepEqual(await f.repository.read(learner), { settings: reset, revision: 4 });
+    assert.deepEqual(await f.repository.read(other), { settings: independent, revision: 2 });
+  } finally { await f.cleanup(); }
+});
+
+const beforeSounds = {
+  schemaVersion: 1, learningLanguage: 'en', helpEnabled: false, untimedHelp: false,
+  difficulty: { grammar: 1, vocabulary: 1 }, preferredMode: 'verb-image', sentenceTense: 'all',
+  theme: 'system', appIcon: 'duo',
+};
+
+test('v1 accounts default missing sound fields and validate each explicit value without coercion', () => {
+  assert.deepEqual(validateLearnerPreferences(beforeSounds), DEFAULT_SETTINGS);
+  for (const soundPack of ['bubble', 'paper', 'pebble', 'puff', 'spring', 'click', 'switch', 'snap', 'slide', 'pixel']) {
+    for (const soundVolume of [0, 100]) {
+      const value = { ...DEFAULT_SETTINGS, soundEnabled: true, soundPack, soundVolume, notificationSounds: false };
+      assert.deepEqual(validateLearnerPreferences(value), value);
+    }
+  }
+  for (const invalid of [
+    { soundEnabled: null }, { soundEnabled: 'false' }, { soundPack: null }, { soundPack: ['bubble'] },
+    { soundPack: 'https://example.invalid/other.wav' }, { soundVolume: null }, { soundVolume: '60' },
+    { soundVolume: -1 }, { soundVolume: 101 }, { soundVolume: 1.5 }, { navigationSounds: null },
+    { navigationSounds: 0 }, { notificationSounds: null }, { notificationSounds: 'true' },
+  ]) {
+    assert.throws(() => validateLearnerPreferences({ ...beforeSounds, ...invalid }), /invalid-input/);
+  }
+});
+
+test('v1 writes preserve omitted sound fields while explicit defaults reset the saved choices', isolated, async () => {
+  const f = await fixture();
+  const identity = { userId: 'student' };
+  try {
+    await f.pool.query('INSERT INTO learning_user_preferences(user_id,revision,settings) VALUES ($1,1,$2)',
+      [identity.userId, JSON.stringify(beforeSounds)]);
+    assert.deepEqual(await f.repository.read(identity), { settings: DEFAULT_SETTINGS, revision: 1 });
+    const selected = { ...DEFAULT_SETTINGS, soundEnabled: true, soundPack: 'spring', soundVolume: 85,
+      navigationSounds: false, notificationSounds: false };
+    await f.repository.update(identity, { settings: selected, expectedRevision: 1 });
+    const legacy = { ...beforeSounds, theme: 'dark' };
+    const merged = { ...selected, theme: 'dark' };
+    assert.deepEqual(await f.repository.update(identity, { settings: legacy, expectedRevision: 2 }),
+      { settings: merged, revision: 3 });
+    const repository = createLearnerPreferencesRepository(f.pool);
+    assert.deepEqual(await repository.read(identity), { settings: merged, revision: 3 });
+    await repository.update(identity, { settings: { ...legacy, soundVolume: 0 }, expectedRevision: 3 });
+    assert.deepEqual(await repository.read(identity), { settings: { ...merged, soundVolume: 0 }, revision: 4 });
+    const reset = { ...DEFAULT_SETTINGS, theme: 'dark' };
+    await repository.update(identity, { settings: reset, expectedRevision: 4 });
+    assert.deepEqual(await repository.read(identity), { settings: reset, revision: 5 });
+  } finally { await f.cleanup(); }
+});

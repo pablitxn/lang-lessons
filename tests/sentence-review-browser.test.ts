@@ -81,6 +81,7 @@ test('translation review accepts natural variants and annotates only model-valid
       if (!scenario.help) {
         await field.fill(draft); await field.press('Enter'); await annotation.waitFor();
         await page.waitForTimeout(850); await assertNeutral(page); assert.equal(requests.length, 0);
+        assert.match(await lesson.locator('.sentences-review-status').innerText(), /Sin comprobar.*Preferencias/);
       } else {
         const first = await submit(draft); await annotation.waitFor(); await assertNeutral(page);
         assert.equal(await annotation.innerText(), draft);
@@ -88,7 +89,8 @@ test('translation review accepts natural variants and annotates only model-valid
         const grammarText = scenario.language === 'fr' ? 'Irai es el futuro simple de aller con je. La expresión c’est au marché que destaca el destino sin cambiar el momento futuro.' : futureGrammar;
         first.reply(accepted(scenario.tense, grammarText));
         await lesson.locator('.ll-spelling.ll-correct').waitFor();
-        assert.equal(await annotation.innerText(), `✓${draft}`);
+        assert.equal(await annotation.innerText(), draft);
+        assert.equal(await annotation.locator('.ll-outcome-icon svg[data-icon="check"]').count(), 1);
         assert.equal(await lesson.locator('.ll-incorrect, [data-gap], .sentences-error-trigger').count(), 0);
         await choice.waitFor(); assert.equal(await grammar.count(), 0, 'The learner must still identify the actual tense');
         await lesson.getByRole('button', { name: 'Escribe otros ejemplos', exact: true }).waitFor();
@@ -110,7 +112,7 @@ test('translation review accepts natural variants and annotates only model-valid
           await field.fill('An interim draft.'); await field.fill(draft); await field.press('Enter');
           await choice.waitFor(); assert.equal(await choice.getAttribute('data-value'), '');
           assert.equal(await grammar.count(), 0, 'Editing resets the transient tense even when the accepted review is cached');
-          assert.equal(requests.length, beforeCachedReturn);
+          assert.equal(requests.length, beforeCachedReturn, JSON.stringify(requests.map(request => request.body.draft)));
           await assertNoOralEvidence(page, 'empty');
           const incomplete = await submit('Tomorrow at this time, the kids will be playing in the.');
           await assertNeutral(page); assert.equal(await grammar.count(), 0);
@@ -136,8 +138,11 @@ test('translation review accepts natural variants and annotates only model-valid
             { text: 'in the', hint: 'Todavía falta el lugar de la acción.' },
           ] });
           await issues.nth(1).waitFor();
+          await lesson.locator('.sentences-dictionary-toggle').focus();
           for (const [index, text] of ['Revisá el auxiliar de esta construcción.', 'Todavía falta el lugar de la acción.'].entries()) {
-            await issues.nth(index).focus(); await page.getByRole('tooltip').getByText(text, { exact: true }).waitFor();
+            await page.keyboard.press('Tab');
+            assert.equal(await issues.nth(index).evaluate((element: HTMLElement) => element === document.activeElement), true);
+            await page.getByRole('tooltip').getByText(text, { exact: true }).waitFor();
             assert.equal(await lesson.locator('.sentences-error-trigger[aria-expanded="true"]').count(), 1);
             assert.equal(await issues.nth(index).getAttribute('aria-expanded'), 'true');
             await page.keyboard.press('Escape');
@@ -188,6 +193,42 @@ test('translation review accepts natural variants and annotates only model-valid
       await assertNoOralEvidence(page); assert.deepEqual(errors, []); assert.deepEqual(external, []);
       await context.close();
       console.log(JSON.stringify({ scenario, status: 'passed', evidence: 'actual SentenceLesson rendering; mocked structured translation reviews only' }));
+    }
+    // Both checks must work locally even when tutor review is enabled.
+    for (const [tense, id] of [
+      ['fr-conditionnel-present', 'fr-sentence-conditionnel-present-exp-g3-v1'],
+      ['fr-conditionnel-present', 'fr-sentence-conditionnel-present-exp-g2-v1'],
+    ] as const) {
+      const grammar = id.endsWith('g3-v1') ? 3 : 2;
+      const pool = matchingSentences({ grammar, vocabulary: 1 }, sentencesForLanguage('fr'), tense);
+      const index = pool.findIndex(sentence => sentence.id === id);
+      const sentence = pool[index]!;
+      assert.ok(sentence);
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const page = await context.newPage();
+      const requests: string[] = [];
+      await page.route('**/api/**', (route: any) => { requests.push(route.request().url()); return route.abort(); });
+      await page.addInitScript((sample: number) => { Math.random = () => sample; }, (index + .5) / pool.length);
+      await page.goto(`${origin}/src/features/sentences/__fixtures__/preview.html?language=fr&grammar=${grammar}&tense=${tense}&help=1`, { waitUntil: 'networkidle' });
+      const field = page.getByRole('textbox', { name: 'Traducción al francés' });
+      const answer = sentence.alternatives[0]!.text;
+      await page.getByText(sentence.spanish, { exact: true }).waitFor();
+      if (grammar === 3) {
+        await field.fill(answer.replace(' ?', '.')); await field.press('Enter');
+        await page.locator('.sentences-review-status').filter({ hasText: /signo final/ }).waitFor();
+        assert.equal(await page.getByRole('combobox').count(), 0);
+      }
+      await field.fill(answer); await field.press('Enter');
+      const chooser = page.getByRole('combobox', { name: 'Tiempo verbal' });
+      await chooser.waitFor();
+      if (grammar === 2) {
+        const description = await chooser.getAttribute('aria-describedby');
+        assert.ok(description);
+        assert.match(await page.evaluate((id: string) => document.getElementById(id)?.innerText, description), /comer la fruta/);
+      }
+      await assertNoOralEvidence(page);
+      assert.deepEqual(requests, []);
+      await context.close();
     }
   } finally { await browser?.close(); server.kill('SIGTERM'); }
 });

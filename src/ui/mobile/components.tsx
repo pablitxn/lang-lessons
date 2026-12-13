@@ -1,14 +1,57 @@
-import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { EvidenceLedger, ExerciseIdentity, LessonMode, SentenceStage, LearningLanguage } from '../../contracts';
+import { Icon } from '../Icon';
+import { useInterfaceSounds } from '../interface-sounds-context';
 import { LessonToolsVisible } from './lesson-tools-context';
 import { progressItems, STATUS_TEXT } from './presentation';
 
-export function PracticeLayout({ children, controls }: {
-  children: ReactNode; controls?: ReactNode;
+type ExerciseDirection = 'previous' | 'next';
+
+/** Keep a navigation intent only until the replacement exercise commits. */
+export function useExerciseNavigation() {
+  const previousButton = useRef<HTMLButtonElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
+  const pending = useRef<{ direction: ExerciseDirection; focus: boolean } | null>(null);
+  function move(action: () => boolean, direction: ExerciseDirection = 'next') {
+    pending.current = { direction, focus: document.activeElement instanceof HTMLButtonElement };
+    if (!action()) pending.current = null;
+  }
+  return { previousButton, nextButton, pending, move };
+}
+
+export function PracticeLayout({ children, controls, exerciseId, navigation }: {
+  children: ReactNode; controls?: ReactNode; exerciseId?: string; navigation?: ReturnType<typeof useExerciseNavigation>;
 }) {
   const showTools = useContext(LessonToolsVisible);
+  const sounds = useInterfaceSounds();
+  const exercise = useRef<HTMLDivElement>(null);
+  const previous = useRef(exerciseId);
+  const { pending, previousButton, nextButton } = navigation ?? {};
+  useLayoutEffect(() => {
+    const changed = previous.current !== exerciseId;
+    previous.current = exerciseId;
+    const element = exercise.current;
+    if (!changed || !exerciseId || !element) return;
+    element.closest('.lesson-panel')?.scrollTo(0, 0);
+    if (!pending?.current) return;
+    const intent = pending.current;
+    pending.current = null;
+    const back = intent.direction === 'previous';
+    void sounds?.play(back ? 'back' : 'navigate');
+    if (intent.focus && document.activeElement === document.body) {
+      const prior = previousButton?.current;
+      const target = back && prior && !prior.disabled ? prior : nextButton?.current;
+      target?.focus({ preventScroll: true });
+    }
+    if (!element.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const arrival = element.animate([
+      { transform: `translateX(${back ? -8 : 8}px)`, opacity: .72 },
+      { transform: 'none', opacity: 1 },
+    ], { duration: 145, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    return () => arrival.cancel();
+  }, [exerciseId, pending, previousButton, nextButton, sounds]);
   return <div className="ll-mobile">
-    <div className="ll-exercise">{children}</div>
+    <div className="ll-exercise" ref={exercise}>{children}</div>
     {showTools && controls && <footer className="ll-dock" aria-label="Lesson tools">{controls}</footer>}
   </div>;
 }
@@ -27,6 +70,14 @@ export function ExerciseCue({ image, base, spanish, imageInfo }: {
     {spanish !== undefined && <p className="ll-spanish" lang="es">{spanish}</p>}
   </div>;
 }
+
+const statusIcons = {
+  accepted: 'check',
+  incorrect: 'alert',
+  uncertain: 'help',
+  processing: 'pending',
+  'not-attempted': 'pending',
+} as const;
 
 export function ObligationProgress({ mode, identity, evidence, language = 'en' }: { mode: LessonMode; identity: ExerciseIdentity; evidence: EvidenceLedger; language?: LearningLanguage }) {
   const text = (en: string, es: string) => language === 'fr' ? es : en;
@@ -47,7 +98,9 @@ export function ObligationProgress({ mode, identity, evidence, language = 'en' }
     {groups.map(group => <details key={group.title} className="ll-obligations"><summary>{group.title}
       <span>{group.items.filter(item => item.status === 'accepted').length} / {group.items.length}</span></summary>
       <ul>{group.items.map(item => <li key={item.obligation}>
-        <span className={item.status === 'accepted' ? 'll-correct' : undefined} aria-hidden="true">{item.status === 'accepted' ? '✓' : item.status === 'incorrect' ? '!' : item.status === 'uncertain' ? '?' : '○'}</span>
+        <span className={item.status === 'accepted' ? 'll-correct' : undefined} aria-hidden="true">
+          <Icon name={statusIcons[item.status]} size={16} />
+        </span>
         <div>{item.label}<span className="ll-obligation-state">{statuses[item.status]}</span>
           {item.feedback && <p>{item.feedback}</p>}</div>
       </li>)}</ul>
@@ -77,17 +130,11 @@ export interface LessonDialogProps {
   triggerText?: string;
 }
 
-function ToolIcon({ kind }: { kind: 'progress' | 'reference' }) {
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {kind === 'progress' ? <path d="M4 3v18h17M9 15v-4M14 15V7M19 15V4" />
-      : <><path d="M12 5c-3-2-7-2-10-1v15c3-1 7-1 10 1 3-2 7-2 10-1V4c-3-1-7-1-10 1Z" /><path d="M12 5v15" /></>}
-  </svg>;
-}
-
 export function LessonDialog({ title, triggerLabel, closeLabel, children, onHoldChange, controls, triggerIcon, triggerText }: LessonDialogProps) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const sounds = useInterfaceSounds();
   const latestHold = useRef(onHoldChange);
   latestHold.current = onHoldChange;
   const [open, setOpen] = useState(false);
@@ -98,22 +145,32 @@ export function LessonDialog({ title, triggerLabel, closeLabel, children, onHold
     return () => { dialog.current?.close(); latestHold.current(id, false); };
   }, [open, id]);
   function close() {
+    void sounds?.play('back');
     dialog.current?.close();
     setOpen(false);
+    // The native close event is queued. A second focus there would steal the
+    // learner's next keyboard action, or even close a newly reopened sheet.
     trigger.current?.focus();
   }
   return <div className="ll-reference">
     <button ref={trigger} type="button" className={triggerIcon ? 'll-button ll-tool-button' : 'll-button'} aria-label={triggerLabel}
       aria-haspopup="dialog" aria-expanded={open} aria-controls={id}
-      onClick={() => { latestHold.current(id, true); setOpen(true); }}>
-      {triggerIcon && <span className="ll-tool-icon"><ToolIcon kind={triggerIcon} /></span>}
+      onClick={() => { void sounds?.play('navigate'); latestHold.current(id, true); setOpen(true); }}>
+      {triggerIcon && <span className="ll-tool-icon"><Icon name={triggerIcon} size={26} /></span>}
       <span>{triggerText ?? triggerLabel}</span>
     </button>
     <dialog className="ll-sheet" ref={dialog} id={id} aria-labelledby={`${id}-title`} onCancel={event => { event.preventDefault(); close(); }}
-      onClose={() => { setOpen(false); trigger.current?.focus(); }}>
-      <div className="ll-sheet-heading"><h3 id={`${id}-title`}>{title}</h3><button type="button" className="ll-button" onClick={close}>{closeLabel}</button></div>
-      {children}
-      {controls && <div className="ll-sheet-controls">{controls}</div>}
+      onClose={event => { if (!event.currentTarget.open) setOpen(false); }}>
+      <div className="ll-sheet-heading">
+        <h3 id={`${id}-title`}>{title}</h3>
+        <button type="button" className="ll-button ll-sheet-close" aria-label={closeLabel} title={closeLabel} onClick={close}>
+          <Icon name="close" size={20} />
+        </button>
+      </div>
+      {open && <div className="ll-sheet-body">
+        {children}
+        {controls && <div className="ll-sheet-controls">{controls}</div>}
+      </div>}
     </dialog>
   </div>;
 }
@@ -143,10 +200,10 @@ export function ReferenceTable({ title, caption, columns, rows, onHoldChange, co
 export function SentencePrompt({ stage, onHint, onNext, showHint = true, language = 'en' }: { stage: SentenceStage; onHint: () => void; onNext: () => void; showHint?: boolean; language?: LearningLanguage }) {
   const text = (en: string, es: string) => language === 'fr' ? es : en;
   if (stage === 'translation' && !showHint) return null;
-  return <section className="ll-sentence-stage" aria-label="Current sentence stage">
+  return <section className="ll-sentence-stage" aria-label={text('Current sentence stage', 'Etapa de la frase')}>
     {stage !== 'translation' && <p role="status">{stage === 'explanation'
       ? text('Translation accepted. Name the tense and explain its structure, meaning, and why it fits.', 'Traducción aceptada. Nombrá el tiempo y explicá su estructura, significado y por qué corresponde.') : text('Translation and explanation accepted.', 'Traducción y explicación aceptadas.')}</p>}
-    {stage === 'complete' ? <button type="button" className="ll-button ll-primary ll-next" aria-label="Next exercise" title="Next exercise" onClick={onNext}><span aria-hidden="true">→</span></button>
+    {stage === 'complete' ? <button type="button" className="ll-button ll-primary ll-next" aria-label={text('Next exercise', 'Siguiente ejercicio')} title={text('Next exercise', 'Siguiente ejercicio')} onClick={onNext}><Icon name="arrowRight" /></button>
       : showHint && <button type="button" className="ll-button" onClick={onHint}>{text('Ask voice coach for a hint', 'Pedir una pista al tutor')}</button>}
   </section>;
 }

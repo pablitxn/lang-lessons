@@ -1,48 +1,90 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ActivePractice, LearnerSettings, LearningLanguage, LessonMode, ProgressSink, SessionCommands } from '../contracts';
-import { LessonSession, type LessonRenderer } from './LessonSession';
+import type { LessonRenderer } from './LessonSession';
 import type { SessionLifecycle } from './session-lifecycle';
 import { useRootExitRegistration } from './navigation-context';
 import type { WrittenActivityBinding } from '../features/progress/use-written-activity';
+import type { PracticeEntry } from '../platform/application-client';
+import type { LessonLoader } from './lesson-assets';
+import { Notice } from '../ui/Notice';
+import { LoadingStatus } from '../ui/LoadingStatus';
+import type { WrittenSnapshotStore } from '../features/progress/written-snapshot-store';
 
 export interface SessionProgressBinding {
   sink: ProgressSink; canWrite(): boolean; freezeWrites(): void; releasePreparation(): void;
   writtenPractice?: import('../features/progress/written-snapshot').WrittenPracticeBinding;
-  writtenActivity?: WrittenActivityBinding; status?: ReactNode; dispose?(): void;
+  writtenActivity?: WrittenActivityBinding; status?: ReactNode; hasQueueError?(): boolean; dispose?(): void;
 }
 export interface PersistedSessionServices {
   readonly actorId: string;
   readonly commands: SessionCommands;
-  enter?(input: { mode: LessonMode; language?: LearningLanguage; operationId: string }): Promise<ActivePractice>;
-  current?(): Promise<ActivePractice | null>;
+  loadLesson?: LessonLoader;
+  enter?(input: { mode: LessonMode; language?: LearningLanguage; operationId: string }): Promise<PracticeEntry>;
+  current?(signal?: AbortSignal): Promise<ActivePractice | null>;
   reconcileClose?(sessionId: string): Promise<void>;
   reportCall?(segment: import('../contracts').CallSegmentRef, intervals: readonly { start: string; end: string }[]): Promise<void>;
-  progress(sessionId: string, mode?: LessonMode, language?: LearningLanguage): SessionProgressBinding | Promise<SessionProgressBinding>;
+  prepareSnapshots?(): Promise<WrittenSnapshotStore>;
+  progress(sessionId: string, mode?: LessonMode, language?: LearningLanguage, writtenStreamId?: string, snapshots?: WrittenSnapshotStore): SessionProgressBinding | Promise<SessionProgressBinding>;
 }
+type PreparedLesson = ActivePractice & {
+  progress: SessionProgressBinding;
+  renderer?: LessonRenderer;
+  Session: typeof import('./LessonSession').LessonSession;
+};
+
+/** Start only on committed navigation. A card focus or a cancelled gesture has no side effects. */
+export function beginLessonEntry(services: PersistedSessionServices, mode: LessonMode, language: LearningLanguage) {
+  const input = { mode, language, operationId: crypto.randomUUID() };
+  const result = (async (): Promise<PracticeEntry> => services.enter ? services.enter(input)
+    : { session: await services.commands.create(input), callState: 'none' })();
+  // Navigation can be superseded before React commits the consumer.
+  void result.catch(() => {});
+  return { services, mode, language, result };
+}
+export type LessonEntry = ReturnType<typeof beginLessonEntry>;
+
 /** Enter atomically selects the saved practice before mounting any producer. */
-export function PersistedLesson({ mode, services, ...props }: {
+export function PersistedLesson({ mode, services, arrival, ...props }: {
+  arrival?: LessonEntry | undefined;
+  onRetryExit: () => void;
   mode: LessonMode; services: PersistedSessionServices; settings: LearnerSettings; preferencesOpen: boolean;
   voiceStatusTarget: HTMLElement | null; renderLesson?: LessonRenderer | undefined; fallback: ReactNode;
 }) {
   const language = props.settings.learningLanguage;
-  const [operationId, setOperationId] = useState(() => crypto.randomUUID());
-  const [prepared, setPrepared] = useState<ActivePractice & { progress: SessionProgressBinding } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [prepared, setPrepared] = useState<PreparedLesson | null>(null);
   const [blockingCall, setBlockingCall] = useState<ActivePractice | null>(null);
   const [endingCall, setEndingCall] = useState(false);
+  const [endFailed, setEndFailed] = useState(false);
   const [failed, setFailed] = useState(false);
-  const pending = useRef<Promise<ActivePractice & { progress: SessionProgressBinding }> | null>(null);
+  const pending = useRef<Promise<PreparedLesson> | null>(null);
   const lifetime = useRef(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     let current = true; const generation = ++lifetime.current; setFailed(false); setBlockingCall(null);
-    pending.current ??= (services.enter ? services.enter({ mode, language, operationId }) : services.commands.create({ mode, language, operationId }).then(session => ({ session, callState: 'none' as const }))).then(async entry => {
-      const { session } = entry;
-      if (session.mode !== mode || (session.language ?? 'en') !== language || session.status !== 'open' || !session.sessionId) throw new Error('Canonical session mismatch');
-      return { ...entry, progress: await services.progress(session.sessionId, mode, session.language ?? 'en') };
-    });
+    // Fetch the selected UI alongside entry. A failed download must still wait
+    // for the canonical session operation before exposing the existing retry.
+    pending.current ??= (async (): Promise<PreparedLesson> => {
+      const loading = Promise.all([import('./LessonSession'), services.loadLesson?.(mode, language, 'enter')]).catch(() => null);
+      const incoming = !attempt && arrival?.services === services && arrival.mode === mode && arrival.language === language
+        ? arrival : beginLessonEntry(services, mode, language);
+      const snapshots = services.prepareSnapshots?.().catch(() => undefined);
+      try {
+        const entry = await incoming.result;
+        const assets = await loading;
+        if (!assets) throw new Error('Lesson assets unavailable');
+        const [{ LessonSession: Session }, renderer] = assets;
+        const { session } = entry;
+        if (session.mode !== mode || (session.language ?? 'en') !== language || session.status !== 'open' || !session.sessionId) throw new Error('Canonical session mismatch');
+        const progress = await services.progress(session.sessionId, mode, language, entry.writtenStreamId, await snapshots);
+        return { ...entry, Session, ...(renderer && { renderer }), progress };
+      } catch (error) {
+        void snapshots?.then(store => store?.close()).catch(() => {});
+        throw error;
+      }
+    })();
     const work = pending.current;
-    void work.then(({ session: value, progress, callState }) => {
-      if (value.mode !== mode || (value.language ?? 'en') !== language || value.status !== 'open' || !value.sessionId) throw new Error('Canonical session mismatch');
-      if (current) setPrepared({ session: value, progress, callState });
+    void work.then(value => {
+      if (current) setPrepared(value);
     }).catch(async () => {
       if (!current) return;
       pending.current = null;
@@ -55,32 +97,42 @@ export function PersistedLesson({ mode, services, ...props }: {
     return () => { current = false; queueMicrotask(() => {
       if (generation === lifetime.current) void work.then(value => value.progress.dispose?.()).catch(() => {});
     }); };
-  }, [services, mode, language, operationId]);
-  function retryEntry() { pending.current = null; setOperationId(crypto.randomUUID()); }
+  }, [services, mode, language, attempt, arrival]);
+  function retryEntry() { setEndFailed(false); pending.current = null; setAttempt(value => value + 1); }
   const register = useRootExitRegistration();
   useEffect(() => {
     if (!prepared && failed) return register?.(async destination => endingCall ? null : destination);
   }, [register, prepared, failed, endingCall]);
   async function endBlockingCall() {
     if (!blockingCall || endingCall || !services.reconcileClose) return;
-    setEndingCall(true);
+    setEndFailed(false); setEndingCall(true);
     try { await services.reconcileClose(blockingCall.session.sessionId); retryEntry(); }
-    catch { setFailed(true); }
+    catch { setEndFailed(true); }
     finally { setEndingCall(false); }
   }
-  if (!prepared && blockingCall) return <div className="voice-call-notice" role="status">
-    <p>A tutor call is still open. End it before switching exercises.</p>
-    <button className="quiet-button" disabled={endingCall} onClick={() => void endBlockingCall()}>{endingCall ? 'Ending call…' : 'End current call'}</button>
-    <button className="quiet-button" disabled={endingCall} onClick={retryEntry}>Check call status</button>
-  </div>;
-  if (!prepared) return failed ? <div role="alert"><p>The lesson could not be opened. Your previous work has not been discarded.</p>
-    <button onClick={retryEntry}>Try opening lesson again</button></div> : <p role="status">Opening lesson…</p>;
-  return <BoundLesson key={prepared.session.sessionId} mode={mode} sessionId={prepared.session.sessionId} services={services} progress={prepared.progress} callState={prepared.callState} {...props} />;
+  const text = (en: string, es: string) => language === 'fr' ? es : en;
+  if (!prepared && blockingCall) return <Notice className="entry-notice" tone={endFailed ? 'error' : 'warning'} actions={<>
+    {services.reconcileClose && <button className="quiet-button" disabled={endingCall} onClick={() => void endBlockingCall()}>
+      {endingCall ? text('Ending call…', 'Finalizando llamada…') : text('End current call', 'Finalizar llamada actual')}</button>}
+    <button className="quiet-button" disabled={endingCall} onClick={retryEntry}>{text('Check call status', 'Comprobar estado de la llamada')}</button>
+  </>}>
+    {endFailed ? text('We couldn’t confirm the call ended. Check its status before trying again.',
+      'No pudimos confirmar que la llamada terminó. Comprobá su estado antes de volver a intentarlo.')
+      : text('A tutor call is still open. End it before switching exercises.', 'Hay una llamada con el tutor en curso. Finalizala antes de cambiar de ejercicio.')}
+  </Notice>;
+  if (!prepared) return failed ? <Notice tone="error" className="entry-notice" actions={
+    <button className="quiet-button" onClick={retryEntry}>{text('Try opening lesson again', 'Volver a abrir la clase')}</button>}>
+      {text('The lesson could not be opened. Your previous work has not been discarded.', 'No se pudo abrir la clase. Tu trabajo anterior se conserva.')}
+    </Notice>
+    : <LoadingStatus variant="lesson">{text('Opening lesson…', 'Abriendo la clase…')}</LoadingStatus>;
+  return <BoundLesson key={prepared.session.sessionId} mode={mode} services={services} prepared={prepared} {...props} />;
 }
-function BoundLesson({ sessionId, services, progress, callState, renderLesson, ...props }: {
-  sessionId: string; callState: ActivePractice['callState']; services: PersistedSessionServices; progress: SessionProgressBinding; mode: LessonMode; settings: LearnerSettings; preferencesOpen: boolean;
+function BoundLesson({ prepared, services, renderLesson: fallbackRenderer, ...props }: {
+  onRetryExit: () => void;
+  prepared: PreparedLesson; services: PersistedSessionServices; mode: LessonMode; settings: LearnerSettings; preferencesOpen: boolean;
   voiceStatusTarget: HTMLElement | null; renderLesson?: LessonRenderer | undefined; fallback: ReactNode;
 }) {
+  const { session: { sessionId }, progress, callState, Session, renderer: renderLesson = fallbackRenderer } = prepared;
   const register = useRootExitRegistration();
   const alive = useRef(true); const approved = useRef<string | null>(null); const cleanup = useRef<(() => void) | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -93,13 +145,16 @@ function BoundLesson({ sessionId, services, progress, callState, renderLesson, .
     cleanup.current?.(); cleanup.current = null;
     if (!lifecycle) return;
     cleanup.current = register?.(async destination => {
-      const result = await lifecycle.requestExit(destination);
+      // A retry must return through the navigator that owns the URL and the view.
+      const result = await (lifecycle.getSnapshot().canRetryExit ? lifecycle.retryExit(destination) : lifecycle.requestExit(destination));
       return (result === 'closed' || result === 'saved') && alive.current ? approved.current : null;
     }) ?? null;
   }, [register]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; cleanup.current?.(); }; }, []);
-  return <LessonSession {...props} sessionId={sessionId} lifecyclePorts={lifecyclePorts} registerLifecycle={registerLifecycle}
-      syncStatus={<>{saveFailed && <p role="alert">Some practice results have not been saved. Keep this lesson open while the pending queue is recovered.</p>}{progress.status}</>}
+  return <Session {...props} sessionId={sessionId} lifecyclePorts={lifecyclePorts} registerLifecycle={registerLifecycle}
+      syncStatus={<>{saveFailed && <Notice tone="error">{props.settings.learningLanguage === 'fr'
+        ? 'Faltan resultados por guardar. Mantené la clase abierta mientras se recuperan los datos pendientes.'
+        : 'Some practice results have not been saved. Keep this lesson open while the pending queue is recovered.'}</Notice>}{progress.status}</>}
       initialCallState={callState} endRestoredCall={async () => {
         if (!services.reconcileClose) throw new Error('Call cleanup is unavailable');
         await services.reconcileClose(sessionId);
@@ -108,7 +163,7 @@ function BoundLesson({ sessionId, services, progress, callState, renderLesson, .
         return current?.session.sessionId === sessionId ? current.callState : 'none';
       }}
       renderLesson={(mode, lesson) => {
-        const bound = { ...lesson, ...(progress.writtenPractice ? { writtenPractice: progress.writtenPractice } : {}), ...(progress.writtenActivity ? { writtenActivity: progress.writtenActivity } : {}), progressSink: progress.sink, canWrite: progress.canWrite, onProgressError: () => setSaveFailed(true) };
+        const bound = { ...lesson, ...(progress.writtenPractice ? { writtenPractice: progress.writtenPractice } : {}), ...(progress.writtenActivity ? { writtenActivity: progress.writtenActivity } : {}), progressSink: progress.sink, canWrite: progress.canWrite, onProgressError: () => { if (!progress.hasQueueError?.()) setSaveFailed(true); } };
         return renderLesson?.(mode, bound);
       }} />;
 }

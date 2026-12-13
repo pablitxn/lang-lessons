@@ -1,35 +1,29 @@
 import type { LearningLanguage } from '../../contracts';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react';
+import { Icon } from '../../ui/Icon';
+import { LoadingStatus } from '../../ui/LoadingStatus';
+import { Notice } from '../../ui/Notice';
 import { PictureInfo } from './PictureInfo';
+import { useCueNavigation } from './use-cue-navigation';
 
 /** Keeps the complete photograph visible at its natural aspect ratio. */
-export function PictureCue({ image, information, navigation, onHoldChange, language = 'en' }: {
+export function PictureCue({ image, imageRef, information, navigation, onHoldChange, language = 'en' }: {
   language?: LearningLanguage;
   image: { src: string; alt: string };
+  imageRef?: Ref<HTMLImageElement>;
   information: string;
   navigation: ReactNode;
   onHoldChange: (id: string, held: boolean) => void;
 }) {
   const text = (en: string, es: string) => language === 'fr' ? es : en;
   const id = useId();
-  const frame = useRef<HTMLElement>(null);
+  const { frameProps, hide } = useCueNavigation<HTMLElement>();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const latestHold = useRef(onHoldChange);
   latestHold.current = onHoldChange;
-  const [failed, setFailed] = useState(false);
-  const [revealed, setRevealed] = useState(false);
+  const [photo, setPhoto] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (!revealed) return;
-    const timer = setTimeout(() => setRevealed(false), 4500);
-    const dismiss = (event: PointerEvent) => {
-      if (event.target instanceof Node && !frame.current?.contains(event.target)) setRevealed(false);
-    };
-    document.addEventListener('pointerdown', dismiss);
-    return () => { clearTimeout(timer); document.removeEventListener('pointerdown', dismiss); };
-  }, [revealed]);
 
   useEffect(() => {
     if (!open) return;
@@ -48,7 +42,7 @@ export function PictureCue({ image, information, navigation, onHoldChange, langu
     // Hold synchronously so a ready advancement timer cannot replace this photo.
     latestHold.current(id, true);
     setOpen(true);
-    setRevealed(false);
+    hide();
   }
   function close() {
     dialog.current?.close();
@@ -58,15 +52,16 @@ export function PictureCue({ image, information, navigation, onHoldChange, langu
 
   return <>
     <div className="ll-cue verbs-picture-cue">
-      <figure ref={frame} className="verbs-picture-frame" data-revealed={revealed || undefined}>
-        {failed ? <p role="status" className="verbs-picture-unavailable">{text('The picture is unavailable. Your progress is safe.', 'La imagen no está disponible. Tu progreso está guardado.')}<br /><span lang="es">{image.alt}</span></p>
-          : <img className="verbs-picture" src={image.src} alt={image.alt} onError={() => setFailed(true)}
-            onPointerDown={event => { if (event.pointerType === 'touch') setRevealed(value => !value); }} />}
-        {!failed && <button type="button" ref={trigger} className="verbs-photo-button verbs-expand"
+      <figure className="verbs-picture-frame" {...(photo === 'failed' ? { 'data-unavailable': true } : frameProps)}>
+        {photo === 'loading' && <LoadingStatus>{text('Loading picture…', 'Cargando imagen…')}</LoadingStatus>}
+        {photo === 'failed' ? <Notice className="verbs-picture-unavailable" title={text('The picture didn’t load. Use this clue instead.', 'La imagen no cargó. Usá esta pista.')}>
+          <span lang="es">{image.alt}</span>
+        </Notice>
+          : <img ref={imageRef} className="verbs-picture" fetchPriority="high" src={image.src} alt={image.alt}
+              onLoad={() => setPhoto('ready')} onError={() => setPhoto('failed')} />}
+        {photo === 'ready' && <button type="button" ref={trigger} className="verbs-photo-button verbs-expand"
           aria-label={text('Expand picture', 'Ampliar imagen')} aria-haspopup="dialog" aria-expanded={open} aria-controls={id} onClick={expand}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />
-          </svg>
+          <Icon name="expand" size={20} />
         </button>}
         <figcaption><PictureInfo language={language} label={text('Picture information', 'Información de la imagen')} text={information} holdId={`${id}-info`} onHoldChange={onHoldChange} /></figcaption>
         {navigation}
@@ -84,7 +79,7 @@ export function PictureCue({ image, information, navigation, onHoldChange, langu
       onClick={event => { if (event.target === event.currentTarget) close(); }}>
       {open && <>
         <button type="button" className="verbs-photo-button verbs-picture-close" aria-label={text('Close expanded picture', 'Cerrar imagen ampliada')} onClick={close} autoFocus>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+          <Icon name="close" size={20} />
         </button>
         <img src={image.src} alt={image.alt} />
       </>}

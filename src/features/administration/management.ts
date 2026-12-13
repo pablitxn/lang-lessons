@@ -36,7 +36,7 @@ export const unboundManagement: ManagementCapabilities = { create: null, changeR
 export const managementMessages: Record<Exclude<ManagementResult['status'], 'applied'>, string> = {
   denied: 'Access denied. Your permissions may have changed.',
   'last-administrator': 'This change would remove the last active administrator. No change was made.',
-  conflict: 'The account changed. Refresh the list before trying again.',
+  conflict: 'The account changed. Review the refreshed account details before trying again.',
   'invalid-input': 'The request was not accepted. Check the account details.',
   'policy-unresolved': 'This action is not available until the account policy is configured.',
 };

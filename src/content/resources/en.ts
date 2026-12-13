@@ -1,0 +1,6 @@
+import { VERBS } from '../verbs-en';
+import { english } from './english';
+import { englishVerbTranslations } from './english-verb-translations';
+import { buildLibrary } from './library';
+
+export const library = buildLibrary('en', english, VERBS, ({ text }) => englishVerbTranslations[text]);

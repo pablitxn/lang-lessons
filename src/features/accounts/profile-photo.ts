@@ -16,7 +16,7 @@ function canceled(signal: AbortSignal): void {
   if (signal.aborted) throw new DOMException('Photo selection canceled.', 'AbortError');
 }
 
-function decodePhoto(url: string, signal: AbortSignal): Promise<HTMLImageElement> {
+export function decodePhoto(url: string, signal: AbortSignal): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     const clear = () => { image.onload = null; image.onerror = null; signal.removeEventListener('abort', abort); };

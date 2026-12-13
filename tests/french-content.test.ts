@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { ENGLISH_TENSES, FRENCH_TENSES, FRENCH_VERB_FORMS, VERB_IDS } from '../src/contracts';
 import { ALL_VERBS, ALL_SENTENCES, FRENCH_VERBS, FRENCH_SENTENCES, FRENCH_VERB_PHOTOS, VERBS, SENTENCES, verbsForLanguage, sentencesForLanguage, photosForLanguage, pickNextVerb } from '../src/content';
 import { getTenseGuide, getVerbTenseGuide } from '../src/content/tense-guide';
+import { compareWrittenTranslation } from '../src/features/sentences/written-comparison';
 import { getPictureDictionaryEntry } from '../src/features/verbs/dictionary';
 import frenchDictionary from '../src/features/verbs/dictionary/french.snapshot.json';
 import englishLedger from '../content/en-wp-03/asset-ledger.json';
@@ -41,22 +42,52 @@ test('French curriculum has 25 separate irregular verbs and real French paradigm
 test('French tenses cover every independent difficulty pair without leaking into English', () => {
   assert.equal(sentencesForLanguage(), SENTENCES);
   assert.equal(sentencesForLanguage('fr'), FRENCH_SENTENCES);
-  assert.equal(FRENCH_SENTENCES.length, 135);
+  assert.equal(FRENCH_SENTENCES.length, 162);
   assert.equal(ALL_SENTENCES.length, SENTENCES.length + FRENCH_SENTENCES.length);
   assert.equal(new Set(ALL_SENTENCES.map(sentence => sentence.id)).size, ALL_SENTENCES.length);
   for (const tense of FRENCH_TENSES) for (const grammar of [1, 2, 3]) for (const vocabulary of [1, 2, 3]) {
     const candidates = FRENCH_SENTENCES.filter(sentence => sentence.difficulty.grammar === grammar && sentence.difficulty.vocabulary === vocabulary && sentence.alternatives.some(alternative => alternative.tense === tense));
-    assert.ok(candidates.length, `${tense} grammar ${grammar} vocabulary ${vocabulary}`);
+    assert.ok(new Set(candidates.map(sentence => sentence.spanish)).size >= 2, `${tense} grammar ${grammar} vocabulary ${vocabulary}`);
     for (const sentence of candidates) {
       assert.equal(sentence.language, 'fr');
       assert.match(sentence.id, /^fr-/u);
       assert.ok(sentence.spanish && sentence.hintSeeds.length && sentence.explanationRubric.usage);
       assert.ok(sentence.alternatives.every(alternative => alternative.explanation.length > 30));
+      const answers = new Set(sentence.alternatives.map(alternative => alternative.text));
+      assert.equal(answers.size, sentence.alternatives.length, sentence.id);
+      if (sentence.spanish.startsWith('¿')) assert.ok(answers.size >= 2, sentence.id);
     }
   }
   assert.deepEqual(getTenseGuide('fr').map(item => item.tense), [...FRENCH_TENSES]);
   assert.deepEqual(getTenseGuide().map(item => item.tense), [...ENGLISH_TENSES]);
   assert.deepEqual(getVerbTenseGuide('fr').map(item => item.tense), [...FRENCH_TENSES]);
+});
+
+test('French written practice recognizes inversion, est-ce que, gender and rectified spelling variants', () => {
+  const examples = [
+    ['fr-sentence-present-g2-v2', 'Recevez-vous le courrier ici ?'],
+    ['fr-sentence-present-g2-v3', 'Est-ce que vous savez comment fonctionne cette procédure ?'],
+    ['fr-sentence-imparfait-g2-v2', 'Receviez-vous beaucoup de clients le lundi ?'],
+    ['fr-sentence-futur-proche-g2-v2', 'Allez-vous recevoir le colis demain ?'],
+    ['fr-sentence-futur-simple-g2-v2', 'Est-ce que vous prendrez le train de huit heures ?'],
+    ['fr-sentence-futur-simple-exp-g3-v1', 'Qui gardera le chat pendant que nous serons absentes ?'],
+    ['fr-sentence-conditionnel-present-g2-v2', 'Est-ce que vous viendriez avec nous ?'],
+    ['fr-sentence-conditionnel-present-exp-g3-v1', "Me passerais-tu le sel, s'il te plaît ?"],
+    ['fr-sentence-conditionnel-present-exp-g3-v1', "Tu me passerais le sel, s'il te plait ?"],
+    ['fr-sentence-passe-recent-exp-g3-v2', "Pourquoi est-ce qu'on vient de fermer la gare ?"],
+    ['fr-sentence-passe-recent-exp-g3-v2', 'Pourquoi viennent-elles de fermer la gare ?'],
+    ['fr-sentence-passe-recent-exp-g3-v2', 'Pourquoi venez-vous de fermer la gare ?'],
+    ['fr-sentence-futur-simple-g1-v3', 'Je connaitrai les résultats la semaine prochaine.'],
+    ['fr-sentence-conditionnel-present-g1-v3', 'Je voudrais connaitre les conditions avant de décider.'],
+  ] as const;
+  for (const [id, text] of examples) {
+    const sentence = FRENCH_SENTENCES.find(item => item.id === id)!;
+    const result = compareWrittenTranslation(text, sentence.alternatives);
+    assert.equal(result.status, 'matched', text);
+    assert.equal(result.matchedAlternative?.tense, sentence.alternatives[0]!.tense, text);
+  }
+  const request = FRENCH_SENTENCES.find(item => item.id === 'fr-sentence-conditionnel-present-g1-v3')!;
+  assert.equal(compareWrittenTranslation('Je voudrais connaitre les conditions avant de decider.', request.alternatives).status, 'different');
 });
 
 test('French image collection preserves source provenance, local bytes and contextual mapping', () => {

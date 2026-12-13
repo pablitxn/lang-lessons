@@ -70,6 +70,15 @@ class ContentIntegrityTests(unittest.TestCase):
             s["primary_tense"] == "future_perfect" and s["difficulty"] == {"grammar": 3, "vocabulary": 2})]
         self.assertViolation("future_perfect: all nine difficulty pairs")
 
+    def test_multiple_answers_cannot_replace_a_second_prompt_in_a_pool(self):
+        sentences = self.data["sentences.json"]["sentences"]
+        pool = [s for s in sentences if s["primary_tense"] == "future_continuous"
+                and s["difficulty"] == {"grammar": 1, "vocabulary": 1}]
+        self.assertGreater(len(pool[0]["accepted_examples"]), 1)
+        for sentence in pool[1:]:
+            sentences.remove(sentence)
+        self.assertViolation("future_continuous/1/1: need at least two distinct prompts")
+
     def test_reworded_punctuation_cannot_hide_duplicate_prompts(self):
         sentences = self.data["sentences.json"]["sentences"]
         sentences[-1]["prompt_es"] = sentences[0]["prompt_es"].upper().rstrip(".") + "!"

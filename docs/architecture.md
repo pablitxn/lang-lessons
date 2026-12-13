@@ -155,12 +155,59 @@ provider's documented 60-minute maximum plus a conservative setup margin),
 without inferring whether the historical call connected. Entry reconciles those
 expired receipts without sending a provider request.
 
-All three exercise routes use the remaining viewport height for a stable practice
-card below the header and lesson navigation. Photographs retain their proportions
-and occupy at most 300px or 40% of the card's content height, with a 96px allowance
-in very short viewports. Exercise feedback and call controls
-scroll inside that card instead of increasing the page height. The card is
-keyboard-focusable; text reflow and short viewports retain internal scrolling.
+The student catalog defers staff panels, the practice runtime and curricula
+until after the initial render. Focus, pointer down or 100 ms of mouse hover
+can prepare the selected card's modules. With a coarse primary pointer, a visible
+catalog can also prepare sentence and verb practice during browser idle time
+when the browser reports a 4g connection and at least 5 Mbit/s. Only picture
+preference includes the photo ledger in this background work. Data saver
+disables speculative loading. Preparation never enters a session, reads drafts
+or starts voice.
+
+Committed navigation starts one entry request alongside the route render.
+Direct links wait for the account settings and retries get a new operation.
+The local snapshot database can open during this request. Reading a draft,
+binding progress and mounting the exercise still require validated session
+identity and loaded assets. Failed downloads are evicted for retry.
+Each practice mode loads only the selected language's curriculum. Draft
+validation and rendering reuse that same collection. Verb practice loads the
+matching definitions alongside its prompts. Only picture exercises load the
+photo ledger. Sentence dictionary lookup reuses the same verb data and
+definitions on demand. Picture preparation reserves the opening verb shuffle
+and the first verb's photo order, then decodes a single reviewed local photo.
+The reservation is consumed once per entry. A saved exercise always takes
+precedence. The next photo waits until the current image has loaded or failed.
+
+The browser requests a written stream on explicit practice entry with
+`x-learning-written-stream: open`. The server issues the ID in the transaction
+that selects the authorized open session. Replaying the same operation returns
+the recorded ID. A new visit gets its own ID. A failed asset load can leave an
+unused stream, which records no interaction or time. Older servers omit
+`writtenStreamId` and the client retains the separate `/api/learning/usage/open`
+request after draft validation. A malformed ID fails entry. No schema migration
+or change to the saved draft format is required.
+
+The sentence session checks normalized translations against cached variants of
+authored examples. Simple Latin text uses string comparisons. Combining marks
+and other complex graphemes retain segmentation. Detailed alignment keeps the
+original source positions and the fast verdict skips edit distance. Learner
+drafts stay out of the reference cache. Delayed checks include the draft
+that scheduled them, so an earlier check cannot finalize a newer edit. Voice
+and presentation updates do not clone unchanged written histories.
+The local draft queue skips consecutive identical snapshots, including pending
+writes. Reverting an edit still queues a write, and a failed save can be retried
+with the same draft.
+
+All three exercise routes use the remaining viewport height for a stable scroll
+region below the header and lesson navigation. The practice sheet fits its
+content. Photographs retain their proportions with a height limit of 40% of
+the region's content height clamped to 96–300px.
+On screens up to 500px tall, a 160px limit leaves room for the photo controls.
+Wide practice panels place prompts beside the answer fields. Long translations
+wrap and grow to a height limit before scrolling internally. Enter still checks
+the answer outside IME composition.
+Exercise feedback and call controls scroll inside the keyboard-focusable region.
+A change of exercise returns the scroll position to the prompt.
 Routine local saves and progress synchronization are silent. Failed persistence
 still displays an actionable notice and retry control inside the card; internal
 event counts are not shown to learners.
@@ -321,7 +368,8 @@ content; use validated text before asking the voice provider to speak it.
 
 Written sentence hints use a separate same-origin broker request after the local
 700 ms typing debounce, only while global help is enabled and the draft differs
-from the authored examples. The server resolves curriculum by sentence ID and
+from the authored examples. A missing question mark on an otherwise matching
+French intonation question gets a local cue. The server resolves curriculum by sentence ID and
 asks the model for a brief Spanish hint about this attempt, allowing valid
 paraphrases and ignoring capitalization. Hints appear below the answer when the
 learner opens the information button or highlighted differences. It requests
@@ -329,7 +377,7 @@ neither pronunciation nor an answer reveal. Editing,
 exercise replacement and disabling help invalidate the current response and
 abort its request. Text feedback cannot advance or overwrite the audio ledger.
 Credentials remain server-only; bounded request rate, concurrency and timeout
-apply independently of voice availability. Requests are never retried automatically.
+apply independently of voice availability. After a failure the learner may retry with Enter or the retry button. There is no automatic retry.
 
 Typing finalizes after 700 ms idle, Enter/Check or changed nonempty blur, after
 IME composition ends. Deduplicate dispatch for the same draft revision. Feedback

@@ -1,12 +1,17 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Icon } from '../ui/Icon';
+import { useInterfaceSounds } from '../ui/interface-sounds-context';
+import { Notice } from '../ui/Notice';
+import { LoadingStatus } from '../ui/LoadingStatus';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { ActivePractice, LearnerSettings, LessonMode, LessonModuleProps, VoiceAdapter, VoiceState } from '../contracts';
-import { createRealtimeVoiceAdapter } from '../voice/realtime';
+import { createRealtimeVoiceAdapter, waitForRealtimeReleases } from '../voice/realtime';
 import { checkVoiceAvailability, createSessionRuntime } from './session-runtime';
 import { createSessionLifecycle, type SessionLifecycle, type SessionLifecyclePorts } from './session-lifecycle';
 import { SessionExitDialog } from './SessionExitDialog';
 import { VoiceStatus } from './VoiceStatus';
+import { lessonError, lessonMessages } from './lesson-messages';
 
-const idleLifecycle = { frozen: false, callStarting: false, error: '', callError: '' };
+const idleLifecycle = { frozen: false, busy: false, callStarting: false, canRetryExit: false, error: '', callError: '' };
 const idleSubscribe = () => () => {};
 const idleSnapshot = () => idleLifecycle;
 
@@ -19,7 +24,8 @@ export interface ComposedLessonProps extends LessonModuleProps {
   rootVoiceError: string;
 }
 export type LessonRenderer = (mode: LessonMode, props: ComposedLessonProps) => ReactNode;
-export function LessonSession({ mode, settings, preferencesOpen, renderLesson, fallback, voiceAdapter, voiceStatusTarget = null, sessionId, lifecyclePorts, registerLifecycle, initialCallState = 'none', endRestoredCall, checkRestoredCall, syncStatus }: {
+export function LessonSession({ mode, settings, preferencesOpen, renderLesson, fallback, voiceAdapter, voiceStatusTarget = null, sessionId, lifecyclePorts, registerLifecycle, initialCallState = 'none', endRestoredCall, checkRestoredCall, syncStatus, onRetryExit }: {
+  onRetryExit?: () => void;
   mode: LessonMode; settings: LearnerSettings; preferencesOpen: boolean;
   renderLesson?: LessonRenderer | undefined; fallback: ReactNode;
   /** Internal fixture seam. The application always creates the live adapter. */
@@ -35,13 +41,13 @@ export function LessonSession({ mode, settings, preferencesOpen, renderLesson, f
 }) {
   const [restoredCall, setRestoredCall] = useState(initialCallState);
   const [restoredCallBusy, setRestoredCallBusy] = useState(false);
-  const [restoredCallError, setRestoredCallError] = useState('');
+  const [restoredCallError, setRestoredCallError] = useState(false);
   const mounted = useRef(false);
   const restoredCallPending = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   async function resolveRestoredCall(end: boolean) {
     if (restoredCallPending.current) return;
-    restoredCallPending.current = true; setRestoredCallBusy(true); setRestoredCallError('');
+    restoredCallPending.current = true; setRestoredCallBusy(true); setRestoredCallError(false);
     try {
       if (end) {
         if (!endRestoredCall) throw new Error('Call cleanup is unavailable');
@@ -51,19 +57,34 @@ export function LessonSession({ mode, settings, preferencesOpen, renderLesson, f
       const state = await checkRestoredCall();
       if (mounted.current) setRestoredCall(state);
     } catch {
-      if (mounted.current) setRestoredCallError('The call could not be confirmed as ended. Check its status or try ending it again.');
+      if (mounted.current) setRestoredCallError(true);
     } finally { restoredCallPending.current = false; if (mounted.current) setRestoredCallBusy(false); }
   }
-  const [runtime] = useState(() => createSessionRuntime(voiceAdapter ?? createRealtimeVoiceAdapter(), sessionId ?? crypto.randomUUID(), {
-    prepareConnection: checkVoiceAvailability,
-  }));
-  const [lifecycle] = useState(() => lifecyclePorts ? createSessionLifecycle(runtime, lifecyclePorts, { prepareConnection: checkVoiceAvailability }) : null);
+  // Authenticated calls already check readiness before allocating their segment.
+  const [runtime] = useState(() => createSessionRuntime(voiceAdapter ?? createRealtimeVoiceAdapter(), sessionId ?? crypto.randomUUID(),
+    lifecyclePorts ? {} : { prepareConnection: checkVoiceAvailability }));
   const [availability, setAvailability] = useState<{ ready: boolean; checking: boolean; error: string }>({ ready: false, checking: true, error: '' });
   const [availabilityAttempt, setAvailabilityAttempt] = useState(0);
   const availabilityRequest = useRef<AbortController | null>(null);
+  const [lifecycle] = useState(() => lifecyclePorts ? createSessionLifecycle(runtime, lifecyclePorts, {
+    async prepareConnection(signal) {
+      const [readiness, release] = await Promise.allSettled([
+        checkVoiceAvailability(signal),
+        voiceAdapter ? undefined : waitForRealtimeReleases(),
+      ]);
+      signal.throwIfAborted();
+      if (readiness.status === 'rejected') {
+        // A newer failed check supersedes any background readiness read.
+        availabilityRequest.current?.abort();
+        setAvailability({ ready: false, checking: false, error: readiness.reason.message });
+        throw readiness.reason;
+      }
+      if (release.status === 'rejected') throw release.reason;
+    },
+  }) : null);
   useEffect(() => {
     const abort = new AbortController(); availabilityRequest.current = abort;
-    setAvailability({ ready: false, checking: true, error: '' });
+    setAvailability(previous => previous.checking ? previous : { ready: false, checking: true, error: '' });
     void checkVoiceAvailability(abort.signal).then(() => {
       if (!abort.signal.aborted) {
         lifecycle?.clearCallError();
@@ -87,13 +108,6 @@ export function LessonSession({ mode, settings, preferencesOpen, renderLesson, f
   const lifecycleState = useSyncExternalStore(lifecycle?.subscribe ?? idleSubscribe, lifecycle?.getSnapshot ?? idleSnapshot);
   const state = useSyncExternalStore(runtime.subscribe, runtime.getSnapshot);
   useEffect(() => {
-    if (!lifecycleState.callError) return;
-    // The start-time check is newer than a cached ready result. Ignore any
-    // background response that could otherwise re-enable this unavailable call.
-    availabilityRequest.current?.abort();
-    setAvailability({ ready: false, checking: false, error: lifecycleState.callError });
-  }, [lifecycleState.callError]);
-  useEffect(() => {
     // A failed connection may coincide with a service outage. Recheck readiness
     // without reconnecting, while preserving the transport error for the learner.
     if (state.state === 'error' && state.error) setAvailabilityAttempt(value => value + 1);
@@ -109,42 +123,50 @@ export function LessonSession({ mode, settings, preferencesOpen, renderLesson, f
 
   const connecting = state.state === 'connecting' || state.state === 'reconnecting';
   const active = restoredCall !== 'none' || lifecycleState.callStarting || connecting || state.state === 'ready';
-  const error = lifecycleState.error || lifecycleState.callError || state.error || availability.error;
-  const status = restoredCall !== 'none' ? 'A tutor call is still open. You can keep writing or end it.' : !state.contextReady ? 'Prepare an exercise to start the optional tutor.' : error || (state.paused ? 'Tutor stopped' : connecting ? 'Connecting voice…'
-    : state.state !== 'ready' ? 'Tutor is optional. Practice or start a call.' : state.muted ? 'Microphone muted'
-      : state.assistantSpeaking ? 'Your coach is speaking' : state.learnerSpeaking ? 'Listening to you' : 'Ready to talk');
-  const callLabel = active ? 'Stop tutor' : availability.checking ? 'Checking voice availability' : !availability.ready ? 'Voice unavailable' : 'Start tutor';
-  const toggle = <button type="button" className={`voice-status-badge${active ? ' voice-status-active' : ''}`} aria-label={callLabel} title={active ? 'End call' : error || callLabel}
-    aria-pressed={active} disabled={restoredCallBusy || lifecycleState.frozen || (!active && (!state.contextReady || !availability.ready || Boolean(lifecycleState.error)))}
+  const sounds = useInterfaceSounds();
+  useLayoutEffect(() => active ? sounds?.pause() : undefined, [active, sounds]);
+  const language = settings.learningLanguage;
+  const text = lessonMessages[language];
+  const error = lessonError(language, lifecycleState.error || lifecycleState.callError || state.error || availability.error);
+  const status = restoredCall !== 'none' ? text.restored : !state.contextReady ? text.prepare : error || (state.paused ? text.stopped : connecting ? text.connecting
+    : state.state !== 'ready' ? text.optional : state.muted ? text.muted
+      : state.assistantSpeaking ? text.speaking : state.learnerSpeaking ? text.listening : text.ready);
+  const callLabel = active ? text.stop : availability.checking ? text.checking : !availability.ready ? text.unavailable : text.start;
+  const toggle = <button type="button" lang={text.lang} className={`voice-status-badge${active ? ' voice-status-active' : ''}`} aria-label={callLabel} title={active ? text.end : error || callLabel}
+    aria-pressed={active} disabled={restoredCallBusy || lifecycleState.frozen || (!active && (lifecycleState.busy || !state.contextReady || !availability.ready || Boolean(lifecycleState.error)))}
     onClick={restoredCall !== 'none' ? () => void resolveRestoredCall(true) : active ? () => { if (lifecycle) void lifecycle.stop(); else runtime.pause(); } : start}>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {active ? <path d="M4 16v-4m16 4v-4M2 13c5-7 15-7 20 0v4h-6v-5M8 12v5H2" />
-        : <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.69 2.79a2 2 0 0 1-.45 2.11L8.08 9.89a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.33 1.83.56 2.79.69A2 2 0 0 1 22 16.92Z" />}
-    </svg>
+    <Icon name={active ? 'hangUp' : 'phone'} />
   </button>;
-  const sessionControls = <div className="voice-call-actions ll-actions" role="group" aria-label="Voice call controls">
+  const sessionControls = <div className="voice-call-actions ll-actions" lang={text.lang} role="group" aria-label={text.controls}>
     <button type="button" className="ll-button" disabled={state.state !== 'ready'} aria-pressed={state.muted}
-      onClick={() => runtime.voice.setMuted(!state.muted)}>{state.muted ? 'Unmute microphone' : 'Mute microphone'}</button>
+      onClick={() => runtime.voice.setMuted(!state.muted)}>{state.muted ? text.unmute : text.mute}</button>
   </div>;
   const lesson = renderLesson?.(mode, { settings, voice: runtime.voice, sessionId: runtime.sessionId, onComplete: () => {},
     connectionState: state.state, microphoneMuted: state.muted, onStartVoice: start, onStopVoice: () => { if (lifecycle) void lifecycle.stop(); else runtime.pause(); },
     claimUtterance: runtime.claimUtterance, sessionControls, rootVoiceError: '' });
   return <div className="lesson-workspace">
-    <section className="lesson-panel panel" aria-label="Current exercise" tabIndex={0}>
-      {lifecycle && <SessionExitDialog lifecycle={lifecycle} />}
-      <div inert={lifecycleState.frozen}>
-        <VoiceStatus status={status} ready={state.state === 'ready'} active={restoredCall === 'none' && active}
+    {lifecycleState.frozen && !lifecycleState.error && <LoadingStatus variant="saving">
+      {language === 'fr' ? 'Guardando tu práctica…' : 'Saving your practice…'}
+    </LoadingStatus>}
+    <section className="lesson-panel" lang={text.lang} aria-label={text.exercise} tabIndex={0}>
+      {lifecycle && <SessionExitDialog lifecycle={lifecycle} language={language} {...(onRetryExit && { onRetry: onRetryExit })} />}
+      <div className="lesson-sheet panel" inert={lifecycleState.frozen}>
+        <VoiceStatus language={language} status={status} ready={state.state === 'ready'} active={restoredCall === 'none' && active}
           controls={sessionControls} toggle={toggle} target={voiceStatusTarget} />
-        {restoredCall !== 'none' && <div className="voice-call-notice"><p className="voice-call-error" role="status">{restoredCallError || status}</p>
-          <button className="quiet-button" disabled={restoredCallBusy} onClick={() => void resolveRestoredCall(false)}>Check call status</button>
-        </div>}
-        {error && !active && <div className="voice-call-notice"><p className="voice-call-error" role="status">{error}</p>
-          {!lifecycleState.error && <button type="button" className="quiet-button" disabled={availability.checking} onClick={() => setAvailabilityAttempt(value => value + 1)}>Check voice availability</button>}
-          {lifecycleState.error && !lifecycleState.frozen && <button type="button" className="quiet-button" onClick={() => { void lifecycle?.stop(); }}>Check call status</button>}
-        </div>}
+        {restoredCall !== 'none' && <Notice className="voice-notice" tone={restoredCallError ? 'error' : 'warning'}
+          actions={<button className="quiet-button" disabled={restoredCallBusy} onClick={() => void resolveRestoredCall(false)}>{text.checkCall}</button>}>
+          <p className="voice-call-error">{restoredCallError ? text.unconfirmed : status}</p>
+        </Notice>}
+        {error && !active && !lifecycleState.canRetryExit &&
+          <Notice className="voice-notice" tone={lifecycleState.error ? 'error' : state.error ? 'warning' : 'info'} actions={
+            !lifecycleState.error
+              ? <button type="button" className="quiet-button" aria-label={text.checkAvailability} disabled={availability.checking}
+                  onClick={() => setAvailabilityAttempt(value => value + 1)}>{text.checkVoice}</button>
+              : !lifecycleState.frozen && <button type="button" className="quiet-button" onClick={() => { void lifecycle?.stop(); }}>{text.checkCall}</button>
+          }><p className="voice-call-error">{error}</p></Notice>}
         {lesson ?? fallback}
       </div>
-      {syncStatus}
+      {!lifecycleState.canRetryExit && <div className="practice-sync">{syncStatus}</div>}
     </section>
   </div>;
 }

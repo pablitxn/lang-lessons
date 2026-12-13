@@ -14,15 +14,26 @@ import { parseSettings } from '../src/platform/settings-store';
 const languages: readonly LearningLanguage[] = ['en', 'fr'];
 const levels = [1, 2, 3] as const;
 
-test('expansion preserves every original sentence record and stable progress identifier', () => {
-  // SHA-256 of JSON.stringify(sentences) at merged French-parity base b562273.
+test('expansion preserves progress identifiers, prompts, difficulty and previous translation alternatives', () => {
+  // Each digit is the number of examples at 4fe09c3, in curriculum order.
+  // Allow additional examples and editorial changes to hints and explanations.
   const baselines = [
-    { path: '../content/en-wp-03/sentences.json', count: 33, hash: '8f4a8739ce8856498dc55cb1c10102e060385155f576c130beee65ebf7977121' },
-    { path: '../content/fr/sentences.json', count: 54, hash: '92f0fb9fadb19d4635177a857e2923de8fc14119792a34e7026996fd1d0fe19a' },
+    { path: '../content/en-wp-03/sentences.json',
+      counts: '212222312121222142122112121212221212222121111222112211222211121222111122222211221222121111222111111222111221211121122121211111211111111121121121111111',
+      hash: '0c0f165906bb97fea910c0757165c47b67aa7187e325d08956a463eed2009922' },
+    { path: '../content/fr/sentences.json',
+      counts: '211121111111111111111121111111121111211111111211111111111111221111111211111111211111111211111111211111111211111111221111211221111111211',
+      hash: '3abc5d53456e6531ce196a837f8c2b872de36d67bcd3f3a4cc7411b92936ec66' },
   ];
+  type Example = { text: string; tense: string };
+  type Row = { id: string; prompt_es?: string; spanish?: string; difficulty: Difficulty; accepted_examples?: Example[]; alternatives?: Example[] };
   for (const baseline of baselines) {
-    const data = JSON.parse(readFileSync(new URL(baseline.path, import.meta.url), 'utf8'));
-    const hash = createHash('sha256').update(JSON.stringify(data.sentences.slice(0, baseline.count))).digest('hex');
+    const { sentences }: { sentences: Row[] } = JSON.parse(readFileSync(new URL(baseline.path, import.meta.url), 'utf8'));
+    const original = sentences.slice(0, baseline.counts.length).map((row, i) => [
+      row.id, row.prompt_es ?? row.spanish, row.difficulty,
+      (row.accepted_examples ?? row.alternatives ?? []).slice(0, Number(baseline.counts[i])).map(example => [example.text, example.tense]),
+    ]);
+    const hash = createHash('sha256').update(JSON.stringify(original)).digest('hex');
     assert.equal(hash, baseline.hash, baseline.path);
   }
   assert.equal(new Set(ALL_SENTENCES.map(sentence => sentence.id)).size, ALL_SENTENCES.length);
@@ -37,7 +48,7 @@ for (const language of languages) test(`${language} selection reaches every tens
   for (const tense of tensesForLanguage(language)) for (const grammar of levels) for (const vocabulary of levels) {
     const difficulty: Difficulty = { grammar, vocabulary };
     const pool = matchingSentences(difficulty, sentences, tense);
-    assert.ok(pool.length > 0, `${language}/${tense}/${grammar}/${vocabulary}`);
+    assert.ok(pool.length >= 2, `${language}/${tense}/${grammar}/${vocabulary}`);
     assert.ok(pool.every(sentence => (sentence.language ?? 'en') === language));
     assert.ok(pool.every(sentence => sentence.difficulty.grammar === grammar && sentence.difficulty.vocabulary === vocabulary));
     assert.ok(pool.every(sentence => sentence.alternatives.some(alternative => alternative.tense === tense)));
@@ -54,7 +65,7 @@ for (const language of languages) test(`${language} selection reaches every tens
       assert.equal(after.mode, 'sentence');
       if (after.mode !== 'sentence') throw new Error('Expected sentence context');
       assert.ok(pool.some(sentence => sentence.id === after.sentence.id));
-      if (pool.length > 1) assert.notEqual(after.sentence.id, before.sentence.id);
+      assert.notEqual(after.sentence.id, before.sentence.id);
       assert.equal(voice.connects, 0);
       assert.equal(voice.inputs.length, 0);
     } finally { session.dispose(); }

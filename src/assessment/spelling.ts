@@ -4,17 +4,21 @@ const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' });
 const graphemes = (text: string) => [...segmenter.segment(text.normalize('NFC'))].map(part => part.segment);
 
 export function alignGraphemes(input: string[], target: string[]) {
+  const normalized = input.map(part => part.toLowerCase());
+  if (normalized.length === target.length && normalized.every((part, index) => part === target[index])) {
+    return { distance: 0, incorrectGraphemeIndices: [] as number[], missingGraphemeIndices: [] as number[] };
+  }
   const distances = Array.from({ length: input.length + 1 }, () => Array<number>(target.length + 1).fill(0));
   for (let i = 0; i <= input.length; i++) distances[i]![0] = i;
   for (let j = 0; j <= target.length; j++) distances[0]![j] = j;
   for (let i = 1; i <= input.length; i++) for (let j = 1; j <= target.length; j++) {
     distances[i]![j] = Math.min(distances[i - 1]![j]! + 1, distances[i]![j - 1]! + 1,
-      distances[i - 1]![j - 1]! + (input[i - 1]!.toLowerCase() === target[j - 1] ? 0 : 1));
+      distances[i - 1]![j - 1]! + (normalized[i - 1] === target[j - 1] ? 0 : 1));
   }
   let i = input.length; let j = target.length;
   const incorrect: number[] = []; const missing: number[] = [];
   while (i || j) {
-    if (i && j && input[i - 1]!.toLowerCase() === target[j - 1]) { i--; j--; }
+    if (i && j && normalized[i - 1] === target[j - 1]) { i--; j--; }
     else if (i && j && distances[i]![j] === distances[i - 1]![j - 1]! + 1) { incorrect.push(--i); j--; }
     else if (i && distances[i]![j] === distances[i - 1]![j]! + 1) incorrect.push(--i);
     else { missing.push(i); j--; }

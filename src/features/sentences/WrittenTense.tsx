@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { LearningLanguage, Tense } from '../../contracts';
 import { getTenseGuide } from '../../content/tense-guide';
+import { Icon } from '../../ui/Icon';
 import './written-tense.css';
 
 export interface WrittenTenseResult { selected: Tense; correct: boolean }
@@ -9,6 +10,7 @@ export interface WrittenTenseProps {
   expected: Tense;
   language?: LearningLanguage;
   initialSelected?: Tense;
+  focusAction?: string | undefined;
   onResultChange: (result: WrittenTenseResult) => void;
 }
 interface MenuPosition {
@@ -17,7 +19,7 @@ interface MenuPosition {
 const aspect = (label: string) => label.replace(/^(Present|Past|Future) /u, '').replace(/^./u, letter => letter.toUpperCase());
 
 /** Local recognition practice; no oral evidence or connection is required. */
-export function WrittenTense({ expected, onResultChange, initialSelected, language = expected.startsWith('fr-') ? 'fr' : 'en' }: WrittenTenseProps) {
+export function WrittenTense({ expected, onResultChange, initialSelected, focusAction, language = expected.startsWith('fr-') ? 'fr' : 'en' }: WrittenTenseProps) {
   const guide = getTenseGuide(language);
   const localize = (english: string, spanish: string) => language === 'fr' ? spanish : english;
   const groups = language === 'fr'
@@ -57,17 +59,21 @@ export function WrittenTense({ expected, onResultChange, initialSelected, langua
     const bottomEdge = dock && dock.top > topEdge && dock.top < viewportBottom && dock.bottom > topEdge
       ? dock.top - 8 : viewportBottom;
     const viewportWidth = viewport?.width ?? document.documentElement.clientWidth;
-    if (anchor.bottom <= topEdge || anchor.top >= bottomEdge || anchor.right <= leftEdge || anchor.left >= leftEdge + viewportWidth - 24) {
+    // The trigger scrolls inside the lesson panel, but the menu is a portal.
+    const panel = trigger.current?.closest('.lesson-panel')?.getBoundingClientRect();
+    const centerY = anchor.top + anchor.height / 2;
+    if (centerY <= Math.max(topEdge, panel?.top ?? topEdge) || centerY >= Math.min(bottomEdge, panel?.bottom ?? bottomEdge)
+      || anchor.right <= leftEdge || anchor.left >= leftEdge + viewportWidth - 24) {
       setOpen(false); return false;
     }
     const aboveEdge = Math.min(anchor.top - 8, bottomEdge);
     const above = Math.max(0, aboveEdge - topEdge);
     const below = Math.max(0, bottomEdge - anchor.bottom - 8);
-    const desiredHeight = Math.min(menu.current?.scrollHeight || 248, 360);
+    const desiredHeight = Math.min(menu.current?.scrollHeight || 272, 360);
     const flipped = below < desiredHeight && above > below;
-    const width = Math.min(420, (viewport?.width ?? document.documentElement.clientWidth) - 24);
+    const width = Math.min(language === 'fr' ? 340 : 564, viewportWidth - 24);
     setPosition({
-      left: Math.max(leftEdge, Math.min(anchor.left, leftEdge + (viewport?.width ?? document.documentElement.clientWidth) - 24 - width)),
+      left: Math.max(leftEdge, Math.min(anchor.left, leftEdge + viewportWidth - 24 - width)),
       top: flipped ? undefined : anchor.bottom + 8,
       bottom: flipped ? window.innerHeight - aboveEdge : undefined,
       width, maxHeight: Math.min(360, flipped ? above : below),
@@ -107,12 +113,13 @@ export function WrittenTense({ expected, onResultChange, initialSelected, langua
     if (!open) return;
     placeMenu();
     window.addEventListener('resize', placeMenu);
-    window.addEventListener('scroll', placeMenu, true);
+    const followTrigger = (event: Event) => { if (event.target !== menu.current) placeMenu(); };
+    window.addEventListener('scroll', followTrigger, true);
     window.visualViewport?.addEventListener('resize', placeMenu);
     window.visualViewport?.addEventListener('scroll', placeMenu);
     return () => {
       window.removeEventListener('resize', placeMenu);
-      window.removeEventListener('scroll', placeMenu, true);
+      window.removeEventListener('scroll', followTrigger, true);
       window.visualViewport?.removeEventListener('resize', placeMenu);
       window.visualViewport?.removeEventListener('scroll', placeMenu);
     };
@@ -136,10 +143,11 @@ export function WrittenTense({ expected, onResultChange, initialSelected, langua
   }, [open]);
 
   return <div className="sentences-tense" data-status={status}>
+    {focusAction && <p id={`${id}-action`} lang="es">Identificá el tiempo verbal que usaste para expresar «{focusAction}».</p>}
     <button ref={trigger} type="button" className="sentences-tense-trigger" role="combobox" aria-label={localize("Verb tense", "Tiempo verbal")}
-      aria-haspopup="listbox" aria-expanded={open} aria-controls={menuId}
+      aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? menuId : undefined}
       aria-activedescendant={open ? `${id}-option-${activeIndex}` : undefined}
-      aria-invalid={status === 'incorrect' || undefined} aria-describedby={selected ? `${id}-status` : undefined}
+      aria-invalid={status === 'incorrect' || undefined} aria-describedby={[focusAction && `${id}-action`, selected && `${id}-status`].filter(Boolean).join(' ') || undefined}
       data-value={selected} onClick={() => open ? setOpen(false) : show()}
       onBlur={() => setOpen(false)}
       onKeyDown={event => {
@@ -166,17 +174,11 @@ export function WrittenTense({ expected, onResultChange, initialSelected, langua
         if (event.key.length === 1 && !event.altKey && !event.ctrlKey && !event.metaKey) { event.preventDefault(); typeahead(event.key); }
       }}>
       <span className="sentences-tense-value">{selectedIndex < 0 ? localize('Choose tense', 'Tiempo de la acción principal') : guide[selectedIndex]!.label}</span>
-      {selected && <svg className="sentences-tense-outcome" aria-hidden="true" viewBox="0 0 24 24"
-        fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        {correct ? <path d="m5 12 4 4L19 6" /> : <path d="m7 7 10 10M17 7 7 17" />}
-      </svg>}
-      <svg className="sentences-tense-chevron" aria-hidden="true" viewBox="0 0 24 24"
-        fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-        <path d="m7 10 5 5 5-5" />
-      </svg>
+      {selected && <Icon name={correct ? 'check' : 'cross'} className="sentences-tense-outcome" size={17} />}
+      <Icon name="chevronDown" className="sentences-tense-chevron" size={17} />
     </button>
     {open && createPortal(<div ref={menu} id={menuId} role="listbox" aria-label={localize("Verb tense options", "Opciones de tiempo verbal")}
-      className="sentences-tense-menu" data-language={language} style={position}>
+      className="sentences-tense-menu" data-language={language} lang={localize('en', 'es')} style={position}>
       {groups.map(group => <div key={group.id} role="group" aria-labelledby={`${id}-${group.id}`} className="sentences-tense-group">
         <div id={`${id}-${group.id}`} className="sentences-tense-heading">{group.label}</div>
         {group.items.map(item =>

@@ -1,18 +1,27 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Icon } from '../ui/Icon';
+import { BrandMark } from '../ui/BrandMark';
+import { setDocumentIcon } from '../ui/app-icons';
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_SETTINGS, type CurrentUser, type LearnerSettings, type LearningLanguage, type LessonMode } from '../contracts';
 import { browserStorage, loadSettings, saveSettings } from '../platform/settings-store';
 import { createAccountSettings, type AccountSettingsApi } from '../platform/account-settings';
-import { MODES, modeHref, resolveLessonRoute } from './routes';
-import { LessonSession, type LessonRenderer } from './LessonSession';
-import { PersistedLesson, type PersistedSessionServices } from './PersistedLesson';
+import { resolveLessonRoute } from './routes';
+import type { LessonRenderer } from './LessonSession';
+import { beginLessonEntry, PersistedLesson, type LessonEntry, type PersistedSessionServices } from './PersistedLesson';
 import { Preferences } from './Preferences';
-import { LessonDialog, ReferenceTable } from '../ui/mobile';
+import { CurrentPractice } from './CurrentPractice';
+import { LessonCatalog } from './LessonCatalog';
+import { LessonNavigation } from './LessonNavigation';
+import { LoadingStatus } from '../ui/LoadingStatus';
+import { Notice } from '../ui/Notice';
 import { LessonToolsVisible } from '../ui/mobile/lesson-tools-context';
-import { getTenseGuide } from '../content/tense-guide';
 import { createRootNavigator } from './root-navigation';
 import { RootExitRegistration, type RegisterRootExit } from './navigation-context';
+import { createInterfaceSounds } from '../platform/interface-sounds';
+import { InterfaceSounds } from '../ui/interface-sounds-context';
 import './global.css';
-const noHold = () => {};
+
+const StandaloneLesson = lazy(() => import('./LessonSession').then(module => ({ default: module.LessonSession })));
 
 export interface AppProps {
   lessons?: Partial<Record<LessonMode, ReactNode>>; renderLesson?: LessonRenderer;
@@ -25,25 +34,34 @@ export interface AppProps {
   onSignOut?: () => Promise<void>;
   accountEmail?: string | undefined;
   account?: CurrentUser;
-  profileSettings?: ReactNode;
+  profileSettings?: ReactNode | ((language: LearningLanguage) => ReactNode);
   preferencesApi?: AccountSettingsApi;
 }
 export function App({ lessons = {}, renderLesson, requireExitRegistration = false, homeProgress, sessionServices, homeContent, onSignOut, accountEmail, account, profileSettings, preferencesApi }: AppProps) {
   const [settings, setSettings] = useState(() => preferencesApi ? { ...DEFAULT_SETTINGS, difficulty: { ...DEFAULT_SETTINGS.difficulty } } : loadSettings(browserStorage()));
+  const [sounds] = useState(createInterfaceSounds);
+  useLayoutEffect(sounds.mount, [sounds]);
+  useLayoutEffect(() => { sounds.configure(settings); }, [sounds, settings]);
   const [settingsReady, setSettingsReady] = useState(!preferencesApi);
   const [sessionLanguage, setSessionLanguage] = useState<LearningLanguage>(settings.learningLanguage);
   const languageSwitchPending = useRef(false);
   const accountSettings = useRef<ReturnType<typeof createAccountSettings> | null>(null);
   const [mode, setMode] = useState(() => resolveLessonRoute(window.location.hash));
+  const [arrival, setArrival] = useState<LessonEntry>();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [resumeLearning, setResumeLearning] = useState(false);
   const [voiceStatusTarget, setVoiceStatusTarget] = useState<HTMLDivElement | null>(null);
   const [notice, setNotice] = useState('');
+  const [syncFailed, setSyncFailed] = useState(false);
   useEffect(() => {
     if (!account || !preferencesApi) return;
     const controller = createAccountSettings({ accountId: account.id, api: preferencesApi, storage: browserStorage() });
     accountSettings.current = controller;
     let alive = true;
-    const update = () => { const next = controller.getSnapshot(); setSettings(next.settings); setNotice(next.notice); };
+    const update = () => {
+      const next = controller.getSnapshot();
+      setSettings(next.settings); setNotice(next.notice); setSyncFailed(next.syncFailed);
+    };
     const unsubscribe = controller.subscribe(update);
     const sync = () => { void controller.sync(); };
     const visible = () => { if (document.visibilityState === 'visible') sync(); };
@@ -60,10 +78,13 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
       unsubscribe(); controller.dispose(); accountSettings.current = null;
     };
   }, [account?.id, preferencesApi]);
-  const current = MODES.find(item => item.id === mode);
   const modeRef = useRef(mode); modeRef.current = mode;
-  const requireGuard = useRef(requireExitRegistration); requireGuard.current = requireExitRegistration || Boolean(sessionServices);
+  const catalogScroll = useRef(0);
+  const lastDestination = useRef('#/');
+  const previousMode = useRef(mode);
   const guard = useRef<null | ((hash: string) => Promise<string | null>)>(null);
+  const exitReady = useRef<(() => void) | null>(null);
+  const [pendingDestination, setPendingDestination] = useState<string | null>(null);
   const navigator = useRef<ReturnType<typeof createRootNavigator> | null>(null);
   const [navigationError, setNavigationError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
@@ -76,24 +97,49 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
       return alive && guard.current === registered ? approved : null;
     };
     guard.current = registered;
+    exitReady.current?.();
+    exitReady.current = null;
     return () => { alive = false; if (guard.current === registered) guard.current = null; };
   }, []);
 
+  const commitRoute = useEffectEvent((hash: string) => {
+    const target = resolveLessonRoute(hash);
+    if (target !== modeRef.current && !signOutPending.current) void sounds.play(target ? 'navigate' : 'back');
+    if (!modeRef.current) catalogScroll.current = window.scrollY;
+    // Overlap the authorized request with the route render, including the loading notice.
+    setArrival(target && settingsReady && sessionServices
+      ? beginLessonEntry(sessionServices, target, sessionLanguage) : undefined);
+    modeRef.current = target;
+    setNavigationError(''); setMode(target);
+    if (target && settingsReady && target !== settings.preferredMode) persistSettings({ ...settings, preferredMode: target });
+  });
+  useLayoutEffect(() => {
+    if (previousMode.current === mode) return;
+    previousMode.current = mode;
+    document.getElementById('lesson')?.focus({ preventScroll: true });
+    window.scrollTo(0, mode ? 0 : catalogScroll.current);
+  }, [mode]);
+  const authorizeRoute = useEffectEvent(async (hash: string) => {
+    if (signOutPending.current && (!logoutNavigation.current || hash !== '#/')) return null;
+    setNavigationError('');
+    if (!modeRef.current) return hash;
+    setPendingDestination(hash);
+    try {
+      // A quick second tap can arrive while entry is in flight. Wait for its
+      // success or failure handler before saving or switching the active session.
+      if (sessionServices && !guard.current) await new Promise<void>(resolve => { exitReady.current = resolve; });
+      if (guard.current) {
+        lastDestination.current = hash;
+        return await guard.current(hash);
+      }
+      if (sessionServices || requireExitRegistration) { setNavigationError('Please wait until your lesson is ready to close.'); return null; }
+      return hash;
+    } finally { setPendingDestination(null); }
+  });
   useEffect(() => {
-    const routing = createRootNavigator(window, hash => {
-      modeRef.current = resolveLessonRoute(hash);
-      setNavigationError(''); setMode(modeRef.current);
-      requestAnimationFrame(() => document.getElementById('lesson')?.focus());
-    }, async hash => {
-      if (signOutPending.current && (!logoutNavigation.current || hash !== '#/')) return null;
-      setNavigationError('');
-      if (!modeRef.current) return hash;
-      if (guard.current) return guard.current(hash);
-      if (requireGuard.current) { setNavigationError('Please wait until your lesson is ready to close.'); return null; }
-      return hash; // Existing runtime until P4's separately reviewed integration enables the guard.
-    }, () => setNavigationError('Your lesson is still open. Please try leaving again.'));
+    const routing = createRootNavigator(window, commitRoute, authorizeRoute, () => setNavigationError('Your lesson is still open. Please try leaving again.'));
     navigator.current = routing;
-    return () => { routing.dispose(); navigator.current = null; };
+    return () => { routing.dispose(); navigator.current = null; exitReady.current?.(); exitReady.current = null; };
   }, []);
   useEffect(() => {
     const query = window.matchMedia('(prefers-color-scheme: dark)');
@@ -104,6 +150,11 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
     query.addEventListener('change', update);
     return () => query.removeEventListener('change', update);
   }, [settings.theme]);
+  useEffect(() => {
+    setDocumentIcon(settings.appIcon);
+  }, [settings.appIcon]);
+  // Leaving the learner's workspace must also clear their tab icon.
+  useEffect(() => () => setDocumentIcon(DEFAULT_SETTINGS.appIcon), []);
 
   function persistSettings(next: LearnerSettings) {
     if (accountSettings.current) { accountSettings.current.update(next); return; }
@@ -121,6 +172,7 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
         setSessionLanguage(next.learningLanguage);
         const latest = accountSettings.current?.getSnapshot().settings ?? settings;
         persistSettings({ ...latest, learningLanguage: next.learningLanguage, sentenceTense: next.sentenceTense });
+        setResumeLearning(true);
         setSettingsOpen(true);
       } finally { languageSwitchPending.current = false; }
       return;
@@ -137,6 +189,14 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
   }, [settings.learningLanguage, settingsReady, mode, sessionLanguage]);
   const learningSettings = mode ? { ...settings, learningLanguage: sessionLanguage } : settings;
   const french = learningSettings.learningLanguage === 'fr';
+  useEffect(() => {
+    if (!french) return;
+    const previous = document.title;
+    document.title = 'Práctica de francés';
+    return () => { document.title = previous; };
+  }, [french]);
+  const preferencesLabel = french ? 'Preferencias' : 'Preferences';
+  const hasProfile = Boolean(account || accountEmail);
   async function signOut() {
     if (!onSignOut || signOutPending.current) return;
     signOutPending.current = true; setSigningOut(true); setNavigationError('');
@@ -154,69 +214,59 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
     finally { logoutNavigation.current = false; signOutPending.current = false; setSigningOut(false); }
   }
 
-  return <RootExitRegistration.Provider value={registerExit}><div className="app-shell" data-lesson={mode || undefined} onClickCapture={event => {
+  if (!settingsReady) return <LoadingStatus variant="page">{french ? 'Cargando preferencias…' : 'Loading preferences…'}</LoadingStatus>;
+  return <InterfaceSounds.Provider value={sounds}><RootExitRegistration.Provider value={registerExit}><div className="app-shell" lang={french ? 'es' : 'en'} data-lesson={mode || undefined} onClickCapture={event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const anchor = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#/"]') : null;
     if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
     if (signOutPending.current) { event.preventDefault(); return; }
     event.preventDefault(); void navigator.current?.request(anchor.hash);
   }}>
-    <a href="#lesson" className="skip-link" onClick={event => { event.preventDefault(); document.getElementById('lesson')?.focus(); }}>Skip to lesson</a>
+    <a href="#lesson" className="skip-link" onClick={event => { event.preventDefault(); document.getElementById('lesson')?.focus(); }}>{french ? 'Saltar a la clase' : 'Skip to lesson'}</a>
     <header className="app-header">
       <a className="brand" href="#/" aria-label={french ? "Inicio de práctica de francés" : "English practice home"}>
-        <span className="brand-mark" aria-hidden="true">{french ? 'f.' : 'e.'}</span><span>{french ? 'Práctica de francés' : 'English practice'}</span>
+        <BrandMark icon={settings.appIcon} /><span>{french ? 'Práctica de francés' : 'English practice'}</span>
       </a>
       <div className="app-header-actions">
         <div ref={setVoiceStatusTarget} className="header-voice-status" />
-        <button id="profile-preferences" className="profile-avatar" aria-label="Preferences" title="Preferences"
-          aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(true)}>
-          {account?.image ? <img src={account.image} alt="" /> : <span aria-hidden="true">{(account?.name || accountEmail || 'Aa').slice(0, 2).toUpperCase()}</span>}
+        <button id="profile-preferences" className="profile-avatar" aria-label={preferencesLabel} title={preferencesLabel}
+          aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={() => { void sounds.play('navigate'); setResumeLearning(false); setSettingsOpen(true); }}>
+          {account?.image ? <img src={account.image} alt="" /> : hasProfile
+            ? <span aria-hidden="true" className="avatar-default" />
+            : <Icon name="settings" />}
         </button>
       </div>
     </header>
-    {navigationError && <p role="alert">{navigationError}</p>}
+    {navigationError && <Notice tone="error" className="navigation-error" actions={<>
+      {navigationError === 'Could not sign out. Please try again.' && <button type="button" className="quiet-button" onClick={() => void signOut()}>
+        {french ? 'Reintentar cierre de sesión' : 'Retry sign out'}</button>}
+      <button type="button" className="quiet-button" onClick={() => setNavigationError('')}>{french ? 'Cerrar' : 'Dismiss'}</button>
+    </>}>{!french ? navigationError
+      : navigationError === 'Could not sign out. Please try again.' ? 'No se pudo cerrar la sesión. Volvé a intentarlo.'
+      : navigationError === 'Please wait until your lesson is ready to close.' ? 'Esperá hasta que se pueda cerrar la clase.'
+      : 'Tu clase sigue abierta. Volvé a intentar salir.'}</Notice>}
     <main id="lesson" tabIndex={-1}>
-      {!settingsReady ? <p role="status">Cargando preferencias…</p> : mode && current ? <>
-        <div className="lesson-heading">
-          <a className="back-link" href="#/" aria-label="All lessons">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m10 6-6 6 6 6M4 12h16" /></svg>
-            All lessons
-          </a>
-          <span className="lesson-heading-divider" aria-hidden="true">/</span>
-          <h1 aria-label={current.title}>{current.short}</h1>
-        </div>
+      {mode ? <>
+        <LessonNavigation mode={mode} language={sessionLanguage} pending={pendingDestination} onPrepare={sessionServices?.loadLesson} />
         <LessonToolsVisible.Provider value={false}>{sessionServices ?
-          <PersistedLesson key={`${sessionServices.actorId}:${sessionLanguage}:${mode}`} mode={mode} services={sessionServices} settings={learningSettings}
+          <PersistedLesson key={`${sessionServices.actorId}:${sessionLanguage}:${mode}`} mode={mode} services={sessionServices} arrival={arrival} settings={learningSettings}
+            onRetryExit={() => { void navigator.current?.request(lastDestination.current); }}
             preferencesOpen={settingsOpen} voiceStatusTarget={voiceStatusTarget} renderLesson={renderLesson}
-            fallback={lessons[mode] ?? <p>This lesson is unavailable.</p>} /> :
-          <LessonSession key={`${sessionLanguage}:${mode}`} mode={mode} settings={learningSettings} preferencesOpen={settingsOpen} voiceStatusTarget={voiceStatusTarget}
-            renderLesson={renderLesson} fallback={lessons[mode] ?? <p>This lesson is unavailable.</p>} />}</LessonToolsVisible.Provider>
-      </> : <section className="lesson-catalog" aria-labelledby="catalog-title" inert={signingOut}>
-        <div className="catalog-heading"><h1 id="catalog-title">{french ? 'Elegí una clase de francés' : 'Choose a lesson'}</h1><p>{french ? 'Practicá desde el español. Podés escribir y usar el tutor de voz cuando quieras.' : 'Pick a lesson and start writing. The voice tutor is optional.'}</p></div>
-        <nav className="lesson-cards" aria-label="Lessons">
-          {MODES.map((item, index) => <a className={`lesson-card lesson-card-${item.id}`} key={item.id}
-            href={modeHref(item.id)} aria-label={`Start ${item.title}`} onClick={() => updateSettings({ ...settings, preferredMode: item.id })}>
-            <div className="lesson-card-art" aria-hidden="true">
-              {item.id === 'verb-image' ? <div className="verb-card-forms picture-card-words"><span>{french ? 'voir' : 'see'}</span><span>{french ? 'penser' : 'think'}</span><span>{french ? 'dire' : 'say'}</span></div> : item.id === 'verb-visible'
-                ? <div className="verb-card-forms"><span>{french ? 'aller' : 'go'}</span><span>{french ? 'je vais' : 'went'}</span><span>{french ? 'allé' : 'gone'}</span></div>
-                : <div className="sentence-card-words"><span>Hola.</span><span>{french ? 'Bonjour.' : 'Hello.'}</span></div>}
-            </div>
-            <div className="lesson-card-copy"><span className="eyebrow">Lesson 0{index + 1}</span><h2>{french ? ({'verb-image':'Imágenes','verb-visible':'Verbos','sentence':'Frases'}[item.id]) : item.short}</h2><p>{french ? ({'verb-image':'Reconocé la acción y practicá las formas del verbo francés.','verb-visible':'Practicá el presente y el participio de 25 verbos irregulares.','sentence':'Traducí del español al francés y explicá la construcción.'}[item.id]) : item.description}</p>
-              <span className="lesson-card-start">Start lesson <span aria-hidden="true">↗</span></span></div>
-          </a>)}
-        </nav>
+            fallback={lessons[mode] ?? <p>{french ? 'Esta clase no está disponible.' : 'This lesson is unavailable.'}</p>} /> :
+          <Suspense fallback={<LoadingStatus variant="lesson">{french ? 'Abriendo la clase…' : 'Opening lesson…'}</LoadingStatus>}>
+            <StandaloneLesson key={`${sessionLanguage}:${mode}`} mode={mode} settings={learningSettings} preferencesOpen={settingsOpen} voiceStatusTarget={voiceStatusTarget}
+              renderLesson={renderLesson} fallback={lessons[mode] ?? <p>{french ? 'Esta clase no está disponible.' : 'This lesson is unavailable.'}</p>} />
+          </Suspense>}</LessonToolsVisible.Provider>
+      </> : <LessonCatalog language={learningSettings.learningLanguage} name={account?.name} signingOut={signingOut}
+        progress={homeProgress ?? (sessionServices?.current && <CurrentPractice userId={sessionServices.actorId}
+          key={learningSettings.learningLanguage} language={learningSettings.learningLanguage} current={sessionServices.current} />)}
+        preferredMode={learningSettings.preferredMode} onPrepare={sessionServices?.loadLesson}>
         {homeContent}
-        <nav className="home-tools ll-mobile" aria-label="Learning tools">
-          <LessonDialog title="Progress" triggerLabel="Your progress" triggerText="Progress" triggerIcon="progress"
-            closeLabel="Close progress" onHoldChange={noHold}>
-            {homeProgress ?? <p>No saved progress is available here yet.</p>}
-          </LessonDialog>
-          <ReferenceTable title="Reference" caption={french ? "Referencia de tiempos franceses" : "English tense reference"} columns={['Tense', 'Structure and use']}
-            rows={getTenseGuide(learningSettings.learningLanguage).map(item => [item.label, item.guidance])} onHoldChange={noHold} />
-        </nav>
-      </section>}
+      </LessonCatalog>}
     </main>
-    {settingsOpen && <Preferences settings={settings} onChange={updateSettings} onClose={() => setSettingsOpen(false)} notice={notice}
-      profile={profileSettings} onSignOut={onSignOut ? () => void signOut() : undefined} signingOut={signingOut} />}
-  </div></RootExitRegistration.Provider>;
+    {settingsOpen && <Preferences settings={settings} onChange={updateSettings} onClose={() => { void sounds.play('back'); setSettingsOpen(false); }} notice={notice}
+      resumeLearning={resumeLearning} syncFailed={syncFailed} onRetrySync={() => accountSettings.current?.sync() ?? Promise.resolve()}
+      profile={typeof profileSettings === 'function' ? profileSettings(settings.learningLanguage) : profileSettings}
+      onSignOut={onSignOut ? () => void signOut() : undefined} signingOut={signingOut} />}
+  </div></RootExitRegistration.Provider></InterfaceSounds.Provider>;
 }

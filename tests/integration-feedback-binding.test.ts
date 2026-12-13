@@ -27,12 +27,12 @@ test('canonical feedback reader fences claims and excludes invalidated or unlink
     const observations = createCallObservationRepository(pool, actor, { access, verify: async () => true });
     await observations.record({ eventId: 'verified-fixture', segment: started.segment, kind: 'connected' });
     await repo.registerInstance({ sessionId: session.sessionId, exerciseId: 'exercise', generation: 0 });
-    const event = (eventId: string, obligation: 'written:translation' | 'written:tense' | 'meaning', revision: number, invalidate = false): PracticeEvent => ({
+    const event = (eventId: string, obligation: 'written:translation' | 'written:tense' | 'translation', revision: number, invalidate = false): PracticeEvent => ({
       schemaVersion: 1, eventId, ref: { sessionId: session.sessionId, exerciseId: 'exercise', generation: 0, obligation, attemptId: eventId, revision },
-      source: obligation === 'meaning' ? 'audio' : 'typed', trust: 'client-reported',
+      source: obligation === 'translation' ? 'audio' : 'typed', trust: 'client-reported',
       ...(invalidate ? { kind: 'attempt-invalidated' } : { kind: 'attempt-result', result: 'accepted' }),
     });
-    const saved = await repo.submit(session.sessionId, [event('old-translation', 'written:translation', 1), event('invalidated', 'written:translation', 2, true), event('written-tense', 'written:tense', 1), event('unlinked-oral', 'meaning', 1)]);
+    const saved = await repo.submit(session.sessionId, [event('old-translation', 'written:translation', 1), event('invalidated', 'written:translation', 2, true), event('written-tense', 'written:tense', 1), event('unlinked-oral', 'translation', 1)]);
     assert.equal(saved.status, 'committed');
     const stopped = await repo.commands.stopCall({ sessionId: session.sessionId, operationId: 'stop', expectedRevision: 1, segment: started.segment });
     await repo.commands.confirmClose({ sessionId: session.sessionId, operationId: 'close', expectedRevision: stopped.revision, finalProgress: saved.current });

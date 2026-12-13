@@ -1,7 +1,6 @@
 import type { SentenceEntry, Tense, TranslationAlternative } from '../contracts';
-import sentenceReference from '../../content/en-wp-03/sentences.json';
+import { englishContext } from './sentence-data';
 
-const englishContexts = new Map(sentenceReference.sentences.map(sentence => [sentence.id, sentence]));
 type EnglishTense = Exclude<Tense, `fr-${string}`>;
 
 export interface SentenceExplanationDetails {
@@ -110,7 +109,7 @@ export function getSentenceExplanationDetails(sentence: SentenceEntry, alternati
     formula: formulas[matched.tense], context: paragraphs(matched.explanation), notes: [], text: matched.explanation,
   };
 
-  const reference = englishContexts.get(sentence.id);
+  const reference = englishContext(sentence.id);
   const authored = reference?.accepted_examples.find(item => item.text === matched.text && item.tense.replaceAll('_', '-') === matched.tense);
   if (!reference || !authored || !(matched.tense in structures)) return undefined;
   const structure = structures[matched.tense as EnglishTense];
