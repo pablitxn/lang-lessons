@@ -1,11 +1,5 @@
 import { getFormGuidance, getVerbForms, type FrenchVerbEntry, type PracticeVerbForm, type VerbEntry } from '../../contracts';
-
-export function frenchPresent(verb: FrenchVerbEntry) {
-  return verb.presentConjugation.map(({ pronoun, form }) => {
-    if (pronoun === 'je' && /^[aeiouyéèêîôûœ]/iu.test(form)) return `j’${form}`;
-    return /['’]$/u.test(pronoun) ? `${pronoun}${form}` : `${pronoun} ${form}`;
-  }).join(' · ');
-}
+import { frenchPresent } from '../../content/french-present';
 
 export function FrenchVerbNotes({ verb }: { verb: FrenchVerbEntry }) {
   return <details className="verb-conjugation" lang="es">

@@ -6,6 +6,7 @@ import type { AuthenticatedIdentity } from './accounts/authorization';
 import type { createLearningRepository } from './data/repository';
 import { RepositoryError, exactKeys, requireId } from './data/database';
 import { readBoundedJson } from './data/request-body';
+import { MAX_WRITTEN_BATCH } from './data/usage';
 
 export interface LearningHttpServices {
   origin: string;
@@ -84,6 +85,11 @@ export function createLearningHttpHandler(services: LearningHttpServices | null)
           if (current.role === 'student' && services.timeZone && request.headers.has('x-learning-time-zone')) {
             await services.timeZone(identity).observe(request.headers.get('x-learning-time-zone'));
           }
+          if (current.role === 'student' && services.preferences && request.headers.get('x-learning-preferences') === 'include') {
+            // A missing snapshot keeps the independent preferences sync/retry path available.
+            const preferences = await services.preferences.read(identity).catch(() => undefined);
+            if (preferences) return reply(200, { ...current, preferences });
+          }
           return reply(200, current);
         }
         if (url.pathname === '/api/learning/users') return reply(200, services.management ? await services.management.list(identity, cursor) : await services.accounts.listUsers(identity, cursor));
@@ -118,7 +124,11 @@ export function createLearningHttpHandler(services: LearningHttpServices | null)
         exactKeys(body, ['sessionId']); requireId(body.sessionId);
         return reply(200, { streamId: await services.usage(identity).openWrittenStream(body.sessionId) });
       }
-      if (url.pathname === '/api/learning/usage/written' && services.usage) return reply(200, await services.usage(identity).written(body as never));
+      if (url.pathname === '/api/learning/usage/written' && services.usage) {
+        const usage = services.usage(identity);
+        if (Array.isArray(body)) return reply(200, await usage.writtenBatch(body));
+        return reply(200, { ...await usage.written(body as never), batchSize: MAX_WRITTEN_BATCH });
+      }
       if (url.pathname === '/api/learning/feedback/retry' && services.recovery) {
         const retried = await services.recovery(identity).retryFailedFeedback(body as never);
         if (services.feedback) void services.feedback.afterManualRetry(retried.jobId).catch(() => {});

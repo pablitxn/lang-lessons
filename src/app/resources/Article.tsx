@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { getFormExamples, getFormGuidance, getVerbForms, type LearningLanguage, type PracticeVerbForm } from '../../contracts';
 import type { Library, Resource } from '../../content/resources/library';
 import type { LessonArticle } from '../../content/resources/types';
-import { frenchPresent } from '../../features/verbs/VerbFormSummary';
+import { frenchPresent } from '../../content/french-present';
 import { Icon } from '../../ui/Icon';
 import { Timeline } from './Timeline';
 import './article.css';

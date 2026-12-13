@@ -6,7 +6,7 @@ import type { LessonArticle, Term } from './types';
 
 export const sections = { tenses: 'Tiempos', verbs: 'Verbos', terms: 'Glosario' };
 export type Section = keyof typeof sections;
-interface Entry { id: string; title: string; group: string; keywords: string; aliases: readonly string[] }
+interface Entry { id: string; title: string; group: string; keywords: string; aliases: readonly string[]; normalizedTitle: string }
 export type Resource = Entry & (
   | { section: 'tenses'; id: Tense; article: LessonArticle; guidance: string; photo: typeof VERB_PHOTOS[number] }
   | { section: 'verbs'; verb: VerbEntry; examples: readonly { text: string; tense: Tense; translation: string }[] }
@@ -24,9 +24,9 @@ function normalize(text: string) {
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
-function indexText(aliases: string[], body: string[]) {
+function indexText(title: string, aliases: string[], body: string[]) {
   const keys = [...new Set(aliases.map(normalize))];
-  return { aliases: keys, keywords: [...keys, normalize(body.join(' '))].join(' ') };
+  return { normalizedTitle: normalize(title), aliases: keys, keywords: [...keys, normalize(body.join(' '))].join(' ') };
 }
 
 const extraTenseNames: Partial<Record<Tense, string>> = {
@@ -78,7 +78,7 @@ export function buildLibrary(
     const title = language === 'fr' ? label.split(' · ')[0]! : label;
     resources.push({
       section: 'tenses', id: tense, title, group, article, guidance, photo,
-      ...indexText(tenseAliases(tense, label), [label, group, article.summary, article.scene, article.translation, article.usage,
+      ...indexText(title, tenseAliases(tense, label), [label, group, article.summary, article.scene, article.translation, article.usage,
         article.explanation, ...article.examples.flat(), ...article.formula.flatMap(([role, phrase]) => [role, phrase]),
         article.contrast.example, article.contrast.translation, article.contrast.why]),
     });
@@ -95,13 +95,13 @@ export function buildLibrary(
     const forms = Object.values(verb.forms).flatMap(form => form.accepted);
     resources.push({
       section: 'verbs', id: verb.id, title, group: 'Verbos', verb, examples,
-      ...indexText([...verb.spanishMeanings, ...conjugations, ...forms], [title, ...sentences, ...examples.map(item => item.translation)]),
+      ...indexText(title, [...verb.spanishMeanings, ...conjugations, ...forms], [title, ...sentences, ...examples.map(item => item.translation)]),
     });
   }
   for (const term of [...glossary[language]].sort((a, b) => a.title.localeCompare(b.title, 'es'))) {
     resources.push({
       section: 'terms', id: term.id, title: term.title, group: 'Glosario', term,
-      ...indexText([], [term.title, term.definition, term.tip, term.example, term.translation]),
+      ...indexText(term.title, [], [term.title, term.definition, term.tip, term.example, term.translation]),
     });
   }
   const byId = new Map(resources.map(resource => [resource.id, resource]));
@@ -115,7 +115,7 @@ export function findResources(library: Library, section: Section, query: string)
   if (!search) return query.trim() ? [] : library.resources.filter(item => item.section === section);
   const words = search.split(' ');
   function rank(resource: Resource) {
-    const title = normalize(resource.title);
+    const title = resource.normalizedTitle;
     if (title === search) return 0;
     if (resource.aliases.includes(search)) return 1;
     if (title.startsWith(search)) return 2;
@@ -123,6 +123,10 @@ export function findResources(library: Library, section: Section, query: string)
     if (resource.keywords.includes(search)) return 4;
     return 5;
   }
-  return library.resources.filter(item => words.every(word => item.keywords.includes(word)))
-    .sort((a, b) => rank(a) - rank(b));
+  // Rank each match once. Within a rank, retain the original reading order.
+  const groups: Resource[][] = [[], [], [], [], [], []];
+  for (const item of library.resources) {
+    if (words.every(word => item.keywords.includes(word))) groups[rank(item)]!.push(item);
+  }
+  return groups.flat();
 }

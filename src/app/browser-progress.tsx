@@ -1,7 +1,7 @@
 import { createBrowserWrittenPractice } from './browser-written-practice';
 import type { LearningLanguage, LessonMode, PracticeEvent, ProgressBatchResult, ProgressFence } from '../contracts';
 import { createIndexedDbProgressStore } from '../features/progress/pending-progress-store';
-import { createIndexedDbWrittenUsageStore, type UsageReceipt, type WrittenObservation } from '../features/progress/written-usage-store';
+import { createIndexedDbWrittenUsageStore, type WrittenUsageApi } from '../features/progress/written-usage-store';
 import { createQueuedProgressSink } from '../features/progress/queued-progress-sink';
 import { createP2WrittenUsageQueue } from '../features/progress/p2-adapter';
 import { ProgressSyncStatus } from '../features/progress/ProgressSyncStatus';
@@ -15,7 +15,7 @@ export async function createBrowserProgressBinding(options: {
   snapshots?: WrittenSnapshotStore | undefined;
   send(events: readonly PracticeEvent[]): Promise<ProgressBatchResult>;
   readFence(): Promise<ProgressFence>;
-  usage: { openWrittenStream(sessionId: string): Promise<string>; written(row: WrittenObservation): Promise<UsageReceipt> };
+  usage: WrittenUsageApi;
 }): Promise<SessionProgressBinding> {
   let active = true; let frozen = false;
   const scope = { userId: options.actorId, sessionId: options.sessionId };

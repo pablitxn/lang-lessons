@@ -129,6 +129,51 @@ async function checkEarlyReturn(browser, origin) {
   } finally { gate.resolve(); await context.close(); }
 }
 
+// A stalled first reply must not stall IndexedDB or force one round trip per
+// character afterwards. Check the real producer, HTTP shape and exit guard.
+async function checkTypingBurst(browser, origin) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const transport = await installBrowserTransport(context, origin, { enabled: false });
+  const page = await context.newPage();
+  const release = Promise.withResolvers();
+  const requests = [];
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('**/api/learning/usage/written', async route => {
+    const body = route.request().postDataJSON();
+    const rows = Array.isArray(body) ? body : [body];
+    requests.push(rows);
+    if (requests.length === 1) await release.promise;
+    const receipts = rows.map(({ eventId, sequence }) => ({
+      eventId, sequence, status: 'recorded', observedAt: new Date().toISOString(), intervalId: null,
+    }));
+    await route.fulfill({ json: Array.isArray(body) ? receipts : { ...receipts[0], batchSize: 64 } });
+  });
+  try {
+    const visible = page.waitForRequest('**/api/learning/usage/written');
+    await page.goto(origin + '/#/sentence');
+    await visible;
+    const input = page.getByRole('textbox', { name: 'English translation' });
+    const draft = 'We have been studying together since last year.';
+    await input.pressSequentially(draft);
+    await page.getByRole('link', { name: 'All lessons', exact: true }).click();
+    await page.getByText('Saving your practice…').waitFor();
+    assert.equal(requests.length, 1);
+    assert.equal(await input.inputValue(), draft);
+    release.resolve();
+    await page.getByRole('heading', { name: 'Choose a lesson' }).waitFor();
+    const rows = requests.flat();
+    assert.deepEqual(rows.map(row => row.kind), ['visible', ...Array(draft.length).fill('input'), 'hidden']);
+    assert.deepEqual(rows.map(row => row.sequence), rows.map((_, i) => i + 1));
+    assert.equal(new Set(rows.map(row => row.eventId)).size, rows.length);
+    assert.equal(requests.length, 3);
+    assert.equal(transport.sessionRequests, 0);
+    assert.deepEqual(transport.externalRequests, []);
+    assert.deepEqual(errors, []);
+    console.log('Passed held typing burst with one ordered interaction batch and separate visibility transitions.');
+  } finally { release.resolve(); await context.close(); }
+}
+
 (async () => {
   const port = process.argv[2] ?? '5174';
   assert.match(port, /^\d{4,5}$/);
@@ -137,5 +182,6 @@ async function checkEarlyReturn(browser, origin) {
   try {
     await checkSwitching(browser, origin);
     await checkEarlyReturn(browser, origin);
+    await checkTypingBurst(browser, origin);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

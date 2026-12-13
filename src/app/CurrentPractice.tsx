@@ -4,6 +4,7 @@ import { Icon } from '../ui/Icon';
 import { LoadingStatus } from '../ui/LoadingStatus';
 import { Notice } from '../ui/Notice';
 import { MODES, modeHref, spanishLessons } from './routes';
+import { networkHints } from './lesson-assets';
 import type { WrittenPracticeSnapshot } from '../features/progress/written-snapshot';
 
 type Session = ActivePractice['session'];
@@ -17,13 +18,15 @@ function filledFields(draft: WrittenPracticeSnapshot, language: LearningLanguage
   return editable.filter(form => draft.drafts[form]?.trim()).length;
 }
 
+const loadStorage = () => import('../features/progress/written-snapshot-store').catch(() => null);
+
 // Keep the account's current lesson visible even if a local draft cannot be read.
 // Only a field count leaves this function. A filled field is not an assessment.
-async function localCount(userId: string, session: Session, signal: AbortSignal) {
+async function localCount(userId: string, session: Session, signal: AbortSignal, loading = loadStorage()) {
   try {
-    const { createIndexedDbWrittenSnapshotStore } = await import('../features/progress/written-snapshot-store');
-    if (signal.aborted) return null;
-    const store = createIndexedDbWrittenSnapshotStore();
+    const storage = await loading;
+    if (!storage || signal.aborted) return null;
+    const store = storage.createIndexedDbWrittenSnapshotStore();
     try {
       const draft = await store.load({ userId, sessionId: session.sessionId }, session.mode);
       return draft ? filledFields(draft, session.language ?? 'en') : null;
@@ -44,11 +47,14 @@ export function CurrentPractice({ userId, language, current }: {
     const { signal } = controller;
     async function read(): Promise<Result> {
       if (signal.aborted) return 'loading';
+      // Fetch code while checking the active session. Opening IndexedDB and
+      // reading the draft still require the matching authenticated response.
+      const loading = networkHints()?.saveData ? undefined : loadStorage();
       const practice = await current(signal);
       if (!practice) return 'empty';
       const { session } = practice;
       if ((session.language ?? 'en') !== language) return 'other-language';
-      const filled = await localCount(userId, session, signal);
+      const filled = await localCount(userId, session, signal, loading);
       return { mode: session.mode, filled, total: session.mode === 'verb-image' ? 3 : 2, callOpen: practice.callState !== 'none' };
     }
     void Promise.resolve().then(read).then(value => {

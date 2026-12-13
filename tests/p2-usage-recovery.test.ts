@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Pool } from 'pg';
-import { createUsageRepository, readUsageForWindow } from '../server/data/usage';
+import { createUsageRepository, MAX_WRITTEN_BATCH, readUsageForWindow, type WrittenObservation } from '../server/data/usage';
 import { createLearningRepository } from '../server/data/repository';
 import { createRecoveryRepository } from '../server/data/recovery';
 import { createFeedbackRepository } from '../server/data/feedback-repository';
@@ -45,6 +45,64 @@ test('P2 written intervals require visible interaction, stop at idle/hidden, res
     assert.throws(()=>f.usage.written({...input,totalMs:999999} as typeof input),/invalid-input/);
     assert.equal((await f.pool.query('SELECT * FROM learning_time_intervals')).rowCount,3);
   }finally{await f.cleanup();}
+});
+
+test('written batches share one observation time and preserve individual receipts on overlapping retries', isolated, async () => {
+  const f = await fixture();
+  try {
+    const { sessionId } = f.session;
+    const streamId = await f.usage.openWrittenStream(sessionId);
+    const row = (sequence: number, kind: WrittenObservation['kind'] = 'input'): WrittenObservation =>
+      ({ schemaVersion: 1, sessionId, streamId, kind, eventId: 'event-' + sequence, sequence });
+    await f.usage.written(row(1, 'visible'));
+    f.set(10);
+    const burst = Array.from({ length: MAX_WRITTEN_BATCH }, (_, i) => row(i + 2, i % 2 ? 'input' : 'tap'));
+    const [a, b] = await Promise.all([f.usage.writtenBatch(burst), f.usage.writtenBatch(burst)]);
+    const first = a[0]!.status === 'recorded' ? a : b;
+    assert.ok(first[0]!.intervalId);
+    assert.deepEqual(first, burst.map(({ sequence, eventId }) => ({
+      eventId, sequence, intervalId: first[0]!.intervalId, status: 'recorded', observedAt: new Date(f.base + 10000).toISOString(),
+    })));
+    assert.deepEqual(first === a ? b : a, first.map(receipt => ({ ...receipt, status: 'duplicate' })));
+    f.set(70);
+    const next = MAX_WRITTEN_BATCH + 2;
+    const overlap = await f.usage.writtenBatch([burst.at(-1)!, row(next), row(next + 1)]);
+    assert.deepEqual(overlap.map(receipt => receipt.status), ['duplicate', 'recorded', 'recorded']);
+    assert.equal(overlap[0]!.observedAt, first[0]!.observedAt);
+    assert.equal(overlap[1]!.intervalId, first[0]!.intervalId);
+    f.set(180);
+    await f.usage.writtenBatch(burst);
+    f.set(200);
+    assert.equal((await f.summary()).writtenMs, 180000, 'replays cannot extend an idle interval');
+    const restarted = await f.usage.writtenBatch([row(next + 2), row(next + 3)]);
+    assert.notEqual(restarted[0]!.intervalId, first[0]!.intervalId);
+    f.set(205);
+    await f.usage.written(row(next + 4, 'hidden'));
+    assert.equal((await f.summary()).writtenMs, 185000);
+    const hidden = await f.usage.writtenBatch([row(next + 5), row(next + 6)]);
+    assert.ok(hidden.every(receipt => receipt.intervalId === null));
+  } finally { await f.cleanup(); }
+});
+
+test('written batches reject gaps, mixed streams, extra data, conflicts and foreign sessions atomically', isolated, async () => {
+  const f = await fixture();
+  try {
+    const { sessionId } = f.session;
+    const streamId = await f.usage.openWrittenStream(sessionId);
+    const one: WrittenObservation = { schemaVersion: 1, sessionId, streamId, kind: 'input', eventId: 'one', sequence: 1 };
+    const two = { ...one, eventId: 'two', sequence: 2 };
+    const invalid = (rows: WrittenObservation[]) => assert.throws(() => f.usage.writtenBatch(rows), /invalid-input/);
+    invalid([]);
+    invalid(Array.from({ length: MAX_WRITTEN_BATCH + 1 }, (_, i) => ({ ...one, sequence: i + 1, eventId: String(i) })));
+    for (const patch of [{ streamId: 'other' }, { sessionId: 'other' }, { kind: 'hidden' }, { kind: 'visible' },
+      { sequence: 3 }, { eventId: 'one' }, { draft: 'private' }]) invalid([one, { ...two, ...patch } as WrittenObservation]);
+    const foreign = createUsageRepository(f.pool, { userId: 'other' }, policy);
+    await assert.rejects(foreign.writtenBatch([one, two]), /not-found/);
+    await f.usage.written(one);
+    await assert.rejects(f.usage.writtenBatch([two, { ...one, sequence: 3 }]), /conflict/);
+    await assert.rejects(f.usage.writtenBatch([{ ...one, kind: 'tap' }, two]), /conflict/);
+    assert.equal((await f.usage.written(two)).status, 'recorded');
+  } finally { await f.cleanup(); }
 });
 
 test('P2 connected tutor time includes listening, excludes disconnect gaps, and unions cross-source overlap',isolated,async()=>{

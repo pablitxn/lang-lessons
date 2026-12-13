@@ -5,11 +5,17 @@ export interface WrittenObservation {
   schemaVersion: 1; sessionId: string; streamId: string; eventId: string; sequence: number;
   kind: 'visible' | 'hidden' | 'input' | 'tap';
 }
-export interface UsageReceipt { eventId: string; sequence: number; intervalId: string | null; observedAt: string; status: 'recorded' | 'duplicate' }
+export interface UsageReceipt { eventId: string; sequence: number; intervalId: string | null; observedAt: string; status: 'recorded' | 'duplicate'; batchSize?: number }
+export interface WrittenUsageApi {
+  openWrittenStream(sessionId: string): Promise<string>;
+  written(row: WrittenObservation): Promise<UsageReceipt>;
+  writtenBatch?(rows: readonly WrittenObservation[]): Promise<readonly UsageReceipt[]>;
+}
 export interface WrittenUsageStore {
   append(scope: ProgressScope, streamId: string, eventId: string, kind: WrittenObservation['kind']): Promise<WrittenObservation>;
   list(scope: ProgressScope): Promise<readonly WrittenObservation[]>;
   acknowledge(scope: ProgressScope, row: WrittenObservation): Promise<void>;
+  acknowledgeBatch?(scope: ProgressScope, rows: readonly WrittenObservation[]): Promise<void>;
 }
 export function validateWrittenObservation(scope: ProgressScope, row: WrittenObservation): WrittenObservation {
   const keys = ['schemaVersion', 'sessionId', 'streamId', 'eventId', 'sequence', 'kind'];
@@ -48,6 +54,22 @@ export function createIndexedDbWrittenUsageStore(factory: IDBFactory = indexedDB
       void work(tx.objectStore('streams')).then(value => { result = value; }, () => { try { tx.abort(); } catch { reject(new Error('Usage storage transaction failed.')); } });
     });
   }
+  async function acknowledgeBatch(scope: ProgressScope, rows: readonly WrittenObservation[]) {
+    const streamId = rows[0]?.streamId;
+    const received = new Map(rows.map(row => [row.eventId, validateWrittenObservation(scope, row)]));
+    if (!streamId || received.size !== rows.length || rows.some(row => row.streamId !== streamId)) throw new Error('Invalid usage receipts.');
+    await transaction('readwrite', async store => {
+      const stream = await request(store.get([scope.userId, scope.sessionId, streamId])) as StreamQueue | undefined;
+      if (!stream) return;
+      // Another tab may have appended or acknowledged rows during the request.
+      stream.pending = stream.pending.filter(item => {
+        const row = received.get(item.eventId);
+        if (row && (item.sequence !== row.sequence || item.kind !== row.kind)) throw new Error('Conflicting usage receipt.');
+        return !row;
+      });
+      await request(store.put(stream));
+    });
+  }
   return {
     async append(scope, streamId, eventId, kind) {
       validateProgressScope(scope); validateProgressScope({ userId: streamId, sessionId: eventId });
@@ -70,19 +92,8 @@ export function createIndexedDbWrittenUsageStore(factory: IDBFactory = indexedDB
         return streams.flatMap(stream => [...stream.pending].sort((a, b) => a.sequence - b.sequence)).map(row => validateWrittenObservation(scope, row));
       });
     },
-    async acknowledge(scope, row) {
-      validateProgressScope(scope);
-      validateWrittenObservation(scope, row);
-      if (row.sessionId !== scope.sessionId) throw new Error('Usage scope mismatch.');
-      await transaction('readwrite', async store => {
-        const stream = await request(store.get([scope.userId, scope.sessionId, row.streamId])) as StreamQueue | undefined;
-        if (!stream) return;
-        const pending = stream.pending.find(item => item.eventId === row.eventId);
-        if (pending && (pending.sequence !== row.sequence || pending.kind !== row.kind)) throw new Error('Conflicting usage receipt.');
-        stream.pending = stream.pending.filter(item => item.eventId !== row.eventId);
-        await request(store.put(stream));
-      });
-    },
+    acknowledge: (scope, row) => acknowledgeBatch(scope, [row]),
+    acknowledgeBatch,
     async pendingSessions(userId) {
       validateProgressScope({ userId, sessionId: 'scope-query' });
       return transaction('readonly', async store => {

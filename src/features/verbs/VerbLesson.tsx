@@ -14,7 +14,7 @@ import { WordCue } from './WordCue';
 import { VERB_HINTS } from './verb-hints';
 import { createVerbSession, type PictureOpening, type VerbSession } from './practice-session';
 import { VerbCompletionCard } from './VerbCompletionCard';
-import { frenchPresent } from './VerbFormSummary';
+import { frenchPresent } from '../../content/french-present';
 import { createPicturePreload } from './picture-preload';
 import type { ProgressSink } from '../../contracts';
 import './verbs.css';

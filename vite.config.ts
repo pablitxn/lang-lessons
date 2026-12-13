@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 
 const proxy = { '/api': { target: 'http://127.0.0.1:8787', changeOrigin: false } };
 const sharedPractice = [
-  'app/LessonSession.tsx', 'app/browser-progress.tsx', 'assessment/', 'content/authored-tense.ts',
+  'app/LessonSession.tsx', 'app/browser-progress.tsx', 'assessment/',
   'features/progress/', 'features/writing/', 'features/verbs/VerbFormSummary.tsx',
   'ui/mobile/', 'ui/dictionary/DictionaryEntryCard.tsx',
 ];
@@ -16,6 +16,9 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'catalog', tags: ['$initial'] },
+            // Reading an article or a saved field count must not load the lesson runtime.
+            { name: 'language-helpers', test: /\/src\/content\/(authored-tense|french-present)\.ts$/ },
+            { name: 'written-storage', test: /\/src\/features\/progress\/(written-snapshot(-store)?|pending-progress-store)\.ts$/ },
             { name: 'practice', test: id => sharedPractice.some(path => id.includes(`/src/${path}`)) },
             { name: 'dictionary-credits', test: '/src/ui/dictionary/dictionary-credits.ts' },
             { name: 'sentences', test: '/src/features/sentences/index.ts' },

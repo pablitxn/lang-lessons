@@ -6,6 +6,7 @@ import type { UserManagementApi } from '../features/administration/management';
 import type { ProfessorApi, StudentSessionView } from '../features/professor';
 import { parseSettings } from './settings-store';
 import type { AccountSettingsApi } from './account-settings';
+import type { UsageReceipt, WrittenObservation } from '../features/progress/written-usage-store';
 const object = (value: unknown): value is Record<string, any> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const id = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 256;
 const email = (value: unknown): value is string => typeof value === 'string' && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(value);
@@ -91,6 +92,27 @@ export function createApplicationClient(request: typeof fetch = fetch, expired: 
     async read(signal) { return preferencesSnapshot(await json('/api/learning/preferences', undefined, signal)); },
     async update(input, signal) { return preferencesSnapshot(await json('/api/learning/preferences', input, signal)); },
   };
+  async function openAccount() {
+    const value = await json('/api/me', undefined, undefined, { 'x-learning-preferences': 'include' });
+    const user = currentUser(value);
+    if (user.role !== 'student' || !object(value) || !Object.hasOwn(value, 'preferences')) return { user, preferences };
+    // Keep the first read attached to this authenticated response. A stale
+    // refresh, later login or conflict retry must never consume this snapshot.
+    let initial: ReturnType<typeof preferencesSnapshot> | undefined;
+    try { initial = preferencesSnapshot(value.preferences); }
+    catch { return { user, preferences }; }
+    const accountPreferences: AccountSettingsApi = {
+      async read(signal) {
+        signal.throwIfAborted();
+        if (!initial) return preferences.read(signal);
+        const snapshot = initial;
+        initial = undefined;
+        return snapshot;
+      },
+      update: preferences.update,
+    };
+    return { user, preferences: accountPreferences };
+  }
   async function readPage(path: string, cursor: string | null, signal: AbortSignal) {
     try {
       const value = await json(`${path}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, undefined, signal);
@@ -258,7 +280,7 @@ export function createApplicationClient(request: typeof fetch = fetch, expired: 
       }
     },
   };
-  return { profile, preferences, practice, timeZone: studentTimeZone, json, me, login, administration, management, professor, commands, recovery,
+  return { profile, preferences, practice, timeZone: studentTimeZone, json, me, openAccount, login, administration, management, professor, commands, recovery,
     async signOut(): Promise<void> {
       const value = await json('/api/auth/sign-out', {}, AbortSignal.timeout(15000));
       if (!object(value) || value.ok !== true) throw new Error('Sign out was not confirmed');
@@ -275,8 +297,11 @@ export function createApplicationClient(request: typeof fetch = fetch, expired: 
         if (!object(value) || !id(value.streamId)) throw new Error('Invalid usage stream');
         return value.streamId;
       },
-      async written(row: import('../features/progress/written-usage-store').WrittenObservation): Promise<import('../features/progress/written-usage-store').UsageReceipt> {
-        return await json('/api/learning/usage/written', row) as import('../features/progress/written-usage-store').UsageReceipt;
+      async written(row: WrittenObservation) {
+        return await json('/api/learning/usage/written', row) as UsageReceipt;
+      },
+      async writtenBatch(rows: readonly WrittenObservation[]) {
+        return await json('/api/learning/usage/written', rows) as UsageReceipt[];
       },
     },
     async issue(input: { sessionId: string; operationId: string }): Promise<ExerciseIdentity> {

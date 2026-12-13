@@ -9,13 +9,15 @@ function barrier() {
   return { wait, release };
 }
 
-function fixture() {
+function fixture(batchSize?: number) {
   const pending: WrittenObservation[] = [];
   const sent: WrittenObservation[] = [];
+  const batches: WrittenObservation[][] = [];
   const control = {
     current: true, reads: 0, sequence: 0,
     beforeAppend: async () => {},
     beforeSend: async (_row: WrittenObservation): Promise<UsageReceipt['status']> => 'recorded',
+    batchReply: (results: UsageReceipt[]) => results,
   };
   const store: WrittenUsageStore = {
     async append({ sessionId }, streamId, eventId, kind) {
@@ -29,6 +31,10 @@ function fixture() {
       assert.deepEqual(pending[0], row);
       pending.shift();
     },
+    async acknowledgeBatch(_, rows) {
+      assert.deepEqual(pending.slice(0, rows.length), rows);
+      pending.splice(0, rows.length);
+    },
   };
   const queue = createWrittenUsageQueue({
     scope: { userId: 'student', sessionId: 'session' }, streamId: 'stream', store,
@@ -36,11 +42,65 @@ function fixture() {
     async written(row) {
       sent.push(row);
       const status = await control.beforeSend(row);
-      return { eventId: row.eventId, sequence: row.sequence, intervalId: null, observedAt: '2026-10-18T12:00:00Z', status };
+      return { eventId: row.eventId, sequence: row.sequence, intervalId: null, observedAt: '2026-10-18T12:00:00Z', status,
+        ...(batchSize !== undefined && { batchSize }) };
+    },
+    async writtenBatch(rows) {
+      batches.push([...rows]); sent.push(...rows);
+      return control.batchReply(rows.map(({ eventId, sequence }) => ({
+        eventId, sequence, intervalId: null, observedAt: '2026-10-18T12:00:00Z', status: 'recorded',
+      })));
     },
   });
-  return { queue, sent, pending, control, store };
+  return { queue, sent, batches, pending, control, store };
 }
+
+test('only consecutive interactions in the same stream share a negotiated bounded request', async () => {
+  const { queue, sent, batches, pending, store } = fixture(3);
+  const kinds = ['visible', 'input', 'tap', 'input', 'input', 'input', 'hidden', 'visible', 'input', 'input'] as const;
+  await Promise.all(kinds.map(kind => queue.record(kind)));
+  assert.deepEqual(sent.map(row => row.kind), kinds);
+  assert.deepEqual(batches.map(batch => batch.map(row => row.sequence)), [[2, 3, 4], [5, 6], [9, 10]]);
+  const scope = { userId: 'student', sessionId: 'session' };
+  await store.append(scope, 'other-tab', 'one', 'input');
+  await store.append(scope, 'stream', 'two', 'input');
+  await queue.flush();
+  assert.equal(batches.length, 3);
+  assert.equal(pending.length, 0);
+});
+
+test('old servers and malformed limits keep single sends, and large limits are capped', async () => {
+  for (const limit of [undefined, 0, 1, 2.5, 1024]) {
+    const { queue, batches, sent } = fixture(limit);
+    await Promise.all([queue.record('visible'), ...Array.from({ length: 66 }, () => queue.record('input'))]);
+    assert.deepEqual(batches.map(rows => rows.length), limit === 1024 ? [64, 2] : []);
+    assert.equal(sent.length, 67);
+  }
+});
+
+test('a lost, partial, reordered or foreign batch reply retains every original for replay', async () => {
+  for (const failure of ['lost', 'partial', 'reordered', 'foreign', 'logout']) {
+    const { queue, control, pending, store, sent } = fixture(64);
+    await queue.record('visible');
+    const scope = { userId: 'student', sessionId: 'session' };
+    const originals = await Promise.all(['one', 'two'].map(id => store.append(scope, 'stream', id, 'input')));
+    control.batchReply = receipts => {
+      if (failure === 'lost') throw new Error('Response lost');
+      if (failure === 'partial') return receipts.slice(1);
+      if (failure === 'reordered') return receipts.reverse();
+      if (failure === 'foreign') receipts[1]!.eventId = 'wrong';
+      if (failure === 'logout') control.current = false;
+      return receipts;
+    };
+    await assert.rejects(queue.flush(), failure === 'logout' ? /identity-changed/ : failure === 'lost' ? /transport/ : /invalid-receipt/);
+    assert.deepEqual(pending, originals);
+    if (failure === 'logout') continue;
+    control.beforeSend = async () => 'duplicate';
+    await queue.flush();
+    assert.deepEqual(sent.slice(-2), originals);
+    assert.equal(pending.length, 0);
+  }
+});
 
 test('a burst shares one durable scan after hydration and preserves every observation', async () => {
   const { queue, sent, pending, control, store } = fixture();

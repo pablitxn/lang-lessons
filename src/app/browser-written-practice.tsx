@@ -68,7 +68,10 @@ export async function createBrowserWrittenPractice(options: { userId: string; se
       return { ...event, ref: { ...event.ref, exerciseId } };
     });
   }
-  const status = { getSnapshot: () => state, subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; } };
+  const status = {
+    getSnapshot: () => state === 'saving' || state === 'saved' ? 'ok' : state,
+    subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+  };
   async function flush() {
     if (rejected) throw new Error('Saved written practice could not be restored.');
     const current = port?.snapshotWrittenPractice() ?? latest;

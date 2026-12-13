@@ -1,16 +1,25 @@
 import type { ProgressScope } from './pending-progress-store';
 import type { ProgressQueueStatus } from './queued-progress-sink';
-import { validateWrittenObservation, type UsageReceipt, type WrittenObservation, type WrittenUsageStore } from './written-usage-store';
+import { validateWrittenObservation, type UsageReceipt, type WrittenObservation, type WrittenUsageApi, type WrittenUsageStore } from './written-usage-store';
+
+function isInteraction(row: WrittenObservation) { return row.kind === 'input' || row.kind === 'tap'; }
+
+function matches(receipt: UsageReceipt | undefined, row: WrittenObservation) {
+  return receipt && receipt.eventId === row.eventId && receipt.sequence === row.sequence
+    && (receipt.status === 'recorded' || receipt.status === 'duplicate')
+    && typeof receipt.observedAt === 'string' && Number.isFinite(Date.parse(receipt.observedAt))
+    && (receipt.intervalId === null || typeof receipt.intervalId === 'string' && receipt.intervalId.length > 0);
+}
 
 /** The server issues the stream during practice entry or the standalone open request. */
 export function createWrittenUsageQueue(options: {
   scope: ProgressScope; streamId: string; store: WrittenUsageStore; isCurrentUser: () => boolean;
-  written: (observation: WrittenObservation) => Promise<UsageReceipt>;
-}) {
+} & Pick<WrittenUsageApi, 'written' | 'writtenBatch'>) {
   const scope = { ...options.scope };
   const staged: { eventId: string; kind: WrittenObservation['kind'] }[] = [];
   let chain: Promise<unknown> = Promise.resolve(); let inactive = false;
   let enqueueRevision = 0; let drainedThrough = 0;
+  let batchSize = 1;
   let state: ProgressQueueStatus = { phase: 'loading', pending: 0, unsaved: 0, error: null };
   const listeners = new Set<() => void>();
   function publish(patch: Partial<ProgressQueueStatus>) { state = Object.freeze({ ...state, ...patch, unsaved: staged.length }); for (const listener of listeners) listener(); }
@@ -48,15 +57,38 @@ export function createWrittenUsageQueue(options: {
       try { rows = (await options.store.list(scope)).map(row => validateWrittenObservation(scope, row)); } catch { fail('local-write'); }
       current();
       publish({ phase: 'syncing', pending: rows.length, error: null });
-      for (const row of rows) {
-        current(); let receipt: UsageReceipt;
-        try { receipt = await options.written(row); } catch { fail('transport'); }
+      for (let start = 0; start < rows.length;) {
         current();
-        if (!receipt || receipt.eventId !== row.eventId || receipt.sequence !== row.sequence
-          || !['recorded', 'duplicate'].includes(receipt.status) || !Number.isFinite(Date.parse(receipt.observedAt))
-          || !(receipt.intervalId === null || typeof receipt.intervalId === 'string' && receipt.intervalId.length > 0)) fail('invalid-receipt');
-        try { await options.store.acknowledge(scope, row); } catch { fail('local-write'); }
-        publish({ pending: Math.max(0, state.pending - 1) });
+        const first = rows[start]!;
+        // Never delay an interaction to build a batch. Only catch up with rows
+        // already persisted while offline or while the previous reply was pending.
+        let end = start + 1;
+        if (options.writtenBatch && options.store.acknowledgeBatch && isInteraction(first)) {
+          while (end < rows.length && end - start < batchSize) {
+            const next = rows[end]!;
+            if (!isInteraction(next) || next.streamId !== first.streamId || next.sequence !== first.sequence + end - start) break;
+            end++;
+          }
+        }
+        const batch = rows.slice(start, end);
+        let receipts: readonly UsageReceipt[];
+        try {
+          receipts = batch.length > 1 ? await options.writtenBatch!(batch) : [await options.written(first)];
+        } catch { batchSize = 1; fail('transport'); }
+        current();
+        if (!Array.isArray(receipts) || receipts.length !== batch.length || batch.some((row, i) => !matches(receipts[i], row))) {
+          batchSize = 1; fail('invalid-receipt');
+        }
+        if (batch.length === 1) {
+          const limit = receipts[0]!.batchSize;
+          batchSize = limit && Number.isSafeInteger(limit) && limit > 1 ? Math.min(limit, 64) : 1;
+        }
+        try {
+          if (batch.length > 1) await options.store.acknowledgeBatch!(scope, batch);
+          else await options.store.acknowledge(scope, first);
+        } catch { fail('local-write'); }
+        start = end;
+        publish({ pending: Math.max(0, state.pending - batch.length) });
       }
       current();
       if (staged.length || enqueueRevision !== observedEnqueueRevision) continue;

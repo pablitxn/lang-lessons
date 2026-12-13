@@ -31,10 +31,7 @@ export async function createP2WrittenUsageQueue(options: {
   writtenStreamId?: string | undefined;
   store: import('./written-usage-store').WrittenUsageStore;
   isCurrentUser: () => boolean;
-  usage: {
-    openWrittenStream(sessionId: string): Promise<string>;
-    written(row: import('./written-usage-store').WrittenObservation): Promise<import('./written-usage-store').UsageReceipt>;
-  };
+  usage: import('./written-usage-store').WrittenUsageApi;
 }) {
   const scope = { ...options.scope }; validateProgressScope(scope);
   if (!options.isCurrentUser()) throw new Error('Written activity account is inactive.');
@@ -42,5 +39,6 @@ export async function createP2WrittenUsageQueue(options: {
   if (!options.isCurrentUser()) throw new Error('Written activity account changed during stream creation.');
   validateProgressScope({ userId: streamId, sessionId: scope.sessionId });
   return createWrittenUsageQueue({ scope, streamId, store: options.store, isCurrentUser: options.isCurrentUser,
-    written: row => options.usage.written(row) });
+    written: row => options.usage.written(row),
+    ...(options.usage.writtenBatch && { writtenBatch: options.usage.writtenBatch.bind(options.usage) }) });
 }

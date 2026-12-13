@@ -7,6 +7,7 @@ import type { DataPolicy } from './repository';
 import { exactKeys, requireId, requireRevision, RepositoryError, transaction } from './database';
 
 export const WRITTEN_IDLE_MS = 120_000;
+export const MAX_WRITTEN_BATCH = 64;
 /** Producer-local seam pending integrator promotion. No browser timestamps or totals. */
 export interface WrittenObservation { schemaVersion: 1; sessionId: string; streamId: string; eventId: string; sequence: number; kind: 'visible' | 'hidden' | 'input' | 'tap' }
 export interface TutorObservation { schemaVersion: 1; segment: CallSegmentRef; eventId: string; sequence: number; kind: 'connected' | 'disconnected' }
@@ -22,6 +23,7 @@ export interface UsagePorts {
   verifyTutorTransition?: (observation: TutorObservation) => Promise<boolean>;
 }
 interface StreamRow { id: string; visible: boolean; sequence: number; active_interval_id: string | null; last_observed_at: Date | null }
+type Observation = { sessionId: string; eventId: string; sequence: number; kind: string };
 
 /** The caller has authorized the actor and locked their open session in this transaction. */
 export async function insertWrittenStream(client: PoolClient, sessionId: string): Promise<string> {
@@ -67,16 +69,36 @@ export function createUsageRepository(pool: Pool, identity: AuthenticatedIdentit
     if (!Number.isFinite(now.getTime())) throw new RepositoryError('invalid-input');
     return work(client, now);
   });
-  async function record(client: PoolClient, now: Date, input: { sessionId: string; eventId: string; sequence: number; kind: string }, stream: StreamRow, source: 'written' | 'tutor'): Promise<UsageReceipt> {
-    requireId(input.eventId); requireRevision(input.sequence);
-    if (input.sequence < 1) throw new RepositoryError('invalid-input');
-    const fingerprint = JSON.stringify([stream.id, input.sequence, input.kind, source]);
-    const old = await client.query<{ fingerprint: string; result: UsageReceipt }>('SELECT fingerprint,result FROM learning_time_receipts WHERE session_id=$1 AND event_id=$2', [input.sessionId, input.eventId]);
-    if (old.rows[0]) {
-      if (old.rows[0].fingerprint !== fingerprint) throw new RepositoryError('conflict');
-      return { ...old.rows[0].result, status: 'duplicate' };
+  // Only consecutive input/tap observations can share a transition. All arrive at
+  // the same database instant, so one interval update covers the entire new suffix.
+  async function record(client: PoolClient, now: Date, inputs: readonly Observation[], stream: StreamRow, source: 'written' | 'tutor'): Promise<UsageReceipt[]> {
+    const input = inputs.at(-1)!;
+    for (const row of inputs) {
+      requireId(row.eventId); requireRevision(row.sequence);
+      if (row.sequence < 1) throw new RepositoryError('invalid-input');
     }
-    if (input.sequence !== stream.sequence + 1 || stream.last_observed_at && now < stream.last_observed_at) throw new RepositoryError('conflict');
+    const old = await client.query<{ event_id: string; fingerprint: string; result: UsageReceipt }>(
+      'SELECT event_id,fingerprint,result FROM learning_time_receipts WHERE session_id=$1 AND event_id=ANY($2::text[])',
+      [input.sessionId, inputs.map(row => row.eventId)]);
+    const prior = new Map(old.rows.map(row => [row.event_id, row]));
+    const receipts: UsageReceipt[] = [];
+    const pending: { event_id: string; fingerprint: string; result: UsageReceipt }[] = [];
+    for (const row of inputs) {
+      const { eventId, sequence, kind } = row;
+      const fingerprint = JSON.stringify([stream.id, sequence, kind, source]);
+      const existing = prior.get(eventId);
+      if (existing) {
+        if (existing.fingerprint !== fingerprint || pending.length) throw new RepositoryError('conflict');
+        receipts.push({ ...existing.result, status: 'duplicate' });
+        continue;
+      }
+      if (sequence !== stream.sequence + pending.length + 1) throw new RepositoryError('conflict');
+      const result: UsageReceipt = { eventId, sequence, intervalId: null, observedAt: now.toISOString(), status: 'recorded' };
+      pending.push({ event_id: eventId, fingerprint, result });
+      receipts.push(result);
+    }
+    if (!pending.length) return receipts;
+    if (stream.last_observed_at && now < stream.last_observed_at) throw new RepositoryError('conflict');
     let active = stream.active_interval_id;
     let visible = stream.visible;
     if (input.kind === 'visible') visible = true;
@@ -95,22 +117,36 @@ export function createUsageRepository(pool: Pool, identity: AuthenticatedIdentit
       } else if (source === 'written') await client.query('UPDATE learning_time_intervals SET ended_at=$2 WHERE id=$1', [active, new Date(now.getTime() + WRITTEN_IDLE_MS)]);
     }
     await client.query('UPDATE learning_time_streams SET sequence=$2,visible=$3,active_interval_id=$4,last_observed_at=$5 WHERE id=$1', [stream.id, input.sequence, visible, active, now]);
-    const result: UsageReceipt = { eventId: input.eventId, sequence: input.sequence, intervalId: active, observedAt: now.toISOString(), status: 'recorded' };
-    await client.query('INSERT INTO learning_time_receipts(session_id,event_id,fingerprint,result) VALUES ($1,$2,$3,$4)', [input.sessionId, input.eventId, fingerprint, JSON.stringify(result)]);
-    return result;
+    for (const row of pending) row.result.intervalId = active;
+    await client.query(`INSERT INTO learning_time_receipts(session_id,event_id,fingerprint,result)
+      SELECT $1,event_id,fingerprint,result FROM jsonb_to_recordset($2::jsonb) AS r(event_id text,fingerprint text,result jsonb)`,
+      [input.sessionId, JSON.stringify(pending)]);
+    return receipts;
+  }
+  function writtenBatch(inputs: readonly WrittenObservation[]) {
+    if (!Array.isArray(inputs) || !inputs.length || inputs.length > MAX_WRITTEN_BATCH) throw new RepositoryError('invalid-input');
+    const first = inputs[0]!;
+    const ids = new Set<string>();
+    for (const input of inputs) {
+      exactKeys(input, ['schemaVersion','sessionId','streamId','eventId','sequence','kind']);
+      requireId(input.streamId); requireId(input.sessionId); requireId(input.eventId); requireRevision(input.sequence);
+      if (input.schemaVersion !== 1 || typeof input.kind !== 'string' || !['visible','hidden','input','tap'].includes(input.kind)
+        || input.sessionId !== first.sessionId || input.streamId !== first.streamId
+        || (inputs.length > 1 && input.kind !== 'input' && input.kind !== 'tap')
+        || input.sequence !== first.sequence + ids.size || ids.has(input.eventId)) throw new RepositoryError('invalid-input');
+      ids.add(input.eventId);
+    }
+    return run(first.sessionId, async (client, now) => {
+      const { rows } = await client.query<StreamRow>("SELECT * FROM learning_time_streams WHERE id=$1 AND session_id=$2 AND source='written'", [first.streamId, first.sessionId]);
+      if (!rows[0]) throw new RepositoryError('not-found');
+      return record(client, now, inputs, rows[0], 'written');
+    });
   }
   return {
     /** One server-issued stream per mounted tab/exercise visit; identities are not client-supplied. */
     openWrittenStream: (sessionId: string) => run(sessionId, client => insertWrittenStream(client, sessionId)),
-    written(input: WrittenObservation): Promise<UsageReceipt> {
-      exactKeys(input, ['schemaVersion','sessionId','streamId','eventId','sequence','kind']); requireId(input.streamId);
-      if (input.schemaVersion !== 1 || !['visible','hidden','input','tap'].includes(input.kind)) throw new RepositoryError('invalid-input');
-      return run(input.sessionId, async (client, now) => {
-        const { rows } = await client.query<StreamRow>("SELECT * FROM learning_time_streams WHERE id=$1 AND session_id=$2 AND source='written'", [input.streamId, input.sessionId]);
-        if (!rows[0]) throw new RepositoryError('not-found');
-        return record(client, now, input, rows[0], 'written');
-      });
-    },
+    writtenBatch,
+    written: (input: WrittenObservation) => writtenBatch([input]).then(receipts => receipts[0]!),
     tutor(input: TutorObservation): Promise<UsageReceipt> {
       exactKeys(input, ['schemaVersion','segment','eventId','sequence','kind']); exactKeys(input.segment, ['sessionId','segmentId','connectionEpoch']);
       requireId(input.segment.segmentId); requireRevision(input.segment.connectionEpoch);
@@ -122,7 +158,8 @@ export function createUsageRepository(pool: Pool, identity: AuthenticatedIdentit
         if (segment.rows[0].ended) throw new RepositoryError('conflict');
         await client.query("INSERT INTO learning_time_streams(id,session_id,source,segment_id) VALUES ($1,$2,'tutor',$3) ON CONFLICT(session_id,segment_id) DO NOTHING", [randomUUID(), input.segment.sessionId, input.segment.segmentId]);
         const { rows } = await client.query<StreamRow>('SELECT * FROM learning_time_streams WHERE session_id=$1 AND segment_id=$2', [input.segment.sessionId, input.segment.segmentId]);
-        return record(client, now, { ...input, sessionId: input.segment.sessionId }, rows[0]!, 'tutor');
+        const receipts = await record(client, now, [{ ...input, sessionId: input.segment.sessionId }], rows[0]!, 'tutor');
+        return receipts[0]!;
       });
     },
   };
