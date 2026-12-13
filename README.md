@@ -214,9 +214,11 @@ Once a translation is accepted, Live can answer spoken grammar questions
 and respond to explanations while that assessment is still running.
 Only the assessor can grant credit. A late verdict does not restart a
 reply the learner has already interrupted.
-For nine fixed prompts the browser can play a verified Calandria recording
-on demand after validation. The first download of a selected line costs
-12–31 kB. Personalized speech, slower repeats and fallback use Live.
+The browser can play 33 verified Calandria lines on demand. After accepting
+an English translation, it can prepare a matching teaching point while
+the learner speaks and play it on a pause. Each selected file costs
+12–36 kB on first download. Open questions, slower repeats and fallback
+use Live. These coaching lines cannot award credit or advance the lesson.
 The [mobile call measurements](docs/evidence/2026-12-13-mobile-tutor.md)
 separate audio latency from assessment message size.
 Both services and input transcription can incur charges. The server overrides are

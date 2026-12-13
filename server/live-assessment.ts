@@ -1,7 +1,7 @@
 import type { ServerResponse } from 'node:http';
 import { lessonRequest } from './lesson-request';
 import WebSocket from 'ws';
-import { oralAssessment, statedTense } from './oral-assessment';
+import { explanationObservation, oralAssessment } from './oral-assessment';
 import type { LearningLanguage } from '../src/contracts';
 import { TIMING } from '../src/contracts/settings';
 import { RESULT_FUNCTION } from '../src/voice/lesson-result';
@@ -31,23 +31,32 @@ interface AssessmentOptions {
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const id = (v: unknown): v is string => typeof v === 'string' && /^[a-zA-Z0-9_-]{1,200}$/.test(v);
 type Decode = NonNullable<ReturnType<typeof oralAssessment>>['decode'];
+type Observation = ReturnType<typeof explanationObservation> | null;
+interface AudioItem { committed?: boolean; observation?: Observation; used?: boolean }
+interface Pending {
+  responseId?: string;
+  cancelled?: boolean;
+  decode?: Decode;
+  explanation?: AudioItem;
+  release?: (observation: Observation) => void;
+  deadline: number;
+  timer: NodeJS.Timeout;
+}
 /** Never forward audio, assistant preambles, provider errors, or arbitrary
  * provider fields. Malformed or duplicate calls invalidate the entire result. */
-function resultOutput(value: unknown, decode?: Decode) {
-  if (!Array.isArray(value)) return [];
-  const output = [];
+function resultArguments(value: unknown) {
+  if (!Array.isArray(value)) return;
+  let raw: string | undefined;
   for (const item of value) {
-    if (!record(item)) return [];
+    if (!record(item)) return;
     if (item.type === 'message' && item.role === 'assistant' && Array.isArray(item.content)
       && item.content.every(part => record(part) && (part.type === 'text' || part.type === 'output_text')
         && typeof part.text === 'string' && part.text.length <= 20000)) continue;
     if (item.type !== 'function_call' || item.name !== RESULT_FUNCTION || typeof item.arguments !== 'string'
-      || item.arguments.length > 20000 || output.length) return [];
-    const result = decode ? JSON.stringify(decode(item.arguments)) : item.arguments;
-    if (!result) return [];
-    output.push({ type: 'function_call', name: RESULT_FUNCTION, arguments: result });
+      || item.arguments.length > 20000 || raw !== undefined) return;
+    raw = item.arguments;
   }
-  return output;
+  return raw;
 }
 function usage(value: unknown) {
   const counts = (v: unknown, fields: string[]) => Object.fromEntries(fields.flatMap(field => {
@@ -74,8 +83,8 @@ export function createLiveAssessment(options: AssessmentOptions,
   const sockets: Socket[] = [];
   const startup: string[] = [];
   const backlog: string[] = [];
-  const items = new Map<string, { committed?: boolean; transcribed?: boolean; used?: boolean; tense?: string }>();
-  const pending = new Map<string, { responseId?: string; cancelled?: boolean; decode?: Decode; timer: NodeJS.Timeout }>();
+  const items = new Map<string, AudioItem>();
+  const pending = new Map<string, Pending>();
   const requests = new Set<string>();
   const completed = new Set<string>();
   const cancellations = new Set<string>();
@@ -175,6 +184,31 @@ export function createLiveAssessment(options: AssessmentOptions,
       if (event.type === 'session.closed') stop();
     }
   }
+  function finish(requestId: string, entry: Pending, status: string, raw: string | undefined, counts: ReturnType<typeof usage>) {
+    const { decode, explanation } = entry;
+    const hasAudio = (counts?.input_token_details.audio_tokens ?? 0) > 0;
+    const result = raw && decode ? decode(raw, explanation && !hasAudio ? null : explanation?.observation) : undefined;
+    function deliver(verdict: ReturnType<Decode>) {
+      if (stopped || pending.get(requestId) !== entry) return;
+      clearTimeout(entry.timer);
+      pending.delete(requestId);
+      const args = decode ? JSON.stringify(verdict) : raw;
+      const output = args && !entry.cancelled ? [{ type: 'function_call', name: RESULT_FUNCTION, arguments: args }] : [];
+      publish({ type: 'response.done', response: { id: entry.responseId, metadata: { request_id: requestId },
+        status: entry.cancelled ? 'cancelled' : status, output, usage: counts } });
+    }
+    // Only positive explanation evidence needs the second observation. Keep
+    // the bounded tool call in its existing pending slot, never the ASR text.
+    if (explanation && explanation.observation === undefined && decode && raw && !entry.cancelled
+      && status === 'completed' && hasAudio
+      && result?.intent === 'practice' && result.results.some(r => record(r) && r.status === 'accepted' && r.audioClear === true)) {
+      const now = performance.now();
+      const wait = Math.max(0, Math.min(650, entry.deadline - now));
+      const deadline = now + wait;
+      entry.release = observation => deliver(decode(raw, performance.now() < deadline ? observation : null));
+      entry.timer = setTimeout(() => entry.release?.(null), wait).unref();
+    } else deliver(result);
+  }
   function assessmentEvent(event: Record<string, unknown>) {
     const { type, item_id: itemId, response, error } = event;
     if (type === 'session.updated' && !configured) {
@@ -201,14 +235,11 @@ export function createLiveAssessment(options: AssessmentOptions,
       item.committed = true;
       publish({ type, item_id: itemId });
     } else if ((type === 'conversation.item.input_audio_transcription.completed'
-      || type === 'conversation.item.input_audio_transcription.failed') && item && item.transcribed === undefined) {
+      || type === 'conversation.item.input_audio_transcription.failed') && item && item.observation === undefined) {
       const transcript = type.endsWith('completed') && typeof event.transcript === 'string' ? event.transcript.slice(0, 4000) : '';
-      item.transcribed = !!transcript.trim();
-      // Keep only an explicit tense name. Do not retain the transcript or
-      // wait for transcription if a verified acoustic result arrives first.
-      const tense = statedTense(transcript);
-      if (tense) item.tense = tense;
+      item.observation = /\p{L}/u.test(transcript) ? explanationObservation(transcript) : null;
       publish({ type, item_id: itemId, transcript, usage: usage(event.usage) });
+      for (const entry of pending.values()) if (entry.explanation === item) entry.release?.(item.observation);
     } else if ((type === 'response.created' || type === 'response.done') && record(response)
       && record(response.metadata) && id(response.metadata.request_id) && id(response.id)) {
       const requestId = response.metadata.request_id;
@@ -221,10 +252,11 @@ export function createLiveAssessment(options: AssessmentOptions,
         publish({ type, response: base });
       } else {
         completed.add(response.id);
-        clearTimeout(current.timer); pending.delete(requestId);
+        current.responseId = response.id;
+        clearTimeout(current.timer);
         const status = response.status === 'completed' || response.status === 'cancelled'
           || response.status === 'incomplete' ? response.status : 'failed';
-        publish({ type, response: { ...base, status, output: resultOutput(response.output, current.decode), usage: usage(response.usage) } });
+        finish(requestId, current, status, resultArguments(response.output), usage(response.usage));
       }
     }
   }
@@ -239,6 +271,7 @@ export function createLiveAssessment(options: AssessmentOptions,
         if (!entry) return completed.has(response_id);
         if (entry.cancelled) return true;
         entry.cancelled = true;
+        if (entry.release) { entry.release(null); return true; }
         cancellations.add(event_id);
         forward({ type: 'response.cancel', response_id, event_id });
       } else {
@@ -246,15 +279,15 @@ export function createLiveAssessment(options: AssessmentOptions,
         const accepted = message.type === 'lesson.assess' ? oralAssessment(message, options.language)
           : message.type === 'lesson.request' ? lessonRequest(message, options.language) : undefined;
         if (!accepted || requests.has(accepted.requestId)) return false;
+        const item = accepted.audioId ? items.get(accepted.audioId) : undefined;
         if (accepted.audioId) {
-          const item = items.get(accepted.audioId);
-          if (!item || item.used || !(item.committed || item.transcribed)) return false;
+          if (!item || item.used || !(item.committed || item.observation)) return false;
           item.used = true;
         }
         requests.add(accepted.requestId);
-        const audio = accepted.audioId ? items.get(accepted.audioId) : undefined;
-        pending.set(accepted.requestId, { timer: setTimeout(fail, 20000).unref(),
-          ...('decode' in accepted && { decode: (raw: string) => accepted.decode(raw, audio?.tense) }) });
+        pending.set(accepted.requestId, { timer: setTimeout(fail, 20000).unref(), deadline: performance.now() + 20000,
+          ...('decode' in accepted && { decode: accepted.decode }),
+          ...('explanation' in accepted && accepted.explanation && item && { explanation: item }) });
         forward(accepted.command);
       }
       return !stopped;

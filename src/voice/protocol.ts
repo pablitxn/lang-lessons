@@ -1,4 +1,5 @@
 import { tutorLines } from './tutor-cues';
+import { discussionCue } from './discussion-cues';
 import { RESULT_FUNCTION } from './lesson-result';
 import { compactLessonRequest, contextLanguage, lessonResponse, type LessonTurn } from './lesson-request';
 import { sameExercise, isCurrentAttempt, getVerbForms, getFormGuidance, type AttemptRef, type EvidenceResult, type ExerciseContext, type HintRequest,
@@ -69,7 +70,7 @@ export interface RealtimeProtocolOptions {
     interrupt(): void;
     prepare?(hint: string, discussion?: string): void;
     listen?(lines: readonly string[], started: (line: string, buffered?: boolean) => void, ended: (complete: boolean) => void, speaking: boolean,
-      discussion?: { allow(text: string): boolean; update(text: string): void }): void;
+      discussion?: { allow(text: string): boolean; update(text: string): void; cue?: (text: string) => string | undefined }): void;
   };
   observeRequest?(requestId: string, operation: Operation): void;
   clock?: { setTimeout(callback: () => void, delayMs: number): unknown; clearTimeout(handle: unknown): void };
@@ -440,6 +441,7 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
     const lines = [hint, lastSpoken].filter((line): line is string => !!line && isSafeCoachText(line, task));
     const capturedTurn = turn;
     const discussion = task.mode === 'sentence' && task.stage !== 'translation';
+    const cue = discussion && lesson.acceptedTranslation ? discussionCue(task.sentence, lesson.acceptedTranslation) : undefined;
     const active = () => current(task) || (naturalSpeech && delivered?.turn === capturedTurn && delivered.discussion
       && task.mode === 'sentence' && task.stage === 'explanation' && context?.mode === 'sentence'
       && context.stage === 'complete' && sameExercise(task, context));
@@ -467,7 +469,7 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
       if (delivered?.discussion) lastSpoken = null;
       delivered = undefined;
       if (backup && !learnerAudioItem) speak(backup, task);
-    }, learnerAudioItem !== null, discussion ? { allow, update(text) {
+    }, learnerAudioItem !== null, discussion ? { allow, ...(cue && { cue }), update(text) {
       if (!naturalSpeech || !delivered?.discussion || delivered.turn !== turn || !current(task) || !allow(text)) return;
       lastSpoken = text;
       emit({ ...base(), type: 'feedback', identity: task, text });

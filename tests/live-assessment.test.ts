@@ -273,6 +273,149 @@ test('only the matching audio item can flag a contradictory explanation before t
   assert.match(result.coachText, /aclarar/);
 });
 
+function explanations(t: TestContext) {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const { start, subscribe, bridge, assessor, live } = setup(t);
+  const stream = subscribe();
+  start();
+  const heard = 'Usé el presente simple con la tercera persona porque es una rutina.';
+  const targets = ['tense', 'structure', 'meaning-fit'];
+  function begin(n: number) {
+    const itemId = 'audio_' + n;
+    assessor.receive({ type: 'input_audio_buffer.speech_started', item_id: itemId });
+    assessor.receive({ type: 'input_audio_buffer.committed', item_id: itemId });
+    return bridge.send({ type: 'lesson.request', kind: 'assessment', requestId: 'r' + n, itemId, mode: 'sentence',
+      stage: 'explanation', lessonId: 'sentence-ps-bread', targets, acceptedTranslation: 'He buys bread every morning.' });
+  }
+  function transcript(n: number, text: string | null = heard) {
+    assessor.receive({ type: 'conversation.item.input_audio_transcription.' + (text === null ? 'failed' : 'completed'),
+      item_id: 'audio_' + n, transcript: text });
+  }
+  function verdict(n: number, { id = 'resp_' + n, intent = 'practice', status = 'accepted',
+    keys = targets, audioClear = true, tokens = 11 } = {}) {
+    const requestId = 'r' + n;
+    const payload = { requestId, heard, intent, coachText: '', results: [{ targets: keys, status, audioClear }] };
+    assessor.receive({ type: 'response.done', response: {
+      id, metadata: { request_id: requestId }, status: 'completed', usage: { input_token_details: { audio_tokens: tokens } },
+      output: [{ type: 'function_call', name: 'report_lesson_result', arguments: JSON.stringify(payload) }],
+    } });
+  }
+  function done() {
+    return stream.events().filter(e => typeof e === 'object' && e && 'type' in e && e.type === 'response.done')
+      .map(e => (e as { response: { id: string; status: string; output: { arguments: string }[] } }).response);
+  }
+  const results = (n: number) => JSON.parse(done().find(r => r.id === 'resp_' + n)!.output[0]!.arguments).results;
+  return { bridge, stream, assessor, live, begin, transcript, verdict, done, results, targets };
+}
+
+for (const order of ['transcript first', 'verdict first']) {
+  test(`independent explanation checks give identical credit with ${order}`, t => {
+    const f = explanations(t);
+    for (const [index, text] of ['Usé el pasado simple.', 'Presente simple.', '¿Por qué termina en ese?'].entries()) {
+      const n = index + 1;
+      assert.ok(f.begin(n));
+      if (order === 'transcript first') f.transcript(n, text);
+      f.verdict(n);
+      if (order === 'verdict first') {
+        assert.equal(f.done().length, index);
+        f.transcript(n, text);
+      }
+      assert.equal(f.done().length, n);
+      if (index === 1) {
+        const [tense, ...rest] = f.results(n);
+        assert.equal(tense.obligation, 'tense'); assert.equal(tense.status, 'accepted');
+        assert.deepEqual(rest, ['structure', 'meaning-fit']);
+      } else assert.deepEqual(f.results(n), f.targets);
+    }
+  });
+}
+
+test('only the matching transcript releases a pending positive explanation, including partial credit', t => {
+  const f = explanations(t);
+  assert.ok(f.begin(1)); assert.ok(f.begin(2));
+  f.verdict(1, { keys: ['structure'] });
+  f.verdict(1); f.verdict(1, { id: 'forged' });
+  f.verdict(2, { id: 'resp_1' }); f.verdict(2);
+  f.transcript(2, 'I used the simple past.');
+  assert.deepEqual(f.done().map(r => r.id), ['resp_2']);
+  assert.deepEqual(f.results(2), f.targets);
+  t.mock.timers.tick(649);
+  f.transcript(1);
+  f.transcript(1, 'Usé el pasado simple.');
+  f.verdict(1);
+  t.mock.timers.tick(20000);
+  assert.deepEqual(f.done().map(r => r.id), ['resp_2', 'resp_1']);
+  assert.equal(f.results(1)[0].obligation, 'structure');
+  assert.equal(f.results(1)[0].status, 'accepted');
+  assert.equal(f.stream.writableEnded, false);
+  assert.equal(f.assessor.frames.length, 3);
+});
+
+test('failed, empty and missing independent transcripts cannot release unverified credit or revive a timed-out turn', t => {
+  const f = explanations(t);
+  for (const n of [1, 2, 3]) assert.ok(f.begin(n));
+  f.transcript(1, null); f.verdict(1);
+  f.verdict(2); f.transcript(2, '  ');
+  f.verdict(3);
+  t.mock.timers.tick(649);
+  assert.equal(f.done().length, 2);
+  t.mock.timers.tick(1);
+  assert.equal(f.done().length, 3);
+  for (const n of [1, 2, 3]) {
+    f.transcript(n); f.verdict(n);
+    assert.deepEqual(f.results(n), f.targets);
+  }
+  assert.equal(f.done().length, 3);
+});
+
+test('a late callback cannot extend the observation window or the original assessment deadline', t => {
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  const f = explanations(t);
+  assert.ok(f.begin(1)); f.verdict(1);
+  now += 651;
+  // An overloaded event loop may deliver a socket message before its overdue timeout.
+  f.transcript(1);
+  assert.deepEqual(f.results(1), f.targets);
+  assert.ok(f.begin(2));
+  now += 19900; t.mock.timers.tick(19900);
+  f.verdict(2);
+  t.mock.timers.tick(100);
+  assert.deepEqual(f.results(2), f.targets);
+  assert.equal(f.stream.writableEnded, false);
+});
+
+test('questions, commands and explanations without positive evidence do not wait for ASR', t => {
+  const f = explanations(t);
+  const cases = [{ intent: 'question' }, { intent: 'stop' }, { status: 'incorrect' }, { status: 'uncertain' },
+    { audioClear: false }, { tokens: 0 }];
+  for (const [index, options] of cases.entries()) {
+    const n = index + 1;
+    assert.ok(f.begin(n));
+    f.verdict(n, options);
+    assert.equal(f.done().length, n);
+  }
+  assert.deepEqual(f.results(1), []);
+  assert.deepEqual(f.results(6), f.targets);
+});
+
+test('held explanations use existing pending capacity and cancellation never calls the provider twice', t => {
+  const f = explanations(t);
+  for (let n = 1; n <= 8; n++) { assert.ok(f.begin(n)); f.verdict(n); }
+  assert.equal(f.begin(9), false);
+  const cancel = { type: 'response.cancel', response_id: 'resp_1', event_id: 'c1' };
+  assert.ok(f.bridge.send(cancel)); assert.ok(f.bridge.send(cancel));
+  assert.equal(f.assessor.frames.length, 9);
+  f.transcript(1);
+  assert.equal(f.done()[0]!.status, 'cancelled');
+  assert.deepEqual(f.done()[0]!.output, []);
+  assert.ok(f.begin(10)); f.verdict(10);
+  f.stream.emit('close');
+  f.transcript(10); t.mock.timers.tick(30000);
+  assert.equal(f.done().length, 1);
+  assert.equal(f.live.terminated, 1); assert.equal(f.assessor.terminated, 1);
+});
+
 test('compact practice uses an owned item once and expands only the matching acoustic result', t => {
   const { start, speech, bridge, assessor, subscribe } = setup(t);
   start();

@@ -2,6 +2,7 @@ import { ALL_SENTENCES, ALL_VERBS } from '../src/content';
 import { getVerbForms, getFormGuidance, requiredObligations, type LearningLanguage, type SentenceEntry, type Tense } from '../src/contracts';
 import { TRANSLATION_HINTS } from '../src/assessment/coaching-policy';
 import { RESULT_FUNCTION } from '../src/voice/lesson-result';
+import { referenceTenses, spokenWords, tenseClaim } from '../src/voice/tense-context';
 
 const sentences = new Map(ALL_SENTENCES.map(entry => [entry.id, entry]));
 const verbs = new Map<string, typeof ALL_VERBS[number]>(ALL_VERBS.map(entry => [entry.id, entry]));
@@ -15,23 +16,20 @@ const schema = (properties: Record<string, unknown>) => ({
 });
 const choice = (values: readonly string[]) => ({ type: 'string', enum: values });
 
-// A consistency check on the assessor's own report, never a source of credit
-// or rejection. Only an unambiguous declaration can contradict a reference.
-export function statedTense(heard: string): string | undefined {
-  const words = heard.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z]+/g, ' ').trim();
-  const phrase = words.replace(/^(?:yo )?(?:use|utilice|elegi|he usado|el tiempo (?:verbal )?es|i used|i chose|the tense is|it is|it s) (?:el |the )?/, '')
-    .replace(/^simple (past|present|future)\b/, '$1 simple');
-  const declaration = /^(presente?|past|pasado|futur[eo]) (simple|perfecto? continuo|perfect continuous|continuous|continuo|perfecto?)\b/.exec(phrase);
-  if (!declaration || /\b(no|not|pero|but|perdon|sorry|digo|mejor|quise|mean|rather|actually|correction|corrijo|presente?|past|pasado|futur[eo])\b/.test(phrase.slice(declaration[0].length))) return;
-  const time = declaration[1]!.startsWith('pres') ? 'present' : declaration[1]!.startsWith('pas') ? 'past' : 'future';
-  const form = declaration[2]!.replace('perfecto', 'perfect').replace(/continuo$/, 'continuous').replace(' ', '-');
-  return `${time}-${form}`;
+// Keep only enough information to veto an inconsistent claim. Text can
+// never supply a missing result, a negative mark or pronunciation evidence.
+export function explanationObservation(text: string): { tense?: string; bare: boolean; question: boolean } {
+  const claim = tenseClaim(text);
+  const question = /^\s*¿|\?\s*$/.test(text)
+    || /^(por que|como (?:se|uso|formo|hago|puedo|seria)|cuando (?:se|uso|va)|que (?:significa|es|tiempo)|puedes|podes|why|how|(?:what|when|where) (?:do|does|is|are|should|can|would)|can you|pourquoi|comment)\b/.test(spokenWords(text));
+  return { ...(claim && { tense: claim.tense }), bare: claim?.rest === '', question };
 }
+type Observation = ReturnType<typeof explanationObservation>;
 
 /** The grader reports one clarity decision per group of clearly heard attempts.
  * Expand only explicit, disjoint results. Never infer an attempt from "heard". */
 function decode(raw: string, requestId: string, targets: readonly string[], kind: 'translation' | 'verb' | 'explanation',
-  references: readonly Tense[], transcribedTense?: string) {
+  references: readonly Tense[], independent?: Observation | null) {
   let payload: unknown;
   try { payload = JSON.parse(raw); } catch { return; }
   if (!record(payload) || payload.requestId !== requestId || typeof payload.heard !== 'string'
@@ -76,10 +74,23 @@ function decode(raw: string, requestId: string, targets: readonly string[], kind
   // The explanation stage settles every open obligation. Missing evidence
   // stays uncertain even if the other parts of the answer were accepted.
   if (kind === 'explanation' && intent === 'practice') {
-    if (references.length === 1 && !references[0]!.startsWith('fr-')
-      && results.some(r => r.obligation === 'tense' && r.status === 'accepted' && r.audioClear)
-      && [statedTense(heard), transcribedTense].some(tense => tense && tense !== references[0])) {
+    const report = explanationObservation(heard);
+    const conflict = references.length === 1 && !references[0]!.startsWith('fr-')
+      && [report.tense, independent?.tense].some(tense => tense && tense !== references[0]);
+    if (independent === null || independent?.question || report.question
+      || (independent?.tense && report.tense && independent.tense !== report.tense)
+      || (conflict && results.some(r => r.status === 'accepted' && r.audioClear))) {
       return { requestId, intent, coachText: '¿Podés aclarar qué tiempo elegiste y por qué?', results: targets };
+    }
+    if (report.bare || independent?.bare) {
+      const tense = results.find(r => r.obligation === 'tense');
+      // Do not penalize a learner who clearly named the expected tense
+      // when the grader also heard that label but returned a rejection.
+      if (tense?.status === 'incorrect' && references.length === 1 && report.bare && report.tense === references[0]) {
+        return { requestId, intent, coachText: '¿Podés repetir el tiempo y explicar cómo armaste la frase?', results: targets };
+      }
+      return { requestId, intent, coachText: tense?.status === 'accepted' ? '¿Cómo formaste el verbo?' : payload.coachText,
+        results: targets.map(key => key === 'tense' && tense ? tense : key) };
     }
     return { requestId, intent, coachText: payload.coachText,
       results: [...results, ...targets.filter(key => !seen.has(key))] };
@@ -102,8 +113,8 @@ function assessment(requestId: string, itemId: string, targets: readonly string[
       items: schema({ targets: { type: 'array', items: choice(targets), minItems: 1, maxItems: targets.length },
         audioClear: { type: 'boolean' }, status: choice(statuses) }) }, coachText: { type: 'string', maxLength: 160 } });
   const tool = { type: 'function', name: RESULT_FUNCTION };
-  return { requestId, audioId: itemId,
-    decode: (raw: string, transcribedTense?: string) => decode(raw, requestId, targets, kind, references, transcribedTense),
+  return { requestId, audioId: itemId, explanation: kind === 'explanation',
+    decode: (raw: string, independent?: Observation | null) => decode(raw, requestId, targets, kind, references, independent),
     command: { type: 'response.create', response: {
       conversation: 'none', metadata: { request_id: requestId }, output_modalities: ['audio'], max_output_tokens: 700,
       input: [{ type: 'item_reference', id: itemId }], instructions, tools: [{ ...tool, parameters }], tool_choice: tool,
@@ -115,9 +126,7 @@ export function explanationAssessment(sentence: SentenceEntry, requestId: string
   targets: readonly string[], acceptedLearnerTranslation: string, previousCoachLine?: string) {
   // Only attach a reference tense when the accepted wording actually matches
   // an authored example. Other valid translations can use a different tense.
-  const key = (s: string) => s.normalize('NFC').toLowerCase().replace(/’/g, "'").replace(/[¿?¡!.,]/g, ' ').trim().replace(/\s+/g, ' ');
-  const accepted = key(acceptedLearnerTranslation);
-  const matchingTenses = [...new Set(sentence.alternatives.filter(a => key(a.text) === accepted).map(a => a.tense))];
+  const matchingTenses = referenceTenses(sentence, acceptedLearnerTranslation);
   const data = { spanish: sentence.spanish, rubric: sentence.explanationRubric,
     ...(matchingTenses.length && { matchingTenses }), acceptedLearnerTranslation, previousCoachLine };
   return assessment(requestId, itemId, targets, 'explanation', `${listeningPrompt(requestId)}

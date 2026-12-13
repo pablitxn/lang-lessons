@@ -73,7 +73,10 @@ test('an oral explanation can address one part without deciding the others or gr
   assert.equal(result({ results: [accepted, accepted] }), undefined);
   assert.equal(result({ results: [{ ...accepted, targets: ['translation'] }] }), undefined);
   assert.equal(result({ requestId: 'r7' }), undefined);
-  const all = result({ results: [{ ...accepted, targets }] });
+  const grouped = [{ ...accepted, targets }];
+  const labelOnly = result({ results: grouped });
+  assert.deepEqual(labelOnly?.slice(1), ['structure', 'meaning-fit']);
+  const all = result({ heard: 'Usé el presente simple, con concordancia en tercera persona para una rutina.', results: grouped });
   assert.deepEqual(all?.map(item => typeof item === 'object' && item.obligation), targets);
   const single = lessonRequest(compactLessonRequest(task, { ...turn, targets: ['structure'] }))!;
   assert.ok('decode' in single);
@@ -101,6 +104,9 @@ test('conflicting explicit tense claims can only withhold credit on an inconsist
   }
   const rejected = report('Usé el pasado simple.', 'incorrect').results[0];
   assert.ok(typeof rejected === 'object' && rejected.status === 'incorrect');
+  const raw = JSON.stringify({ requestId, intent: 'practice', heard: 'El tiempo verbal es el presente simple.', coachText: '',
+    results: [{ targets: ['tense'], status: 'incorrect', audioClear: true }] });
+  assert.deepEqual(decode(raw, { tense: 'present-simple', bare: true, question: false })?.results, targets);
 });
 
 test('accepted translation and previous line remain quoted reference data, separate from audio evidence', () => {

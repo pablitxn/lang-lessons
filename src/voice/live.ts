@@ -1,5 +1,6 @@
 import { isObject, type RealtimeProtocolOptions } from './protocol';
 import type { HeldSpeech, TutorCues } from './tutor-cues';
+import { listenForCue } from './discussion-cues';
 
 interface LiveOptions {
   peer: RTCPeerConnection;
@@ -13,6 +14,9 @@ interface LiveOptions {
 interface Line {
   local?: AbortController;
   discussion?: { allow(text: string): boolean; update(text: string): void } | undefined;
+  quick?: ReturnType<typeof listenForCue>;
+  playingCue?: boolean;
+  skippedEnd?: number;
   spoken?: string;
   firstInput?: number;
   checkingMic?: boolean;
@@ -54,6 +58,7 @@ export function createLivePlayback(options: LiveOptions) {
     clearTimeout(monitor);
     clearTimeout(quiet);
     line?.local?.abort();
+    line?.quick?.cancel();
     line?.held?.discard();
     line = undefined;
   }
@@ -134,7 +139,7 @@ export function createLivePlayback(options: LiveOptions) {
             sampleTime = row.timestamp;
             loud = active;
           }
-          if (!current.local && row.type === 'inbound-rtp' && time(row.totalAudioEnergy)) {
+          if (!current.local && !current.playingCue && row.type === 'inbound-rtp' && time(row.totalAudioEnergy)) {
             if (current.audible && energy !== undefined && row.totalAudioEnergy - energy > 0.000001) {
               waitForSilence(current, 750);
             }
@@ -167,11 +172,42 @@ export function createLivePlayback(options: LiveOptions) {
       // fragments of a quick reply. Retain the prefix for this same turn.
       if ((line?.received || line?.discussion) && !speaking) {
         line.speaking = false;
+        line.quick?.stopped();
         waitForSilence(line, 3200);
         return;
       }
       clear();
       line = { candidates, directed: false, received: '', audible: false, started, ended, speaking, discussion: coaching };
+      if (coaching?.cue && matchesVoice && options.cues?.prepare) {
+        const current = line;
+        const choose = coaching.cue;
+        let meter;
+        try {
+          const track = options.peer.getSenders?.().find(s => s.track?.kind === 'audio')?.track;
+          if (track) meter = options.cues.meter?.(track);
+        } catch { /* Wait for the assessor's speech stop when local metering is unavailable. */ }
+        current.quick = listenForCue({
+          meter, cues: options.cues,
+          choose(input) {
+            const text = choose(input);
+            return text && coaching.allow(text) ? text : undefined;
+          },
+          started(text, seconds) {
+            if (line !== current) return;
+            current.playingCue = current.audible = true;
+            waitForSilence(current, seconds * 1000 + 500);
+            watch(current);
+            current.started(text, true);
+            if (line === current) options.send({ type: 'session.thinking.append', event_id: `coached_${++sequence}`,
+              delegation_id: null, content: 'The app is already answering this turn. Stay silent until the learner speaks again.' });
+          },
+          ended() {
+            if (line !== current) return;
+            clear();
+            current.ended(true);
+          },
+        });
+      }
       if (!speaking) waitForSilence(line, 3200);
     },
     speak(text, slower, started, ended) {
@@ -209,7 +245,7 @@ export function createLivePlayback(options: LiveOptions) {
     },
     interrupt() {
       if (!line) return;
-      const stop = !line.local && (line.directed || line.audible);
+      const stop = !line.local && !line.playingCue && (line.directed || line.audible);
       clear();
       if (stop) append('Stop speaking immediately. Listen to the learner.');
     },
@@ -238,18 +274,26 @@ export function createLivePlayback(options: LiveOptions) {
         || event.end_ms < event.start_ms) return;
       // The audio assessor and the Live data channel have independent clocks.
       // An input fragment binds spontaneous speech to the newly armed turn.
-      // Never use the input text for a judgment or forward it as a transcript.
+      // Only a reviewed teaching cue may use this transient text.
       if (event.type === 'session.input_transcript.delta') {
         if (event.end_ms <= inputEnd || !event.delta.trim()) return;
         inputEnd = event.end_ms;
-        if (line?.discussion && !line.audible) line.firstInput ??= event.start_ms;
+        if (line?.discussion && !line.audible) {
+          line.firstInput ??= event.start_ms;
+          line.quick?.input(event.delta);
+        }
         return;
       }
       if (event.type !== 'session.output_transcript.delta' || event.end_ms <= outputEnd) return;
       outputEnd = event.end_ms;
-      if (!line || line.local || !event.delta.trim()) return;
+      if (!line || line.local || line.playingCue || !event.delta.trim()) return;
       if (line.discussion) {
         if (line.firstInput === undefined || event.start_ms < line.firstInput) return;
+        if (!line.audible && (line.quick?.deferNative() ||
+          (line.skippedEnd !== undefined && event.start_ms - line.skippedEnd < 500))) {
+          line.skippedEnd = event.end_ms;
+          return;
+        }
         const spoken = (line.spoken ?? '') + event.delta;
         if (!line.discussion.allow(spoken)) {
           const current = line;
@@ -262,7 +306,10 @@ export function createLivePlayback(options: LiveOptions) {
         if (line.audible) {
           waitForSilence(line, 1400);
           line.discussion.update(spoken);
-        } else if (!line.checkingMic) void openDiscussion(line);
+        } else if (!line.checkingMic) {
+          line.quick?.cancel();
+          void openDiscussion(line);
+        }
         return;
       }
       const next = line.received + normalize(event.delta);

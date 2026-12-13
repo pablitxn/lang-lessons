@@ -68,27 +68,43 @@ context. The accepted translation comes from the matching acoustic
 result when available, independent of caption timing. Only an exact
 match to the normalized accepted wording supplies
 reference tenses. The grader still evaluates unlisted translations.
-If an accepted tense contradicts a clear English tense declaration in
-Spanish or English, the broker can return the disputed batch as uncertain.
-It checks the assessor's account of what it heard and, when available,
-the independent transcription for that same item. It never waits for a
-transcript to start playback or uses text to grant or deny oral credit.
+Before releasing positive compact explanation evidence, the broker checks
+the assessor's account against a separate transcription of the same item.
+If the verdict arrives first, the broker allows up to 650 ms for that
+observation within the existing request deadline. Missing confirmation,
+conflicting explicit tense claims and clear questions can withhold credit.
+A bare tense label cannot establish structure or contextual meaning.
+This check uses a bounded classification of the independent caption.
+It cannot grant credit, infer pronunciation or create a negative mark.
+It adds no request and runs independently of the discussion player.
 Each turn has one delivery record so a late verdict can settle the grade
 without repeating speech or undoing an interruption. If the verdict
 finishes the exercise, an active reply can finish in the same exercise
 without publishing previous-stage captions into the completion screen.
 
-For [fixed speech](https://developers.openai.com/api/docs/guides/live-conversations#greet-before-the-caller-speaks)
-the player can instead use nine short, application-authored Calandria lines.
-They cover two invitations to explain, three reviewed hints, explanation
-completion, two verb prompts and a request for clarification. Only a
-validated line with an exact text and voice match can take this path.
-Nothing is prefetched. The first use requests just that same-origin AAC
-file with a SHA-256 integrity check and ordinary HTTP caching. The call
+The [fixed speech player](https://developers.openai.com/api/docs/guides/live-conversations#greet-before-the-caller-speaks)
+uses application-authored Calandria lines. Nine prompts cover two invitations
+to explain, three reviewed hints, explanation completion, two verb prompts
+and a request for clarification. Another 24 teaching points cover English
+tense formation, time references, auxiliaries and subject agreement. Only
+a validated line with an exact text and voice match can take this path.
+The player requests same-origin AAC files as needed with SHA-256 integrity
+checks and ordinary HTTP caching. The call
 can reuse its decoded buffer. Data Saver skips new loads when reported.
-The 280 ms deadline includes download, decoding and audio readiness.
+The 280 ms deadline for directed lines includes download, decoding and audio readiness.
 Missing or blocked audio and slower repeats use Live. A cancelled line
 cannot start later or trigger a second fallback.
+
+On an unambiguously matched English translation, the discussion player
+may use up to 420 characters of input fragments from the current turn to
+choose a teaching point. The candidate can change as the learner continues.
+The phone prepares that asset and samples level on the existing microphone
+with Web Audio. After detecting speech it needs 360 ms of fresh quiet
+samples or the assessor's speech stop before playing. This meter has no
+speaker output. Cancellation disconnects it and aborts pending requests.
+If the topic is unclear, the learner self-corrects or the selected audio
+is unavailable, ordinary Live discussion remains available. The fragments
+are discarded with the turn and cannot contribute to assessment.
 
 WebRTC output stays muted during local playback. The microphone remains
 available for interruption unless the learner muted it. Outside discussion,
