@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { parseWrittenTranslationReview, type ExerciseIdentity, type LearningLanguage, type WrittenTranslationReview } from '../../contracts';
 import type { WrittenComparisonResult } from './written-comparison';
 
-export interface WrittenHintState { key: string; status: 'loading' | 'ready' | 'unavailable'; text: string; review?: WrittenTranslationReview }
+export interface WrittenHintState { key: string; status: 'loading' | 'ready' | 'unavailable'; text: string; review?: WrittenTranslationReview; retry?: () => void }
 
 /** Only fixed messages are displayed; provider and broker error text stays untrusted. */
 export function sentenceHintFailureMessage(status: number, reason?: unknown): string {
@@ -42,19 +42,19 @@ async function boundedJson(response: Response, signal: AbortSignal): Promise<unk
 }
 
 /** Comparison is already debounced by the field; edits invalidate it immediately. */
-export function useWrittenHint(sentenceId: string | undefined, result: WrittenComparisonResult | undefined, enabled: boolean, sessionId?: string, identity?: ExerciseIdentity, language: LearningLanguage = 'en') {
-  const draft = result?.status === 'different' ? result.submittedText : '';
+export function useWrittenHint(sentenceId: string | undefined, result: WrittenComparisonResult | undefined, enabled: boolean, sessionId?: string, identity?: ExerciseIdentity, language: LearningLanguage = 'en'): WrittenHintState | undefined {
+  const draft = result?.status === 'different' && !result.missingQuestionMark ? result.submittedText : '';
   const key = enabled && sentenceId && draft.trim() ? JSON.stringify([sessionId, identity?.exerciseId, identity?.generation, language, sentenceId, draft]) : '';
-  const [state, setState] = useState<WrittenHintState>();
+  const [state, setState] = useState<WrittenHintState & { attempt: number }>();
+  const [attempt, setAttempt] = useState(0);
   const cache = useRef(new Map<string, WrittenTranslationReview>());
   useEffect(() => {
-    if (!key || !sentenceId) return;
+    if (!key || !sentenceId) { setState(undefined); return; }
     const cached = cache.current.get(key);
-    if (cached) { setState({ key, status: 'ready', text: reviewHint(cached), review: cached }); return; }
+    if (cached) { setState({ key, attempt, status: 'ready', text: reviewHint(cached), review: cached }); return; }
     const controller = new AbortController();
     const deadline = AbortSignal.timeout(16000);
     const signal = AbortSignal.any([controller.signal, deadline]);
-    setState({ key, status: 'loading', text: '' });
     void (async () => {
       let failure = sentenceHintFailureMessage(0);
       try {
@@ -80,14 +80,17 @@ export function useWrittenHint(sentenceId: string | undefined, result: WrittenCo
         deadline.throwIfAborted();
         cache.current.set(key, review);
         if (cache.current.size > 20) cache.current.delete(cache.current.keys().next().value!);
-        setState({ key, status: 'ready', text: reviewHint(review), review });
+        setState({ key, attempt, status: 'ready', text: reviewHint(review), review });
       } catch {
-        if (!controller.signal.aborted) setState({ key, status: 'unavailable', text: deadline.aborted ? sentenceHintFailureMessage(504) : failure });
+        if (!controller.signal.aborted) setState({ key, attempt, status: 'unavailable', text: deadline.aborted ? sentenceHintFailureMessage(504) : failure });
       }
     })();
     return () => controller.abort();
-  }, [key, sentenceId, draft, sessionId, language]);
-  return key && state?.key === key ? state : undefined;
+  }, [key, sentenceId, draft, sessionId, language, attempt]);
+  if (!key) return undefined;
+  // Retire the failed attempt during render, before a second Enter can repeat it.
+  if (state?.key !== key || state.attempt !== attempt) return { key, status: 'loading', text: '' };
+  return state.status === 'unavailable' ? { ...state, retry: () => setAttempt(attempt + 1) } : state;
 }
 
 function reviewHint(review: WrittenTranslationReview): string {

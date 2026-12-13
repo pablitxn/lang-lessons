@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, TENSES, tensesForLanguage, type LearnerSettings } from '../contracts';
+import { DEFAULT_SETTINGS, TENSES, isAppIcon, isSoundPack, tensesForLanguage, type LearnerSettings, type SoundSettings } from '../contracts';
 
 export const SETTINGS_KEY = 'lang-lessons.settings.v1';
 export interface StoragePort {
@@ -15,9 +15,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isLevel(value: unknown): value is 1 | 2 | 3 {
   return value === 1 || value === 2 || value === 3;
 }
+function parseSounds(value: Record<string, unknown>): SoundSettings | null {
+  const field = (key: keyof SoundSettings) => Object.hasOwn(value, key) ? value[key] : DEFAULT_SETTINGS[key];
+  const soundEnabled = field('soundEnabled');
+  const soundPack = field('soundPack');
+  const soundVolume = field('soundVolume');
+  const navigationSounds = field('navigationSounds');
+  const notificationSounds = field('notificationSounds');
+  if (typeof soundEnabled !== 'boolean' || !isSoundPack(soundPack)
+    || typeof soundVolume !== 'number' || !Number.isInteger(soundVolume) || soundVolume < 0 || soundVolume > 100
+    || typeof navigationSounds !== 'boolean' || typeof notificationSounds !== 'boolean') return null;
+  return { soundEnabled, soundPack, soundVolume, navigationSounds, notificationSounds };
+}
 /** Reconstruct allowed fields so extra stored values are never propagated. */
 export function parseSettings(value: unknown): LearnerSettings | null {
-  if (!isRecord(value) || value.schemaVersion !== 1 || typeof value.helpEnabled !== 'boolean'
+  if (!isRecord(value)) return null;
+  const sounds = parseSounds(value);
+  if (!sounds) return null;
+  const appIcon = Object.hasOwn(value, 'appIcon') ? value.appIcon : DEFAULT_SETTINGS.appIcon;
+  if (!isAppIcon(appIcon) || value.schemaVersion !== 1 || typeof value.helpEnabled !== 'boolean'
     || (value.learningLanguage !== undefined && value.learningLanguage !== 'en' && value.learningLanguage !== 'fr')
     || (value.untimedHelp !== undefined && typeof value.untimedHelp !== 'boolean')
     || (value.theme !== undefined && (typeof value.theme !== 'string' || !['system', 'light', 'dark'].includes(value.theme)))
@@ -26,10 +42,11 @@ export function parseSettings(value: unknown): LearnerSettings | null {
     || !isLevel(value.difficulty.vocabulary)
     || typeof value.preferredMode !== 'string' || !['verb-image', 'verb-visible', 'sentence'].includes(value.preferredMode)) return null;
   return {
+    ...sounds,
     schemaVersion: 1, learningLanguage: value.learningLanguage === 'fr' ? 'fr' : 'en', helpEnabled: value.helpEnabled, untimedHelp: value.untimedHelp === true,
     difficulty: { grammar: value.difficulty.grammar, vocabulary: value.difficulty.vocabulary },
     preferredMode: value.preferredMode as LearnerSettings['preferredMode'],
-    theme: (value.theme as LearnerSettings['theme'] | undefined) ?? 'system',
+    theme: (value.theme as LearnerSettings['theme'] | undefined) ?? 'system', appIcon,
     sentenceTense: tensesForLanguage(value.learningLanguage === 'fr' ? 'fr' : 'en').some(tense => tense === value.sentenceTense) ? value.sentenceTense as LearnerSettings['sentenceTense'] : 'all',
   };
 }

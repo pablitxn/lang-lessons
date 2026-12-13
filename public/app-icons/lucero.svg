@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Lucero</title>
+  <g stroke="#16382f" stroke-width="3.55" stroke-linejoin="round">
+    <path fill="#35aa96" d="M20.6 6h20C52 6 58 13 58 24v15c0 11-6.5 16-16.1 16H27L9 61l3-10C6.8 48.2 4 44.3 4 37V24Q4 6 20.6 6Z"/>
+    <path fill="#95e1bf" stroke="none" d="M20.6 7.8H41c7.5 0 14.9 4.6 15.2 16.2v10.2c0 9-6.3 14.5-15 14.5H25.7l-11.9 6.6 1.8-8C9.5 45.3 5.8 41 5.8 36.9V24c0-10.7 4.8-16.2 14.8-16.2Z"/>
+    <path fill="#16382f" stroke="none" d="M23 15.4h16.5l-.7 3-4.4.7L27 39.7h5.2c4.1 0 6.2-2.4 9.1-7.5h3.5l-4 11H12.4l1-3.1 4.4-.9L25.7 19l-3.7-.8Z"/>
+    <path fill="#ffdc74" d="M50 2.4Q52 12 61.5 14.2 52 16.7 50 26q-2.5-9.5-11.4-11.8Q47.6 12 50 2.4Z"/>
+  </g>
+</svg>

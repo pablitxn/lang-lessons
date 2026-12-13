@@ -20,11 +20,11 @@ test('direct WebRTC closes unknown history after cleanup with explicit insuffici
       login: { sessionExpiresIn: 3600, sessionUpdateAge: 300, sessionFreshAge: 300, minPasswordLength: 12, maxPasswordLength: 128, allowRememberMe: false, refreshSessions: false, rateLimitWindow: 60, rateLimitMax: 10 },
       allowRequest: async () => true, terminateProviderCall: async () => { cleanups++; return terminate; } });
     const actor = { userId: 'student' }; const repo = services.learning(actor);
-    const session = await repo.commands.create({ operationId: 'create', mode: 'verb-image' });
-    const call = await repo.commands.startCall({ sessionId: session.sessionId, operationId: 'start', expectedRevision: 0 });
+    const { session } = await services.activePractice!.enter(actor, { operationId: 'enter', mode: 'verb-image' });
+    const call = await repo.commands.startCall({ sessionId: session.sessionId, operationId: 'start', expectedRevision: session.revision });
     assert.equal((await services.recovery!(actor).readCallHistory(session.sessionId)).hadConnectedCall, null);
     const broker = await services.brokerAuthority!.reserve(actor, call.segment, randomUUID()); await services.brokerAuthority!.created(broker, 'rtc_fixture');
-    const close = { sessionId: session.sessionId, operationId: 'close', expectedRevision: 1, finalProgress: { sessionId: session.sessionId, journalRevision: 0 } };
+    const close = { sessionId: session.sessionId, operationId: 'close', expectedRevision: call.session.revision, finalProgress: { sessionId: session.sessionId, journalRevision: 0 } };
     await assert.rejects(repo.commands.confirmClose(close));
     await assert.rejects(services.reconcile!(actor, { sessionId: session.sessionId, intent: 'finalize' }));
     const now = new Date(); const start = new Date(now.getTime()-10000);
@@ -47,7 +47,7 @@ test('direct WebRTC closes unknown history after cleanup with explicit insuffici
     const result = await repo.commands.confirmClose({ ...close, expectedRevision: snapshot.revision });
     assert.equal(result.feedback, 'insufficient-evidence');
     assert.equal((await pool.query('SELECT count(*)::integer n FROM learning_comments')).rows[0].n, 0);
-    const written = await repo.commands.create({ operationId: 'written', mode: 'sentence' });
-    assert.equal((await repo.commands.confirmClose({ sessionId: written.sessionId, operationId: 'written-close', expectedRevision: 0, finalProgress: { sessionId: written.sessionId, journalRevision: 0 } })).feedback, 'not-requested');
+    const { session: written } = await services.activePractice!.enter(actor, { operationId: 'written', mode: 'sentence' });
+    assert.equal((await repo.commands.confirmClose({ sessionId: written.sessionId, operationId: 'written-close', expectedRevision: written.revision, finalProgress: { sessionId: written.sessionId, journalRevision: 0 } })).feedback, 'not-requested');
   } finally { await pool.end(); await admin.query(`DROP SCHEMA ${schema} CASCADE`); await lock.query("SELECT pg_advisory_unlock(hashtextextended('p2-disposable-fixture',0))"); lock.release(); await admin.end(); }
 });

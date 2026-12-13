@@ -22,15 +22,16 @@
   width: 0;
   min-width: min(100%, 8rem);
   min-height: 48px;
-  padding: 4px 2px;
+  padding: 4px 12px;
   border: 0;
   border-bottom: 1px solid color-mix(in srgb, var(--muted, #5c6d65) 65%, var(--line, #d9dfd5));
-  border-radius: 0;
-  background: transparent;
+  border-radius: 10px 10px 0 0;
+  background: color-mix(in srgb, var(--surface, #eef1e8) 54%, transparent);
+  transition: background-color .15s, border-color .15s, box-shadow .15s;
   box-shadow: none;
   color: var(--ink, #203b32);
   caret-color: var(--writing-focus);
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: var(--font-reading, Georgia, serif);
   font-size: 1.5rem;
   line-height: 1.35;
 }
@@ -38,13 +39,34 @@
 .verbs-lesson .ll-field-controls input:focus {
   border-bottom-color: var(--writing-focus);
   box-shadow: 0 2px 0 var(--writing-focus);
+  background-color: color-mix(in srgb, var(--writing-focus) 7%, transparent);
 }
 
 /* A thicker rule replaces the box outline while retaining a visible focus cue. */
 .verbs-lesson .ll-field-controls input:focus-visible {
   outline: none;
-  background: linear-gradient(transparent 55%, color-mix(in srgb, var(--writing-focus) 6%, transparent));
 }
+
+.verbs-lesson .ll-field:focus-within > label { color: var(--primary, #08675f); }
+.verbs-lesson .ll-field:has(.ll-correct) input:not(:focus) {
+  border-color: var(--success, #17643c);
+  background: color-mix(in srgb, var(--success, #17643c) 5%, transparent);
+}
+.verbs-lesson .ll-field-check {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+  pointer-events: none;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: 50%;
+}
+.verbs-lesson .ll-field-check svg { display: block; width: 100%; }
+.verbs-lesson .ll-field-check + input { padding-right: 44px; }
+.verbs-lesson .ll-spelling-feedback { font-size: .875rem; padding-inline: 4px; }
 
 .verbs-lesson .ll-field-controls input[aria-invalid="true"] {
   --writing-focus: var(--error, #b42318);

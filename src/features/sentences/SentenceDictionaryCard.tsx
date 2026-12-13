@@ -1,34 +1,42 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ALL_VERBS } from '../../content';
-import { getFormGuidance, getVerbForms, parseWordDictionaryResponse, type ExerciseIdentity, type SentenceEntry, type WordDictionaryResponse } from '../../contracts';
+import { useEffect, useRef, useState } from 'react';
+import { parseWordDictionaryResponse, type DictionaryEntry, type VerbEntry, type ExerciseIdentity, type SentenceEntry, type WordDictionaryResponse } from '../../contracts';
 import { DictionaryEntryCard } from '../../ui/dictionary/DictionaryEntryCard';
+import { Icon } from '../../ui/Icon';
+import { Notice } from '../../ui/Notice';
+import { LoadingStatus } from '../../ui/LoadingStatus';
 import { rememberDictionarySources } from '../../ui/dictionary/dictionary-credits';
-import { getPictureDictionaryEntry } from '../verbs/dictionary';
 import { VerbFormSummary } from '../verbs/VerbFormSummary';
+import { loadVerbPractice } from '../verbs/load-practice';
+import { lookupVerbInPractice } from '../verbs/dictionary/lookup';
 
-type LookupState = { status: 'loading' | 'error' } | { status: 'ready'; result: WordDictionaryResponse };
+type LookupState =
+  | { status: 'loading' | 'error' }
+  | { status: 'local'; verb: VerbEntry; entry: DictionaryEntry; usage: string | undefined }
+  | { status: 'ready'; result: WordDictionaryResponse };
 
 /** Fetch only an explicitly selected word. Exercise/draft changes unmount and cancel this view. */
-export function SentenceDictionaryCard({ word, sentence, identity, onClose }: {
-  word: string; sentence: SentenceEntry; identity: ExerciseIdentity; onClose(): void;
+export function SentenceDictionaryCard({ id, word, draft, sentence, identity, onClose }: {
+  id: string; word: string; draft: string; sentence: SentenceEntry; identity: ExerciseIdentity; onClose(): void;
 }) {
   const language = sentence.language ?? 'en';
   const normalized = word.normalize('NFC').toLocaleLowerCase(language);
-  const local = useMemo(() => {
-    const candidates = ALL_VERBS.filter(verb => (verb.language ?? 'en') === language
-      && getVerbForms(verb).some(form => getFormGuidance(verb, form)?.accepted.some(value => value.toLocaleLowerCase(language) === normalized)));
-    if (candidates.length !== 1) return null;
-    const verb = candidates[0]!; const entry = getPictureDictionaryEntry(verb.id);
-    return entry ? { verb, entry } : null;
-  }, [language, normalized]);
   const [state, setState] = useState<LookupState>({ status: 'loading' });
   const [retry, setRetry] = useState(0);
+  const [otherSenses, setOtherSenses] = useState(false);
+  const closeButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (local) return;
     const controller = new AbortController();
     setState({ status: 'loading' });
     void (async () => {
       try {
+        // Defer verb data until a word is selected. Keep module failures on
+        // the same cancel/retry path as a failed dictionary request.
+        if (!otherSenses) {
+          const practice = await loadVerbPractice(language, 'verb-visible');
+          if (controller.signal.aborted) return;
+          const local = lookupVerbInPractice(practice, language, normalized, draft);
+          if (local) { setState({ status: 'local', ...local }); return; }
+        }
         const response = await fetch('/api/realtime/word-dictionary', {
           method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
@@ -44,21 +52,36 @@ export function SentenceDictionaryCard({ word, sentence, identity, onClose }: {
       } catch { if (!controller.signal.aborted) setState({ status: 'error' }); }
     })();
     return () => controller.abort();
-  }, [word, sentence.id, language, identity.sessionId, identity.exerciseId, identity.generation, local, normalized, retry]);
+  }, [word, draft, sentence.id, language, identity.sessionId, identity.exerciseId, identity.generation, normalized, retry, otherSenses]);
 
-  return <section className="sentence-dictionary" aria-label={`Diccionario: ${word}`} lang="es">
+  return <section id={id} className="sentence-dictionary" aria-label={`Diccionario: ${word}`} lang="es"
+    onKeyDown={event => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault(); event.stopPropagation(); onClose();
+    }}>
     <div className="sentence-dictionary-heading">
       <span>Tu palabra: <strong lang={language}>{word}</strong></span>
-      <button type="button" className="sentence-dictionary-close" aria-label="Cerrar diccionario" onClick={onClose}>×</button>
+      <button type="button" ref={closeButton} className="sentence-dictionary-close" aria-label="Cerrar diccionario" onClick={onClose}>
+        <Icon name="close" size={20} />
+      </button>
     </div>
-    {local ? <DictionaryEntryCard entry={local.entry} language={language} definitionLanguage={language === 'fr' ? 'es' : 'en'}
-      meaning={local.verb.spanishMeanings.join(' · ')} forms={<VerbFormSummary verb={local.verb} />} />
+    {state.status === 'local' ? <>
+      {state.usage ? <article className="dictionary-entry">
+        <div className="dictionary-eyebrow">Uso en tu frase</div>
+        <h2 lang={language}>{state.entry.lemma}</h2>
+        <p className="dictionary-meaning">{state.usage}</p>
+        <VerbFormSummary verb={state.verb} />
+      </article> : <DictionaryEntryCard entry={state.entry} language={language} definitionLanguage={language === 'fr' ? 'es' : 'en'}
+        title="Acepción general del verbo" meaning={state.verb.spanishMeanings.join(' · ')} forms={<VerbFormSummary verb={state.verb} />} />}
+      <button type="button" className="quiet-button" onClick={() => { closeButton.current?.focus(); setOtherSenses(true); }}>Consultar otras acepciones</button>
+    </>
       : state.status === 'ready' && state.result.entry ? <>
         <DictionaryEntryCard entry={state.result.entry} language={language} definitionLanguage="en" title={language === 'fr' ? 'Diccionario · definiciones en inglés' : 'Diccionario'} />
-      </> : <div className="sentence-dictionary-message" role="status">
-        {state.status === 'loading' ? 'Buscando la palabra…'
-          : state.status === 'error' ? <><p>No se pudo abrir el diccionario. Tu frase sigue acá.</p><button type="button" className="ll-button" onClick={() => setRetry(value => value + 1)}>Reintentar</button></>
-            : 'No encontramos una entrada para esta palabra. Podés consultar otra palabra de tu frase.'}
-      </div>}
+      </> : state.status === 'loading' ? <LoadingStatus>Buscando la palabra…</LoadingStatus>
+        : state.status === 'error' ? <Notice tone="warning" actions={<button type="button" className="ll-button"
+          onClick={() => { closeButton.current?.focus(); setRetry(value => value + 1); }}>Reintentar</button>}>
+          No se pudo abrir el diccionario. Tu frase sigue acá.
+        </Notice> : <Notice>No encontramos una entrada para esta palabra. Podés consultar otra palabra de tu frase.</Notice>}
+    {otherSenses && <button type="button" className="quiet-button" onClick={() => { closeButton.current?.focus(); setOtherSenses(false); }}>Volver al verbo</button>}
   </section>;
 }

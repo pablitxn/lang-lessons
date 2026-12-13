@@ -1,8 +1,16 @@
 # EN-WP-03 coverage matrix
 
-Current expansion inventory and validation are recorded in the
-[2026-10-24 receipt](../../docs/evidence/tense-expansion-2026-10-24.md).
-The dated checkpoints below describe their original revisions.
+## Sentence practice (2026-12-12)
+
+The 231 English exercises include 376 example translations. The 13 constructions
+and nine grammar/vocabulary combinations yield 117 selectable pools with at
+least two distinct Spanish prompts each. The integrity checker counts an
+exercise only once per construction even if several translations use it.
+Written comparison tests cover omitted subjects, regional variants and
+alternative word orders. Other paraphrases remain eligible for semantic review.
+
+The [2026-10-24 receipt](../../docs/evidence/tense-expansion-2026-10-24.md)
+and the checkpoints below describe their original revisions.
 
 ## EN-WP-08 extension
 

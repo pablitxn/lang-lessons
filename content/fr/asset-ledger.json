@@ -82,8 +82,8 @@
       "tooltip_en": "A quiet bench holds a moment of presence.",
       "source_asset_id": "pexels-1882246",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Un momento de calma junto al mar.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "Un momento de calma en un banco del parque.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -186,16 +186,16 @@
       "media_type": "photograph",
       "reviewed_on": "2026-10-18",
       "review_status": "source-and-visual-reviewed",
-      "nonvisual_cue_es": "Una niña se acerca a una mujer sentada junto a una moto en la calle.",
-      "context_es": "Imagina el trayecto hacia un lugar: ir de un lugar a otro. La dirección depende del contexto.",
+      "nonvisual_cue_es": "Una niña se acerca a una mujer sentada en una moto en la calle.",
+      "context_es": "Imagina que ves la escena desde lejos. Piensa en ir de aquí hasta allí.",
       "ambiguous": true,
       "sha256": "646adc2f980b60084aaa33fc59f0bac65245a6fe66abb6c06fbb5c5aa7274fb6",
       "transformations": "Pexels CDN resize to width 960 and JPEG compression; no generative edits.",
       "tooltip_en": "Small steps close the distance to a familiar face.",
       "source_asset_id": "pexels-10287718",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Un camino hacia un encuentro.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "La niña se dirige hacia la moto.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -215,15 +215,15 @@
       "reviewed_on": "2026-10-17",
       "review_status": "source-and-visual-reviewed",
       "nonvisual_cue_es": "Una niña corre hacia una persona que la espera con los brazos abiertos.",
-      "context_es": "Imagina el trayecto hacia un lugar: ir de un lugar a otro. La dirección depende del contexto.",
+      "context_es": "Imagina que ves la escena desde lejos. Piensa en ir de aquí hasta allí.",
       "ambiguous": true,
       "sha256": "7489d64c662dc594333ec396220902b0657d4d662d9b524a261d0a334ad345e9",
       "transformations": "Pexels CDN resize to width 960 and JPEG compression; no generative edits.",
       "tooltip_en": "A few small steps lead into waiting arms.",
       "source_asset_id": "pexels-4871792",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Un camino hacia un encuentro.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "La niña se dirige hacia unos brazos abiertos.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -243,15 +243,15 @@
       "reviewed_on": "2026-10-18",
       "review_status": "source-and-visual-reviewed",
       "nonvisual_cue_es": "Una niña corre por el césped hacia su madre, que la espera agachada.",
-      "context_es": "Imagina el trayecto hacia un lugar: ir de un lugar a otro. La dirección depende del contexto.",
+      "context_es": "Imagina que ves la escena desde lejos. Piensa en ir de aquí hasta allí.",
       "ambiguous": true,
       "sha256": "3afb6ff147f87f947decfefd8b095fdca697a5398c7b44b93c487b23ea9a460f",
       "transformations": "Pexels CDN resize to width 960 and JPEG compression; no generative edits.",
       "tooltip_en": "Little feet hurry toward a familiar welcome.",
       "source_asset_id": "pexels-4871811",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Un camino hacia un encuentro.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "La niña atraviesa el césped.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -306,8 +306,8 @@
       "tooltip_en": "A quiet desk holds the work of the afternoon.",
       "source_asset_id": "pexels-5303500",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Una tarea compartida toma forma.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "Un niño trabaja en su cuaderno.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -334,8 +334,8 @@
       "tooltip_en": "An open notebook holds the work of the day.",
       "source_asset_id": "pexels-20435652",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Una tarea compartida toma forma.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "Un niño tiene un libro abierto.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -642,8 +642,8 @@
       "tooltip_en": "A task unfolds with pencils and patience.",
       "source_asset_id": "pexels-5905850",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Una tarea pendiente sobre el escritorio.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "Dos niños trabajan en una tarea.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -670,8 +670,8 @@
       "tooltip_en": "An open notebook holds the work of the day.",
       "source_asset_id": "pexels-20435652",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Una tarea pendiente sobre el escritorio.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "Un niño con un libro al aire libre.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -838,8 +838,8 @@
       "tooltip_en": "A quiet bench holds a moment of presence.",
       "source_asset_id": "pexels-1882246",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "El mar se abre ante los ojos.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "Los árboles del parque están a la vista.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -859,7 +859,7 @@
       "reviewed_on": "2026-10-17",
       "review_status": "source-and-visual-reviewed",
       "nonvisual_cue_es": "Una niña corre hacia una persona que la espera con los brazos abiertos.",
-      "context_es": "La niña se acerca a la persona de referencia: venir hacia aquí. La dirección depende de quién habla.",
+      "context_es": "Imagina que eres quien espera a la niña. Ella viene hacia ti.",
       "ambiguous": true,
       "sha256": "7489d64c662dc594333ec396220902b0657d4d662d9b524a261d0a334ad345e9",
       "transformations": "Pexels CDN resize to width 960 and JPEG compression; no generative edits.",
@@ -867,7 +867,7 @@
       "source_asset_id": "pexels-4871792",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
       "tooltip_es": "Cada paso acerca el abrazo.",
-      "mapping_reviewed_on": "2026-10-24",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -887,7 +887,7 @@
       "reviewed_on": "2026-10-18",
       "review_status": "source-and-visual-reviewed",
       "nonvisual_cue_es": "Una niña corre por el césped hacia su madre, que la espera agachada.",
-      "context_es": "La niña se acerca a la persona de referencia: venir hacia aquí. La dirección depende de quién habla.",
+      "context_es": "Imagina que eres quien espera a la niña. Ella viene hacia ti.",
       "ambiguous": true,
       "sha256": "3afb6ff147f87f947decfefd8b095fdca697a5398c7b44b93c487b23ea9a460f",
       "transformations": "Pexels CDN resize to width 960 and JPEG compression; no generative edits.",
@@ -895,7 +895,7 @@
       "source_asset_id": "pexels-4871811",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
       "tooltip_es": "Cada paso acerca el abrazo.",
-      "mapping_reviewed_on": "2026-10-24",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -914,16 +914,16 @@
       "media_type": "photograph",
       "reviewed_on": "2026-10-18",
       "review_status": "source-and-visual-reviewed",
-      "nonvisual_cue_es": "Una niña se acerca a una mujer sentada junto a una moto en la calle.",
-      "context_es": "La niña se acerca a la persona de referencia: venir hacia aquí. La dirección depende de quién habla.",
+      "nonvisual_cue_es": "Una niña se acerca a una mujer sentada en una moto en la calle.",
+      "context_es": "Imagina que eres quien espera a la niña. Ella viene hacia ti.",
       "ambiguous": true,
       "sha256": "646adc2f980b60084aaa33fc59f0bac65245a6fe66abb6c06fbb5c5aa7274fb6",
       "transformations": "Pexels CDN resize to width 960 and JPEG compression; no generative edits.",
       "tooltip_en": "Small steps close the distance to a familiar face.",
       "source_asset_id": "pexels-10287718",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Cada paso acerca el abrazo.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "La niña se acerca a la mujer de la moto.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -943,7 +943,7 @@
       "reviewed_on": "2026-10-17",
       "review_status": "source-and-visual-reviewed",
       "nonvisual_cue_es": "Unas manos sostienen cartas junto a fichas de juego.",
-      "context_es": "Piensa en mantener las cartas o fichas en las manos: sostener. La foto puede mostrar también el movimiento de colocarlas.",
+      "context_es": "Piensa en sostener las cartas en la mano durante la partida.",
       "ambiguous": true,
       "sha256": "39d473ef916c8122c146352c4636565bed535ae794af8fa45e526b356172afb4",
       "transformations": "Pexels CDN resize to width 960 and JPEG compression; no generative edits.",
@@ -951,7 +951,7 @@
       "source_asset_id": "pexels-8191083",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
       "tooltip_es": "Las cartas descansan entre los dedos.",
-      "mapping_reviewed_on": "2026-10-24",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -971,15 +971,15 @@
       "reviewed_on": "2026-10-18",
       "review_status": "source-and-visual-reviewed",
       "nonvisual_cue_es": "Unas manos colocan fichas sobre una mesa de casino.",
-      "context_es": "Piensa en mantener las cartas o fichas en las manos: sostener. La foto puede mostrar también el movimiento de colocarlas.",
+      "context_es": "Piensa en sostener las fichas entre los dedos al colocarlas en la mesa.",
       "ambiguous": true,
       "sha256": "16f505dd1bb2f91493655ced02cab8f77b23b31f40805189c8347d2bfcb9209f",
       "transformations": "Pexels CDN resize to width 960 and JPEG compression; no generative edits.",
       "tooltip_en": "A little stack rests on a chance.",
       "source_asset_id": "pexels-7594369",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Las cartas descansan entre los dedos.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "Dos pilas de fichas entre los dedos.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -999,15 +999,15 @@
       "reviewed_on": "2026-10-18",
       "review_status": "source-and-visual-reviewed",
       "nonvisual_cue_es": "Un hombre mueve fichas junto a unas cartas sobre una mesa.",
-      "context_es": "Piensa en mantener las cartas o fichas en las manos: sostener. La foto puede mostrar también el movimiento de colocarlas.",
+      "context_es": "Imagina que el jugador sostiene las fichas con las dos manos.",
       "ambiguous": true,
       "sha256": "30a6fec3f0b6746e712c6cb3049cc57285f36cc20ef9f754dfc9add2ce503542",
       "transformations": "Pexels CDN resize to width 960 and JPEG compression; no generative edits.",
       "tooltip_en": "A handful of chips rests on an uncertain outcome.",
       "source_asset_id": "pexels-7328484",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Las cartas descansan entre los dedos.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "Las manos rodean las fichas de juego.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -1027,15 +1027,15 @@
       "reviewed_on": "2026-10-18",
       "review_status": "source-and-visual-reviewed",
       "nonvisual_cue_es": "Una mujer observa una fruta que sostiene junto a un expositor con distintas frutas.",
-      "context_es": "Imagina coger uno de los objetos mostrados: tomarlo con la mano. No se evalúa cuál prefiere la persona.",
+      "context_es": "Imagina el momento en que la mujer toma la fruta del expositor.",
       "ambiguous": true,
       "sha256": "28dc464354cfe0ded56cbf725365b88c8121d96f7911ddb1de375e9d11b2426e",
       "transformations": "Pexels CDN resize to width 960 and JPEG compression; no generative edits.",
       "tooltip_en": "One piece of fruit stands out from the colorful crowd.",
       "source_asset_id": "pexels-9475666",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Una fruta pasa del puesto a la mano.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "Una fruta en la mano.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -1055,15 +1055,15 @@
       "reviewed_on": "2026-10-17",
       "review_status": "source-and-visual-reviewed",
       "nonvisual_cue_es": "Una mujer compara prendas colgadas en perchas.",
-      "context_es": "Imagina coger uno de los objetos mostrados: tomarlo con la mano. No se evalúa cuál prefiere la persona.",
+      "context_es": "Imagina que la mujer toma una prenda con la mano.",
       "ambiguous": true,
       "sha256": "cccf326d0c5e5c3c3253f1710798b61aba431f363a5f6478c886ce47d81a8bbb",
       "transformations": "Pexels CDN resize to width 960 and JPEG compression; no generative edits.",
       "tooltip_en": "Among the clothes, one piece calls your name.",
       "source_asset_id": "pexels-6347547",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Una fruta pasa del puesto a la mano.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "Hay varias prendas en las perchas.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -1083,15 +1083,15 @@
       "reviewed_on": "2026-10-17",
       "review_status": "source-and-visual-reviewed",
       "nonvisual_cue_es": "Una niña y su madre comparan prendas de ropa en un armario.",
-      "context_es": "Imagina coger uno de los objetos mostrados: tomarlo con la mano. No se evalúa cuál prefiere la persona.",
+      "context_es": "Imagina que la niña toma una prenda con la mano.",
       "ambiguous": true,
       "sha256": "0cc5dcffa451b9e006fd1548245215df6ba824933b93d75b44007970fb18f6d9",
       "transformations": "Pexels CDN resize to width 960 and JPEG compression; no generative edits.",
       "tooltip_en": "Among the clothes, one piece calls your name.",
       "source_asset_id": "pexels-8084471",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Una fruta pasa del puesto a la mano.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "Dos personas eligen ropa en un armario.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -1454,8 +1454,8 @@
       "tooltip_en": "A quiet desk holds the work of the afternoon.",
       "source_asset_id": "pexels-5303500",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Un libro abierto invita a empezar.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "Un cuaderno abierto sobre el escritorio.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -1510,8 +1510,8 @@
       "tooltip_en": "A pencil gives a new shape to the blank page.",
       "source_asset_id": "pexels-10474364",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Un libro abierto invita a empezar.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "Un cuaderno de dibujo abierto.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -1566,8 +1566,8 @@
       "tooltip_en": "A meal travels toward waiting hands.",
       "source_asset_id": "pexels-16934236",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Un ramo puede llevar un gesto amable.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "Una bandeja de comida para compartir en el jardín.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -1594,8 +1594,8 @@
       "tooltip_en": "A tray of small delights arrives at the table.",
       "source_asset_id": "pexels-15761595",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Un ramo puede llevar un gesto amable.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "Una bandeja de aperitivos para los comensales.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -1678,8 +1678,8 @@
       "tooltip_en": "Every journey starts with a single step.",
       "source_asset_id": "pexels-8454950",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Los pasos vuelan sobre el césped.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "Una atleta se prepara en la pista.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -1699,7 +1699,7 @@
       "reviewed_on": "2026-10-18",
       "review_status": "source-and-visual-reviewed",
       "nonvisual_cue_es": "Una atleta apoya las manos en la pista y prepara los pies en los bloques de salida.",
-      "context_es": "La atleta está a punto de dejar la salida: partir. La foto muestra la preparación, no la salida completa.",
+      "context_es": "Imagina el momento en que la atleta deja la línea de salida. Piensa en la partida, más que en la velocidad.",
       "ambiguous": true,
       "sha256": "67fbdb54a1fab5c4ae3b41014829a4b4a5e7a3e74bd37f48884136b39bea07bd",
       "transformations": "Pexels CDN resize to width 960 and JPEG compression; no generative edits.",
@@ -1707,7 +1707,7 @@
       "source_asset_id": "pexels-12585940",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
       "tooltip_es": "Un nuevo trayecto está por empezar.",
-      "mapping_reviewed_on": "2026-10-24",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -1727,7 +1727,7 @@
       "reviewed_on": "2026-10-17",
       "review_status": "source-and-visual-reviewed",
       "nonvisual_cue_es": "Una atleta agachada en la línea de salida de una pista.",
-      "context_es": "La atleta está a punto de dejar la salida: partir. La foto muestra la preparación, no la salida completa.",
+      "context_es": "Imagina el momento en que la atleta deja la línea de salida. Piensa en la partida, más que en la velocidad.",
       "ambiguous": true,
       "sha256": "c51b63166bb56225ce056cc46d116511b97925b1088a31102c4f900580a227e8",
       "transformations": "Pexels CDN resize to width 960 and JPEG compression; no generative edits.",
@@ -1735,7 +1735,7 @@
       "source_asset_id": "pexels-8454950",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
       "tooltip_es": "Un nuevo trayecto está por empezar.",
-      "mapping_reviewed_on": "2026-10-24",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -1755,7 +1755,7 @@
       "reviewed_on": "2026-10-18",
       "review_status": "source-and-visual-reviewed",
       "nonvisual_cue_es": "Una atleta se prepara agachada en la línea de salida de una pista.",
-      "context_es": "La atleta está a punto de dejar la salida: partir. La foto muestra la preparación, no la salida completa.",
+      "context_es": "Imagina el momento en que la atleta deja la línea de salida. Piensa en la partida, más que en la velocidad.",
       "ambiguous": true,
       "sha256": "c1c7b0cef6ddd2e7256ec9e99e49076b3fd6110650e2c364f4d03be1c703a109",
       "transformations": "Pexels CDN resize to width 960 and JPEG compression; no generative edits.",
@@ -1763,7 +1763,7 @@
       "source_asset_id": "pexels-12659357",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
       "tooltip_es": "Un nuevo trayecto está por empezar.",
-      "mapping_reviewed_on": "2026-10-24",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -1867,7 +1867,7 @@
       "reviewed_on": "2026-10-17",
       "review_status": "source-and-visual-reviewed",
       "nonvisual_cue_es": "Una mujer duerme bajo las sábanas de una cama.",
-      "context_es": "La persona está acostada en la cama con los ojos cerrados: dormir. No se puede saber qué sueña.",
+      "context_es": "Piensa en lo que hace esta persona acostada, con los ojos cerrados, cuando ya ha conciliado el sueño.",
       "ambiguous": true,
       "sha256": "c1062c1d238e87064e9eae6b1419ebcc7941d85ce06f8645b134df0954bf840a",
       "transformations": "Pexels CDN resize to width 960 and JPEG compression; no generative edits.",
@@ -1875,7 +1875,7 @@
       "source_asset_id": "pexels-9787922",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
       "tooltip_es": "La habitación descansa en silencio.",
-      "mapping_reviewed_on": "2026-10-24",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -1895,7 +1895,7 @@
       "reviewed_on": "2026-10-18",
       "review_status": "source-and-visual-reviewed",
       "nonvisual_cue_es": "Una mujer duerme en una cama con almohadas blancas y cabecero de madera.",
-      "context_es": "La persona está acostada en la cama con los ojos cerrados: dormir. No se puede saber qué sueña.",
+      "context_es": "Piensa en lo que hace esta persona acostada, con los ojos cerrados, cuando ya ha conciliado el sueño.",
       "ambiguous": true,
       "sha256": "7c5fe3b73e8e73700f673559e179d5f9fe4076ad38cd300da1db9a1ecef36b7f",
       "transformations": "Pexels CDN resize to width 960 and JPEG compression; no generative edits.",
@@ -1903,7 +1903,7 @@
       "source_asset_id": "pexels-8406467",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
       "tooltip_es": "La habitación descansa en silencio.",
-      "mapping_reviewed_on": "2026-10-24",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -1923,7 +1923,7 @@
       "reviewed_on": "2026-10-18",
       "review_status": "source-and-visual-reviewed",
       "nonvisual_cue_es": "Una mujer está acostada con los ojos cerrados sobre una almohada en una habitación con luz cálida.",
-      "context_es": "La persona está acostada en la cama con los ojos cerrados: dormir. No se puede saber qué sueña.",
+      "context_es": "Piensa en lo que hace esta persona acostada, con los ojos cerrados, cuando ya ha conciliado el sueño.",
       "ambiguous": true,
       "sha256": "938436576ddc5f4f5fef9956c44bc05dec8f5bc2ce479da676a83e7c9c29933b",
       "transformations": "Pexels CDN resize to width 960 and JPEG compression; no generative edits.",
@@ -1931,7 +1931,7 @@
       "source_asset_id": "pexels-8261184",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
       "tooltip_es": "La habitación descansa en silencio.",
-      "mapping_reviewed_on": "2026-10-24",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -1958,8 +1958,8 @@
       "tooltip_en": "A tray of small delights arrives at the table.",
       "source_asset_id": "pexels-15761595",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Una bandeja llega a la mesa.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "Los comensales esperan los aperitivos.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -1986,8 +1986,8 @@
       "tooltip_en": "A meal travels toward waiting hands.",
       "source_asset_id": "pexels-16934236",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Una bandeja llega a la mesa.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "Hay comida para los invitados en el jardín.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -2014,8 +2014,8 @@
       "tooltip_en": "A laden tray approaches a waiting table.",
       "source_asset_id": "pexels-30622044",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
-      "tooltip_es": "Una bandeja llega a la mesa.",
-      "mapping_reviewed_on": "2026-10-24",
+      "tooltip_es": "Un plato y una bebida en la bandeja del camarero.",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     },
     {
@@ -2090,7 +2090,7 @@
       "media_type": "photograph",
       "reviewed_on": "2026-10-18",
       "review_status": "source-and-visual-reviewed",
-      "nonvisual_cue_es": "Una niña se acerca a una mujer sentada junto a una moto en la calle.",
+      "nonvisual_cue_es": "Una niña se acerca a una mujer sentada en una moto en la calle.",
       "context_es": "Imagina que la niña conoce a la persona que la espera. La familiaridad no es observable; conocer a alguien no equivale a saber un dato.",
       "ambiguous": true,
       "sha256": "646adc2f980b60084aaa33fc59f0bac65245a6fe66abb6c06fbb5c5aa7274fb6",
@@ -2099,7 +2099,7 @@
       "source_asset_id": "pexels-10287718",
       "source_ledger": "content/en-wp-03/asset-ledger.json",
       "tooltip_es": "Un rostro familiar al final del camino.",
-      "mapping_reviewed_on": "2026-10-24",
+      "mapping_reviewed_on": "2026-12-12",
       "mapping_review": "Spanish context reviewed against retained source descriptions and independent review of selected local images; original source/license record retained. Contextual actions absent from the still are explicitly disclosed."
     }
   ]

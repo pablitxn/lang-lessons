@@ -16,9 +16,13 @@ const managed: ManagedUser[] = [
 ];
 Object.assign(window, { p3Calls: calls });
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+const heldList = scenario === 'held-list' ? new Promise<void>(resolve => {
+  window.addEventListener('release-student-list', () => resolve(), { once: true });
+}) : null;
 const professorApi: ProfessorApi = {
   async listAllStudents(cursor) {
     calls.list++;
+    if (heldList) await heldList;
     if (scenario === 'loading') await delay(600);
     if (scenario === 'error' && calls.list === 1) throw new Error('Private transport detail');
     if (scenario === 'denied') return { status: 'denied' };

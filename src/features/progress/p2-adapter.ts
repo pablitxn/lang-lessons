@@ -1,5 +1,6 @@
 import type { PracticeEvent, ProgressBatchResult, ProgressFence, SessionSnapshot } from '../../contracts';
 import { createQueuedProgressSink } from './queued-progress-sink';
+import { createWrittenUsageQueue } from './written-usage-queue';
 import { validateProgressScope, type PendingProgressStore, type ProgressScope } from './pending-progress-store';
 
 /** Structural client ports match P2 cc7e6c1; root owns authenticated HTTP mapping. */
@@ -24,9 +25,10 @@ export function createP2ProgressSink(options: {
   });
 }
 
-/** Explicit root action only. Stream creation has no invented idempotency or automatic retry. */
+/** Use the entry receipt when present. Legacy stream creation has no automatic retry. */
 export async function createP2WrittenUsageQueue(options: {
   scope: ProgressScope;
+  writtenStreamId?: string | undefined;
   store: import('./written-usage-store').WrittenUsageStore;
   isCurrentUser: () => boolean;
   usage: {
@@ -36,10 +38,9 @@ export async function createP2WrittenUsageQueue(options: {
 }) {
   const scope = { ...options.scope }; validateProgressScope(scope);
   if (!options.isCurrentUser()) throw new Error('Written activity account is inactive.');
-  const streamId = await options.usage.openWrittenStream(scope.sessionId);
+  const streamId = options.writtenStreamId ?? await options.usage.openWrittenStream(scope.sessionId);
   if (!options.isCurrentUser()) throw new Error('Written activity account changed during stream creation.');
   validateProgressScope({ userId: streamId, sessionId: scope.sessionId });
-  const { createWrittenUsageQueue } = await import('./written-usage-queue');
   return createWrittenUsageQueue({ scope, streamId, store: options.store, isCurrentUser: options.isCurrentUser,
     written: row => options.usage.written(row) });
 }

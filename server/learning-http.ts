@@ -100,7 +100,9 @@ export function createLearningHttpHandler(services: LearningHttpServices | null)
         await services.timeZone(identity).observe(request.headers.get('x-learning-time-zone'));
       }
       if (['/api/learning/session/create', '/api/learning/session/enter'].includes(url.pathname) && services.activePractice) {
-        const entered = await services.activePractice.enter(identity, await readBoundedJson(request));
+        const openWrittenStream = Boolean(services.usage) && url.pathname.endsWith('/enter')
+          && request.headers.get('x-learning-written-stream') === 'open';
+        const entered = await services.activePractice.enter(identity, await readBoundedJson(request), openWrittenStream);
         return reply(200, url.pathname.endsWith('/enter') ? entered : entered.session);
       }
       const repository = services.learning(identity);

@@ -3,6 +3,7 @@
 import json
 import hashlib
 import re
+from collections import Counter
 from urllib.parse import urlparse
 from pathlib import Path
 
@@ -114,9 +115,18 @@ def validate(bundle):
             require(all(example.get(k) for k in ["text", "tense", "structure", "meaning"]), f"{sid}: incomplete accepted example")
             require(example["tense"] in TENSES, f"{sid}: unsupported example tense")
     # Demonstrate both independent authoring axes inside every tense.
+    # Match the practice filters. Multiple valid answers to one prompt count once per tense.
+    pools = Counter(
+        (tense, s["difficulty"]["grammar"], s["difficulty"]["vocabulary"])
+        for s in sentences
+        for tense in {e["tense"] for e in s["accepted_examples"]}
+    )
     for tense in TENSES:
         cells = {(s["difficulty"]["grammar"], s["difficulty"]["vocabulary"]) for s in sentences if s["primary_tense"] == tense}
         require(cells == {(g, v) for g in (1, 2, 3) for v in (1, 2, 3)}, f"{tense}: all nine difficulty pairs need content")
+        for grammar, vocabulary in cells:
+            require(pools[tense, grammar, vocabulary] >= 2,
+                    f"{tense}/{grammar}/{vocabulary}: need at least two distinct prompts")
         require(any(g1 == g2 and v1 != v2 for g1, v1 in cells for g2, v2 in cells), f"{tense}: vocabulary cannot vary at fixed grammar")
         require(any(g1 != g2 and v1 == v2 for g1, v1 in cells for g2, v2 in cells), f"{tense}: grammar cannot vary at fixed vocabulary")
         forms = {s.get("sentence_form") for s in sentences if s["primary_tense"] == tense}

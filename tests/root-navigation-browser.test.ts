@@ -16,7 +16,7 @@ test('root exits preserve mounted drafts until confirmed flush and close, includ
   try {
     for (let i = 0; i < 100 && !log.includes('Local:'); i++) { assert.equal(server.exitCode, null, log); await new Promise(resolve => setTimeout(resolve, 50)); }
     assert.match(log, /Local:/);
-    browser = await chromium.launch({ executablePath: '/usr/bin/chromium', headless: true });
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium', headless: true });
     for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1024, height: 768 }]) {
       const context = await browser.newContext({ viewport });
       const transport = await installBrowserTransport(context, origin, { enabled: false });

@@ -9,6 +9,24 @@ branches and published receipts remain unchanged. This task owns only
 
 ## Current application flow, 2026-10-17
 
+### Current written practice
+
+Each of the 198 construction and difficulty combinations has at least two
+different prompts. Subject-first French questions that rely on intonation
+require a final question mark in writing. The app supplies that cue locally
+and does not send the draft to the tutor. For coordinated clauses, the tense
+selector and reviewer identify the same action from the Spanish prompt.
+
+Unrecognized answers stay ungraded when help is off. Failed reviews can be
+retried explicitly with Enter or the retry button. Editing, navigating and
+disabling help still cancel the in-flight review. Restoring a saved draft
+recomputes the local comparison against the current catalog while retaining
+its previous event history. Only a new edit invalidates the previous result.
+
+The dictionary recognizes selected uses of auxiliaries and transport phrases
+on the device. It labels other local definitions as general senses. Requesting
+additional senses sends only the selected word and exercise identifiers.
+
 ### Coherent translation review amendment, 2026-10-25
 
 Reference wording differences no longer appear as grammatical errors. Local

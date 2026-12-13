@@ -11,6 +11,7 @@ import { createWordDictionaryHandler } from './word-dictionary';
 import type { BrokerAuthority, BrokerBinding } from './broker/authority';
 import { RepositoryError } from './data/database';
 import { providerStartupFailure } from './provider-start-failure';
+import { readBoundedJsonResponse } from '../src/platform/bounded-json';
 
 export interface BrokerConfig {
   enabled: boolean;
@@ -60,8 +61,16 @@ export function createRealtimeServer(config: BrokerConfig, fetcher: typeof fetch
     model: config.hintModel || 'gpt-6-luna', allowedOrigins: config.allowedOrigins }, fetcher);
   const wordDictionary = createWordDictionaryHandler({ allowedOrigins: config.allowedOrigins }, fetcher);
   let pending = false;
-  interface Lease { binding?: BrokerBinding; token: string; until: number; callId: string | null; closing?: Promise<boolean>; ended?: boolean; capture?: { stop(): Promise<void> } }
+  interface Lease { binding?: BrokerBinding; token: string; until: number; callId: string | null; ended?: boolean; capture?: { stop(): Promise<void> } }
   let lease: Lease | null = null;
+  // Concurrent releases of the same receipt share a hangup even after lease replacement.
+  const closing = new Map<string, Promise<boolean>>();
+  async function stopCapture(current: Lease) {
+    const observer = current.capture;
+    delete current.capture;
+    try { await observer?.stop(); }
+    catch { if (current.binding) telemetry?.captureGap(current.binding.segment); }
+  }
   function callId(location: string | null): string | null {
     if (!location) return null;
     try {
@@ -70,26 +79,35 @@ export function createRealtimeServer(config: BrokerConfig, fetcher: typeof fetch
       return /^\/v1\/realtime\/calls\/([A-Za-z0-9_-]{1,200})$/.exec(url.pathname)?.[1] ?? null;
     } catch { return null; }
   }
-  function endSession(current: Lease): Promise<boolean> {
+  function endSession(current: Lease, restored = false): Promise<boolean> {
     if (current.ended) return Promise.resolve(true);
-    if (current.closing) return current.closing;
+    const pendingClose = closing.get(current.token);
+    if (pendingClose) return pendingClose;
     if (!current.callId) return Promise.resolve(false);
-    current.closing = (async () => {
+    const task = (async () => {
       try {
-        if (current.binding && await authority!.isEnded(current.binding)) {
-          await current.capture?.stop(); current.ended = true; if (lease === current) lease = null; return true;
+        if (!current.binding || !await authority!.isEnded(current.binding)) {
+          const ended = await fetcher(`https://api.openai.com/v1/realtime/calls/${current.callId}/hangup`, {
+            method: 'POST', headers: { Authorization: `Bearer ${config.apiKey}` }, signal: AbortSignal.timeout(10000),
+          });
+          if (!ended.ok) {
+            // Closing the browser peer can win the race with hangup. Only accept
+            // the exact missing-call code for a receipt issued under this live
+            // configuration. After a server restart the credential may differ.
+            if (restored || ended.status !== 404) return false;
+            const body = await readBoundedJsonResponse(ended);
+            if (!body || typeof body !== 'object' || !('error' in body) || !body.error
+              || typeof body.error !== 'object' || !('code' in body.error) || body.error.code !== 'call_id_not_found') return false;
+          }
+          if (current.binding) await authority!.ended(current.binding);
         }
-        const ended = await fetcher(`https://api.openai.com/v1/realtime/calls/${current.callId}/hangup`, {
-          method: 'POST', headers: { Authorization: `Bearer ${config.apiKey}` }, signal: AbortSignal.timeout(10000),
-        });
-        if (!ended.ok) return false;
-        if (current.binding) await authority!.ended(current.binding);
-        await current.capture?.stop(); current.ended = true;
+        await stopCapture(current); current.ended = true;
         if (lease === current) lease = null;
         return true;
       } catch { return false; }
-    })().finally(() => { delete current.closing; });
-    return current.closing;
+    })().finally(() => { closing.delete(current.token); });
+    closing.set(current.token, task);
+    return task;
   }
   return createServer(async (request, response) => {
     const localHosts = new Set([`127.0.0.1:${request.socket.localPort}`, `localhost:${request.socket.localPort}`,
@@ -157,12 +175,15 @@ export function createRealtimeServer(config: BrokerConfig, fetcher: typeof fetch
           reply(response, 400, { error: 'A valid session release token is required.' }); return;
         }
         const stored = authority && actor ? await authority.authorizeRelease(actor, body.releaseToken) : null;
-        if (!lease && stored && !['ended', 'rejected'].includes(stored.state)) {
-          // A server restart must not turn an unresolved provider call into a
-          // successful close receipt. Reuse the durable call ID for explicit cleanup.
-          if (!stored.providerCallId) { reply(response, 409, { error: 'The previous call still needs reconciliation.' }); return; }
+        if (stored && lease?.token !== body.releaseToken) {
+          // A restart or expired lease can leave an owned receipt behind a newer call.
+          // Never replace the active lease or use its provider ID for this release.
+          if (stored.state === 'ended' || stored.state === 'rejected') { reply(response, 200, { ended: true }); return; }
+          if (!stored.providerCallId || !/^[A-Za-z0-9_-]{1,200}$/.test(stored.providerCallId) || stored.providerCallId === lease?.callId) {
+            reply(response, 409, { error: 'The previous call still needs reconciliation.' }); return;
+          }
           const restored: Lease = { token: body.releaseToken, until: 0, callId: stored.providerCallId, binding: stored.binding };
-          const ended = await endSession(restored);
+          const ended = await endSession(restored, true);
           reply(response, ended ? 200 : 502, ended ? { ended: true } : { error: 'The previous call could not be closed.' }); return;
         }
         if (!lease) { reply(response, 200, { ended: true }); return; }
@@ -174,8 +195,15 @@ export function createRealtimeServer(config: BrokerConfig, fetcher: typeof fetch
     }
     // A new explicit start may wait for an already requested hangup, but it may
     // never bypass a current lease or automatically retry paid session creation.
-    if (lease?.closing) await lease.closing;
-    try { if (lease?.binding && authority && await authority.isEnded(lease.binding)) lease = null; }
+    const pendingClose = lease && closing.get(lease.token);
+    if (pendingClose) await pendingClose;
+    const previous = lease;
+    try {
+      if (previous?.binding && authority && await authority.isEnded(previous.binding) && lease === previous) {
+        lease = null;
+        void stopCapture(previous);
+      }
+    }
     catch { reply(response, 503, { error: 'Previous call status could not be confirmed.' }); return; }
     if (pending || (lease && Date.now() < lease.until)) { reply(response, 429, { error: 'A local voice session is already active. Close it before opening another.' }); return; }
     pending = true;
@@ -210,6 +238,7 @@ export function createRealtimeServer(config: BrokerConfig, fetcher: typeof fetch
         if (created.binding) await authority!.rejected(created.binding);
         return;
       }
+      if (lease) void stopCapture(lease);
       lease = created;
       const upstream = await fetcher('https://api.openai.com/v1/realtime/calls', {
         method: 'POST', headers: { Authorization: `Bearer ${config.apiKey}` }, body: form,

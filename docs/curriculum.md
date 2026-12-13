@@ -1,18 +1,19 @@
 # EN-WP-03 curriculum integration
 
-## Present, past and future expansion (2026-10-24)
+## Present, past and future practice
 
-The current Spanish-based sentence bank contains 150 English prompts across 13
-constructions and 135 French prompts across nine constructions. Every construction
-covers all nine independently selected grammar/vocabulary pairs. Levels measure
+The current Spanish-based sentence bank contains 231 English prompts across 13
+constructions and 162 French prompts across nine constructions. Every construction
+has at least two distinct prompts for each of the nine grammar/vocabulary pairs. Levels measure
 relative task/vocabulary complexity within a construction, not CEFR proficiency;
 a level-one future perfect task still introduces a compound construction.
 
 English adds will, going to, future continuous, future perfect and future perfect
 continuous. French adds passé récent, plus-que-parfait and futur antérieur. French
 présent already covers habits, states and ongoing actions; conditionnel présent
-remains a distinct construction. The existing 87 records, verb inventories,
-photographs, dictionaries and persisted content IDs remain intact.
+remains a distinct construction. The 285 previous prompts retain their IDs, difficulty,
+Spanish wording and original alternatives in order. Separate regression tests
+check the 30 additional translations that triggered this review.
 
 Examples vary subjects, settings, polarity and questions, with temporal contrasts
 visible in the Spanish prompt. Accepted examples remain open-set rubric guidance;

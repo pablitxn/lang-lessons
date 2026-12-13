@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_SETTINGS, type LearnerSettings } from '../src/contracts';
 import { accountSettingsKey, createAccountSettings, type AccountSettingsApi, type AccountSettingsEnvelope } from '../src/platform/account-settings';
-import { SETTINGS_KEY, type StoragePort } from '../src/platform/settings-store';
+import { SETTINGS_KEY, loadSettings, parseSettings, saveSettings, type StoragePort } from '../src/platform/settings-store';
 
 class MemoryStorage implements StoragePort {
   data = new Map<string, string>();
@@ -122,7 +122,9 @@ test('a failed update retains pending work and an explicit sync retries without 
   const controller = createAccountSettings({ accountId: 'account', api: f.api, storage: f.storage });
   controller.update(settings({ theme: 'dark' })); await assert.doesNotReject(controller.sync());
   assert.doesNotMatch(controller.getSnapshot().notice, /Private/);
-  offline = false; await controller.sync(); assert.equal(f.remote().settings?.theme, 'dark'); controller.dispose();
+  assert.equal(controller.getSnapshot().syncFailed, true);
+  offline = false; await controller.sync(); assert.equal(f.remote().settings?.theme, 'dark');
+  assert.equal(controller.getSnapshot().syncFailed, false); controller.dispose();
 });
 
 test('account cache lookup rejects foreign identities and malformed leaf journals', () => {
@@ -198,4 +200,129 @@ test('a failed initial read never seeds legacy preferences into an unknown remot
   const controller = createAccountSettings({ accountId: 'account', api: f.api, storage: f.storage });
   await controller.sync(); assert.equal(f.writes.length, 0); assert.equal(controller.getSnapshot().settings.theme, 'dark');
   controller.dispose();
+});
+
+test('device preferences normalize legacy icons and round-trip each supported app icon', () => {
+  const storage = new MemoryStorage();
+  const { appIcon, ...legacy } = settings({ learningLanguage: 'fr', theme: 'dark' });
+  assert.equal(appIcon, 'duo');
+  assert.deepEqual(parseSettings(legacy), { ...legacy, appIcon: 'duo' });
+  for (const icon of ['duo', 'pipo', 'orbita', 'lucero', 'librito', 'eco', 'brote', 'comillas', 'michi', 'vuelo'] as const) {
+    const value = settings({ appIcon: icon });
+    assert.equal(saveSettings(value, storage), true);
+    assert.deepEqual(loadSettings(storage), value);
+  }
+  for (const invalid of ['unknown', 'https://example.invalid/icon.svg', ['duo'], null]) {
+    assert.equal(parseSettings({ ...legacy, appIcon: invalid }), null);
+  }
+});
+
+test('an offline icon edit stays account-scoped, survives a theme conflict and can be reset to duo', async () => {
+  const f = fixture(envelope(settings({ appIcon: 'pipo' }), 2));
+  const options = { accountId: 'first', api: f.api, storage: f.storage };
+  const cached = () => JSON.parse(f.storage.getItem(accountSettingsKey('first'))!);
+  const first = createAccountSettings(options);
+  await first.sync();
+  assert.equal(first.getSnapshot().settings.appIcon, 'pipo');
+  const { read, update } = f.api;
+  f.api.read = async () => { throw new Error('Offline'); };
+  first.update(settings({ appIcon: 'michi' }));
+  await first.sync(); first.dispose();
+  assert.deepEqual(cached().dirty, ['appIcon']);
+  assert.equal(f.writes.length, 0);
+  const other = createAccountSettings({ ...options, accountId: 'other' });
+  assert.equal(other.getSnapshot().settings.appIcon, 'duo');
+  other.dispose();
+
+  f.api.read = read;
+  const attempts: number[] = [];
+  f.api.update = async (input, signal) => {
+    attempts.push(input.expectedRevision);
+    if (attempts.length === 1) {
+      f.setRemote(envelope(settings({ appIcon: 'pipo', theme: 'dark' }), 3));
+      throw { status: 409 };
+    }
+    return update(input, signal);
+  };
+  const restored = createAccountSettings(options);
+  assert.equal(restored.getSnapshot().settings.appIcon, 'michi');
+  await restored.sync();
+  assert.deepEqual(attempts, [2, 3]);
+  assert.deepEqual(f.remote(), envelope(settings({ appIcon: 'michi', theme: 'dark' }), 4));
+  assert.deepEqual(cached().dirty, []);
+  restored.update({ ...restored.getSnapshot().settings, appIcon: 'duo' });
+  await restored.sync(); restored.dispose();
+  assert.deepEqual(f.remote(), envelope(settings({ appIcon: 'duo', theme: 'dark' }), 5));
+  assert.equal(cached().settings.appIcon, 'duo');
+  assert.deepEqual(cached().dirty, []);
+});
+
+test('a pending theme in a legacy cache leaves the remote app icon intact', async () => {
+  const f = fixture(envelope(settings({ appIcon: 'brote' }), 5));
+  const { appIcon: _icon, ...legacy } = settings({ theme: 'dark' });
+  f.storage.setItem(accountSettingsKey('account'), JSON.stringify({
+    version: 1, accountId: 'account', settings: legacy, dirty: ['theme'],
+  }));
+  const controller = createAccountSettings({ accountId: 'account', api: f.api, storage: f.storage });
+  assert.deepEqual(controller.getSnapshot().settings, settings({ theme: 'dark', appIcon: 'duo' }));
+  await controller.sync();
+  assert.deepEqual(f.remote(), envelope(settings({ theme: 'dark', appIcon: 'brote' }), 6));
+  controller.dispose();
+});
+
+test('legacy browser settings start silent and invalid sound fields cannot opt a learner in', () => {
+  const legacy = {
+    schemaVersion: 1, theme: 'dark', helpEnabled: true, untimedHelp: false,
+    difficulty: { grammar: 1, vocabulary: 1 }, preferredMode: 'verb-image', sentenceTense: 'all',
+  };
+  assert.deepEqual(parseSettings(legacy), {
+    ...legacy, learningLanguage: 'en', appIcon: 'duo', soundEnabled: false, soundPack: 'bubble',
+    soundVolume: 60, navigationSounds: true, notificationSounds: true,
+  });
+  for (const invalid of [
+    { soundEnabled: 'true' }, { soundPack: '../other' }, { soundPack: null }, { soundVolume: null },
+    { soundVolume: NaN }, { soundVolume: 0.5 }, { navigationSounds: 1 }, { notificationSounds: null },
+  ]) {
+    assert.equal(parseSettings({ ...legacy, soundEnabled: true, ...invalid }), null);
+  }
+  const storage = new MemoryStorage();
+  const muted = settings({ soundEnabled: true, soundVolume: 0, soundPack: 'paper', navigationSounds: false });
+  assert.equal(saveSettings(muted, storage), true);
+  assert.deepEqual(loadSettings(storage), muted);
+});
+
+test('offline sound edits survive reload and merge with independent sound changes after a revision conflict', async () => {
+  const f = fixture(envelope(settings(), 2));
+  const options = { accountId: 'student', api: f.api, storage: f.storage };
+  const { read, update } = f.api;
+  f.api.read = async () => { throw new Error('Offline'); };
+  const offline = createAccountSettings(options);
+  const local = settings({ soundPack: 'pixel', soundVolume: 0, notificationSounds: false });
+  offline.update(local);
+  await offline.sync();
+  assert.equal(offline.getSnapshot().syncFailed, true);
+  offline.dispose();
+
+  f.api.read = read;
+  const attempts: number[] = [];
+  f.api.update = async (input, signal) => {
+    attempts.push(input.expectedRevision);
+    if (attempts.length === 1) {
+      f.setRemote(envelope(settings({ soundEnabled: true, navigationSounds: false, soundVolume: 85, theme: 'dark' }), 3));
+      throw { status: 409 };
+    }
+    return update(input, signal);
+  };
+  const restored = createAccountSettings(options);
+  assert.deepEqual(restored.getSnapshot().settings, local);
+  await restored.sync();
+  const merged = settings({ ...local, soundEnabled: true, navigationSounds: false, theme: 'dark' });
+  assert.deepEqual(attempts, [2, 3]);
+  assert.deepEqual(f.remote(), envelope(merged, 4));
+  assert.deepEqual(restored.getSnapshot().settings, merged);
+  assert.deepEqual(JSON.parse(f.storage.getItem(accountSettingsKey('student'))!).dirty, []);
+  restored.update(settings({ theme: 'dark' }));
+  await restored.sync();
+  assert.deepEqual(f.remote(), envelope(settings({ theme: 'dark' }), 5));
+  restored.dispose();
 });

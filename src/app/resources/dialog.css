@@ -1,0 +1,22 @@
+.resource-dialog {
+  width: min(1080px, 100% - 48px);
+  height: min(850px, 100dvh - 48px);
+  max-width: 100%;
+  max-height: 100dvh;
+  margin: auto;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  overflow: hidden;
+  overflow: clip;
+  overflow-wrap: anywhere;
+  box-shadow: 0 18px 70px rgb(14 40 32 / .22);
+}
+.resource-dialog::backdrop { background: rgb(10 25 18 / .48); backdrop-filter: blur(4px); }
+.resource-loading { padding: 32px; }
+.resource-loading button + button { margin-inline-start: 10px; }
+@media (max-width: 740px), (max-height: 500px) {
+  .resource-dialog { width: calc(100% - 16px); height: calc(100dvh - 16px); border-radius: 17px; }
+}

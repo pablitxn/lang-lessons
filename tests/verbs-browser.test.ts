@@ -79,7 +79,16 @@ test('both verb lessons render real images and enforce their shared-controller g
           }
           const expand = lesson.getByRole('button', { name: 'Expand picture', exact: true });
           assert.equal(await expand.evaluate((button: HTMLElement) => getComputedStyle(button).opacity), '0');
-          if (viewport.width < 600) await picture.tap(); else {
+          if (viewport.width < 600) {
+            const nextImage = lesson.getByRole('button', { name: 'Next image', exact: true });
+            await nextImage.tap();
+            assert.equal(await lesson.getAttribute('data-exercise'), original, 'Tapping a hidden arrow only reveals the photo controls');
+            assert.equal(await nextImage.evaluate((button: HTMLElement) => getComputedStyle(button).opacity), '1');
+            await page.clock.runFor(4501);
+            assert.equal(await expand.evaluate((button: HTMLElement) => getComputedStyle(button).opacity), '0');
+            await expand.tap();
+            assert.equal(await expand.getAttribute('aria-expanded'), 'false', 'A tap on the hidden expand control cannot open the viewer');
+          } else {
             await picture.hover();
             await page.clock.runFor(200);
             assert.equal(await expand.evaluate((button: HTMLElement) => getComputedStyle(button).opacity), '0', 'Hovering the photograph does not reveal controls');
@@ -87,7 +96,7 @@ test('both verb lessons render real images and enforce their shared-controller g
           }
           await page.clock.runFor(200);
           assert.equal(await expand.evaluate((button: HTMLElement) => getComputedStyle(button).opacity), '1');
-          await expand.click();
+          if (viewport.width < 600) await expand.tap(); else await expand.click();
           const enlarged = page.getByRole('dialog', { name: 'Expanded picture', exact: true });
           await enlarged.waitFor();
           const expandedBounds = await enlarged.boundingBox();
@@ -288,8 +297,17 @@ test('both verb lessons render real images and enforce their shared-controller g
           await page.keyboard.press('Escape');
           await lesson.getByRole('tooltip').waitFor({ state: 'hidden' });
         } else {
-          await lesson.getByRole('button', { name: 'Verb information', exact: true }).focus();
-          await lesson.getByRole('tooltip').waitFor();
+          const info = lesson.getByRole('button', { name: 'Verb information', exact: true });
+          await info.evaluate((button: HTMLElement) => {
+            window.scrollBy(0, button.getBoundingClientRect().top - 12);
+            button.focus({ preventScroll: true });
+          });
+          const tip = lesson.getByRole('tooltip');
+          await tip.waitFor();
+          const anchor = await info.boundingBox();
+          const popup = await tip.boundingBox();
+          if (anchor.y < 24) assert.ok(popup.y >= anchor.y + anchor.height - 1, 'Near the top edge the full hint opens below its trigger');
+          assert.ok(popup.y >= 0 && popup.y + popup.height <= viewport.height);
           await page.clock.runFor(3000);
           assert.equal(await lesson.getAttribute('data-exercise'), original, 'Reading verb information holds automatic advancement');
           assert.equal(await page.getByRole('textbox', { name: 'Past', exact: true }).inputValue(), 'was');
@@ -338,7 +356,12 @@ test('both verb lessons render real images and enforce their shared-controller g
         assert.equal(await past.inputValue(), '');
         if (mode === 'image') {
           const previous = lesson.getByRole('button', { name: 'Previous image', exact: true });
-          await previous.click();
+          if (viewport.width < 600) {
+            const currentExercise = await lesson.getAttribute('data-exercise');
+            await previous.tap();
+            assert.equal(await lesson.getAttribute('data-exercise'), currentExercise, 'A hidden back arrow cannot change the exercise');
+            await previous.tap();
+          } else await previous.click();
           assert.equal(await lesson.getAttribute('data-verb'), 'beat');
           assert.equal(await past.inputValue(), 'bea', 'Back restores an unfinished answer');
           assert.equal(await lesson.locator('.verbs-picture').getAttribute('src'), secondPhoto);

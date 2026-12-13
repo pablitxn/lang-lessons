@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Brote</title>
+  <g stroke="#16382f" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#35aa96" d="M32 32Q11 38 9.3 13.5 30 11.8 32 32Z"/>
+    <path fill="#95e1bf" d="M32.3 27Q29 4.3 54.7 3 57 26.1 32.3 27Z"/>
+    <path fill="none" d="M32 46v-9.2q0-5-10.4-12m10.4 12v-5.6q0-6 11.1-15.5" stroke-width="3.2"/>
+    <path fill="#f2a337" d="m3 37.2 29 9.6 29-9.6L58.2 54Q43 54 32 60q-11-6-26.2-6Z"/>
+    <path fill="#ffdc74" d="M6 31.8Q21 32 32 43.5q11-11.5 26-11.7l-2 15q-13 .6-24 10.1Q21 47.4 8 46.8Z"/>
+    <path d="M32 43.5v13" stroke-width="3"/>
+  </g>
+</svg>

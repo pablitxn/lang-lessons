@@ -226,10 +226,10 @@ there is deliberately no browser-connected assertion endpoint/adapter here.
   `learning.submit(sessionId, events)` and `recovery.read(sessionId).progress`.
   It checks returned session identity and never substitutes lifecycle revision
   for journal revision. Root provides authenticated HTTP ports; no URL is guessed.
-- `createP2WrittenUsageQueue` explicitly calls `openWrittenStream(sessionId)` and
-  verifies the user is still current before consuming its server-issued ID. It
-  does not fabricate stream IDs, retry ambiguous stream creation, or auto-start
-  a call. Root invokes it only for the current mounted exercise session.
+- `createP2WrittenUsageQueue` consumes the authenticated entry's written stream
+  and checks that the account is still current. When the server omits the ID,
+  the legacy path calls `openWrittenStream(sessionId)` once. The browser never
+  invents a stream ID or retries ambiguous stream creation.
 - `written-usage-store.ts` persists exact P2 observation bodies in a separate
   IndexedDB database, partitioned by user/session/stream. Sequence allocation and
   enqueue are one transaction. Sequence survives acknowledgment and reload;
@@ -237,7 +237,9 @@ there is deliberately no browser-connected assertion endpoint/adapter here.
   removed. Stream sequence metadata remains until a retention policy is approved.
 - `written-usage-queue.ts` serializes persistence and P2 `written` calls, validates
   event/sequence/receipt identities, retains failed observations, and replays
-  duplicates without allocating a new sequence. It exposes the same pending/error
+  duplicates without allocating a new sequence. A drain records the latest
+  revision it acknowledged so other records in the burst can skip a redundant
+  scan. Explicit flushes always read durable storage. It exposes the same pending/error
   view interface as the practice queue and can use ProgressSyncStatus. Root binds
   `writtenActivity.onObservation` to `usageQueue.record`, the common write gate,
   and the preparation registry. Explicit exit emits hidden, flushes BOTH queues,

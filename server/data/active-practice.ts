@@ -5,7 +5,7 @@ import type { LearningLanguage, LessonMode } from '../../src/contracts/curriculu
 import { authorize, type AuthenticatedIdentity } from '../accounts/authorization';
 import type { DataPolicy } from './repository';
 import { exactKeys, RepositoryError, requireId, learningLanguage, transaction } from './database';
-import { finishUsage } from './usage';
+import { finishUsage, insertWrittenStream } from './usage';
 import { expireOutstandingCalls } from '../broker/lifetime';
 
 interface SessionRow { id: string; mode: LessonMode; language: LearningLanguage; status: 'open' | 'closed'; revision: number }
@@ -43,7 +43,7 @@ export function createActivePracticeRepository(pool: Pool, policy: DataPolicy) {
         return current.rows[0] ? { session: snapshot(current.rows[0]), callState: 'none' } : null;
       });
     },
-    enter(identity: AuthenticatedIdentity, input: unknown): Promise<ActivePractice> {
+    enter(identity: AuthenticatedIdentity, input: unknown, openWrittenStream = false): Promise<ActivePractice & { writtenStreamId?: string }> {
       exactKeys(input, input && typeof input === 'object' && Object.hasOwn(input, 'language') ? ['mode', 'operationId', 'language'] : ['mode', 'operationId']); requireId(input.operationId);
       const language = learningLanguage(input.language);
       if (typeof input.mode !== 'string' || !['verb-image', 'verb-visible', 'sentence'].includes(input.mode)) throw new RepositoryError('invalid-input');
@@ -55,8 +55,10 @@ export function createActivePracticeRepository(pool: Pool, policy: DataPolicy) {
         await authorize(client, identity, policy.access, 'practice:own');
         if (!policy.allowStructuredStorage) throw new RepositoryError('policy-unresolved');
         await expireOutstandingCalls(client, identity.userId, policy.providerCallLifetimeMs);
-        const fingerprint = JSON.stringify(language === 'en' ? ['enter', mode] : ['enter', mode, language]);
-        const receipt = (await client.query<{ fingerprint: string; result: { sessionId: string } }>(
+        // Preserve existing operation keys. A stream belongs to one entry, even on concurrent replay.
+        const fingerprint = JSON.stringify(openWrittenStream ? ['enter-with-stream', mode, language]
+          : language === 'en' ? ['enter', mode] : ['enter', mode, language]);
+        const receipt = (await client.query<{ fingerprint: string; result: { sessionId: string; writtenStreamId?: string } }>(
           'SELECT fingerprint,result FROM learning_operations WHERE user_id=$1 AND operation_id=$2', [identity.userId, input.operationId])).rows[0];
         const current = (await client.query<SessionRow>(`SELECT s.* FROM learning_active_practice p JOIN learning_sessions s ON s.id=p.session_id
           WHERE p.user_id=$1`, [identity.userId])).rows[0];
@@ -89,9 +91,15 @@ export function createActivePracticeRepository(pool: Pool, policy: DataPolicy) {
         await client.query(`INSERT INTO learning_active_practice(user_id,session_id) VALUES ($1,$2)
           ON CONFLICT(user_id) DO UPDATE SET session_id=EXCLUDED.session_id,updated_at=clock_timestamp()
           WHERE learning_active_practice.session_id<>EXCLUDED.session_id`, [identity.userId, selected.id]);
+        const result = receipt?.result ?? {
+          sessionId: selected.id,
+          ...(openWrittenStream && { writtenStreamId: await insertWrittenStream(client, selected.id) }),
+        };
+        if (openWrittenStream) requireId(result.writtenStreamId);
         if (!receipt) await client.query('INSERT INTO learning_operations(user_id,operation_id,fingerprint,result) VALUES ($1,$2,$3,$4)',
-          [identity.userId, input.operationId, fingerprint, JSON.stringify({ sessionId: selected.id })]);
-        return { session: snapshot(selected), callState: callState(calls.filter(row => row.id === selected.id)) };
+          [identity.userId, input.operationId, fingerprint, JSON.stringify(result)]);
+        return { session: snapshot(selected), callState: callState(calls.filter(row => row.id === selected.id)),
+          ...(result.writtenStreamId && { writtenStreamId: result.writtenStreamId }) };
       });
     },
   };

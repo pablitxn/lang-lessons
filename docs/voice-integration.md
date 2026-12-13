@@ -1,5 +1,23 @@
 # Local voice integration and evidence limits
 
+## Tutor call review · 2026-12-13
+
+The [local verification notes](evidence/2026-12-13-tutor-calls.md) distinguish
+live synthetic speech input from simulated playback and lifecycle checks.
+The original implementation history below predates this review.
+
+The authenticated start checks readiness once and waits for earlier local
+hangups before requesting a call segment. A failed release allows an explicit
+retry and does not prevent a written exit. The adapter keeps event IDs unique
+across connections and retains the accepted spoken translation in memory for
+the current exercise. Revising it or replacing the exercise discards that text.
+
+The start of a new utterance interrupts playback. A late assessment can still
+update valid obligations but cannot speak over that utterance. An interrupted
+answer releases its question hold, including when synthesis has completed and
+audio is still playing. Sentence stage changes use short local instructions
+for the new stage, with the same speech validation as other coaching.
+
 EN-WP-01 owns this recovery implementation of EN-WP-04 after the separately
 dispatched environment failed provisioning. No other task writes `src/voice`,
 `src/assessment`, `server`, root composition or shared contracts in this checkout.
@@ -128,8 +146,13 @@ SDP exchange reserves the lease even if its response is invalid. A valid exchang
 also returns an opaque, memory-only release token. Pause, route replacement and
 page exit close local media immediately and request same-origin session teardown.
 The broker validates that token against the active lease, then calls the provider
-hangup endpoint using its server-owned call receipt. Only confirmed hangup clears
-the lease. Resume waits for teardown; failures retain the lease and require an
+hangup endpoint using its server-owned call receipt. A successful hangup clears
+the lease. When the browser peer closes first, the broker also treats an exact
+HTTP 404 with `error.code` equal to `call_id_not_found` for its current in-memory
+receipt as absent. This is a local recovery decision, with no billing inference.
+Generic 404s, restored receipts with a missing call, and ambiguous responses
+remain unresolved. Concurrent closes share one request per token. A late owned
+release cannot replace or terminate the newer lease. Failures require an
 explicit retry. The browser never receives the permanent credential or provider
 call ID. A disconnected browser during setup triggers orphan cleanup when the
 bounded upstream exchange returns a call receipt. Page-exit teardown remains

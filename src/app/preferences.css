@@ -1,0 +1,183 @@
+.preferences-dialog .preferences-heading { gap: 8px; }
+.preferences-heading .preference-sync {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 .8125rem/1.4 var(--font-ui);
+  color: var(--success);
+}
+.preference-sync svg { flex: none; }
+.preference-sync:has([data-icon="pending"]) { color: var(--muted); }
+.preferences-dialog[open]:has(.preference-warning) { grid-template-rows: auto auto minmax(0, 1fr); }
+.preferences-dialog .preference-warning {
+  border-radius: 0;
+  border-width: 0 0 1px;
+  padding: 8px 18px;
+  max-height: 27dvh;
+  overflow-y: auto;
+  font-size: .8125rem;
+}
+.preferences-dialog .preferences-content { scroll-padding-block: 18px; }
+.preferences-dialog .preferences-section h3:not(#profile-title) {
+  font-weight: 550;
+  font-size: 1.75rem;
+  text-wrap: balance;
+}
+.preferences-dialog .preferences-section > h3 + .muted { margin-bottom: 18px; }
+.preferences-dialog .setting-row > span, .preferences-dialog .label-title { font-weight: 660; }
+.preferences-dialog .theme-row > span { display: flex; align-items: center; gap: 10px; }
+.theme-sample {
+  display: block;
+  flex: none;
+  width: 36px;
+  height: 30px;
+  border-radius: 8px;
+  position: relative;
+  background: linear-gradient(120deg, #fffbef 50%, #1b352a 50%);
+  border: 1px solid color-mix(in srgb, var(--muted) 50%, transparent);
+  overflow: hidden;
+}
+.theme-sample::before, .theme-sample::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  width: 10px;
+  height: 10px;
+  left: 4px;
+  top: 5px;
+  background: #ffbf3f;
+}
+.theme-sample::after { left: 22px; top: 10px; background: transparent; box-shadow: -3px 2px #fff5c8; }
+.theme-sample[data-theme-choice="dark"] { background: #1b352a; }
+.theme-sample[data-theme-choice="light"] { background: #fffbef; }
+.theme-sample[data-theme-choice="light"]::after,
+.theme-sample[data-theme-choice="dark"]::before { display: none; }
+.theme-sample[data-theme-choice="light"]::before { left: 12px; top: 9px; }
+.theme-sample[data-theme-choice="dark"]::after { left: 14px; top: 8px; }
+.microphone-panel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  padding: 22px;
+  background: var(--surface);
+  border-radius: 18px;
+  border: 1px solid var(--line);
+}
+.microphone-symbol {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--paper);
+}
+.microphone-panel[data-state="granted"] .microphone-symbol { box-shadow: 0 0 0 2px var(--success); }
+.microphone-panel[data-state="warning"] { background: color-mix(in srgb, #e7a130 11%, var(--paper)); }
+.microphone-panel .microphone-copy h4 { font-size: 1.0625rem; font-weight: 680; margin: 0 0 4px; }
+.microphone-copy p { font-size: .875rem; line-height: 1.5; margin: 0; overflow-wrap: anywhere; }
+.microphone-panel button {
+  grid-column: 2;
+  justify-self: start;
+  color: var(--primary-ink);
+  background: var(--primary);
+  font-size: .875rem;
+  font-weight: 650;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.microphone-panel button:enabled:hover { background: color-mix(in srgb, var(--primary) 82%, var(--ink)); }
+.microphone-hint { max-width: 52ch; }
+.preferences-dialog .preferences-section .learning-group {
+  font: 670 1.0625rem/1.35 var(--font-ui);
+  letter-spacing: -.025em;
+  margin: 0 0 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.preferences-dialog .settings-grid { border: none; padding: 0; margin: 0 0 18px; }
+.preferences-dialog .setting-note { margin: 6px 0 16px; }
+.preferences-dialog .check-label { align-items: flex-start; font-weight: 570; }
+.preferences-dialog .check-label input {
+  appearance: none;
+  border-radius: 18px;
+  width: 38px;
+  height: 22px;
+  padding: 2px;
+  border: 1px solid var(--muted);
+  background: var(--paper);
+}
+.check-label input::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.preferences-dialog .check-label input:checked { background: var(--primary); border-color: var(--primary); }
+.check-label input:checked::before { transform: translateX(16px); background: var(--primary-ink); }
+.preferences-dialog #help-note { margin-block: 0 10px; }
+@media (min-width: 761px) {
+  .preferences-dialog #help-note { margin-left: 50px; margin-top: -10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .check-label input::before { transition: transform .14s ease-out; }
+  .preferences-dialog[open] { animation: preferences-in .15s ease-out; }
+  @keyframes preferences-in { from { opacity: .55; transform: translateY(6px); } }
+}
+@media (max-width: 760px) {
+  .preferences-dialog .setting-row.theme-row { grid-template-columns: auto minmax(0, 1fr); }
+  .microphone-panel { padding: 16px; gap: 12px; }
+  .microphone-panel button { grid-column: 1 / -1; justify-self: stretch; }
+}
+@media (max-width: 540px) {
+  .preferences-dialog .preferences-heading h2 { font-size: 1.375rem; }
+  .preferences-dialog .preference-sync { font-size: .75rem; }
+  .preferences-dialog .preferences-section h3:not(#profile-title) { font-size: 1.375rem; }
+  .preferences-dialog .preferences-section > h3 + .muted { margin-bottom: 12px; }
+  .preferences-dialog .preferences-content { padding-inline: 14px; }
+  .preferences-dialog .preferences-sidebar button { flex-direction: column; gap: 4px; padding: 6px 0; }
+  .preferences-dialog .preferences-sidebar button span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    white-space: normal;
+    font: 615 .6875rem/1.2 var(--font-ui);
+    text-align: center;
+    letter-spacing: -.02em;
+    overflow: visible;
+  }
+  .preferences-dialog .preferences-nav, .preferences-dialog .preferences-sidebar-footer { padding-inline: 4px; }
+  .preferences-dialog .preferences-sidebar button:not([aria-current]) { color: var(--muted); }
+  .preferences-dialog .preferences-sidebar-footer button { min-height: 54px; }
+  .preferences-dialog .preferences-sidebar-footer button + button { margin-top: 5px; }
+  .preferences-dialog .theme-row > span { gap: 6px; }
+  .theme-sample { width: 30px; }
+  .theme-sample::after { left: 18px; }
+  .microphone-panel { grid-template-columns: 1fr; }
+  .microphone-symbol { width: 50px; }
+  .microphone-panel button { padding-inline: 8px; }
+  .preferences-dialog .preference-warning { padding: 8px 12px; }
+}
+@media (min-width: 371px) and (max-width: 540px) {
+  .preferences-dialog .preferences-layout { grid-template-columns: 82px minmax(0, 1fr); }
+}
+@media (max-width: 370px) {
+  .preferences-dialog .theme-sample, .preferences-dialog .preference-sync span[aria-hidden] { display: none; }
+  .preferences-dialog .preferences-sidebar button span { font-size: .625rem; }
+  .preferences-dialog .preferences-section select { padding-left: 9px; background-position: right 9px center; padding-right: 27px; }
+}
+@media (max-height: 485px) {
+  .preferences-dialog .preferences-sidebar { overflow-y: auto; }
+  .preferences-dialog .preferences-nav { overflow: visible; }
+  .preferences-dialog .preferences-heading { padding-block: 4px; }
+}
+@media (forced-colors: active) {
+  .preferences-dialog .check-label input { appearance: auto; width: 22px; padding: 0; }
+  .check-label input::before { display: none; }
+}

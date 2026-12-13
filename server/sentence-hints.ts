@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ALL_SENTENCES } from '../src/content/index';
+import { tenseFocus } from '../src/content/tense-focus';
 import { parseWrittenTranslationReview, tensesForLanguage, type LearningLanguage, type WrittenTranslationReview } from '../src/contracts';
 
 export interface SentenceHintConfig { apiKey: string; model: string; allowedOrigins: readonly string[] }
@@ -16,6 +17,7 @@ First assess the draft's actual meaning and grammar against the Spanish sentence
 Ignore capitalization entirely, including lowercase "i", sentence-initial letters and proper-name casing. Never identify letter case as an error, suggest changing it, or append capitalization advice to an otherwise valid translation. This applies even when other wording differs from the examples.
 Return one structured review of the exact learnerDraft, with all five fields: status, tense, grammar, hint, issues. Judge actual meaning and grammar, not surface similarity to a reference. Natural synonyms and reordered time expressions are valid when they preserve the Spanish meaning. For example, replacing children with kids or moving a time phrase to the start is not itself an error.
 If the translation is valid and its actual construction can be classified, status is accepted: set tense to its actual allowedTenses value, grammar to a brief Spanish explanation of this learner's construction and meaning (at most 360 characters), hint to an empty string, and issues to an empty array. Do not copy a reference tense when the learner used another valid construction. The grammar explanation is shown only after the tense exercise, so it may name and explain the accepted construction.
+When tenseFocus is provided, assess the whole translation but classify the construction expressing that Spanish action, even if the learner reordered the clauses.
 If there are definite meaning, grammar, spelling, accent or punctuation problems, status is needs-revision: tense is null, grammar and hint are empty strings, and issues has one to three concrete problems. Each issue has text and hint. Copy text exactly from learnerDraft (including its original case, punctuation and Unicode), at most 200 characters, covering whole words and occurring exactly once. Choose a longer phrase if a single word repeats; issue excerpts must not overlap. For an omission, anchor the existing incomplete phrase such as in the; never invent a missing word or a reference-based insertion. Each issue hint is one specific, useful Spanish cue at most 180 characters describing what to review there, never generic praise or a correction unrelated to that excerpt. Point to actual errors, never equivalent wording differences.
 If meaning, correctness or the actual allowed tense is genuinely uncertain, status is uncertain: tense is null, grammar is empty, issues is empty, and hint is a short Spanish invitation to clarify or review without asserting an error (at most 180 characters). Do not invent an issue to force a verdict.
 For French, assess elision, accents, agreement and auxiliary choice in the actual construction; accept compatible gender variants when the Spanish prompt does not specify gender. Accents carry meaning and are not capitalization. Never mechanically substitute English tense rules for French grammar.
@@ -177,7 +179,7 @@ export function createSentenceHintHandler(config: SentenceHintConfig, fetcher: t
           instructions,
           input: [{ role: 'user', content: [{ type: 'input_text', text: JSON.stringify({
             targetLanguage: language === 'fr' ? 'French' : 'English', baseLanguage: 'Spanish',
-            allowedTenses: tensesForLanguage(language),
+            allowedTenses: tensesForLanguage(language), tenseFocus: tenseFocus(sentence.id),
             spanishSentence: sentence.spanish, meaningRequirements: [sentence.explanationRubric.meaning],
             nonExhaustiveExamples: sentence.alternatives.map(example => example.text), learnerDraft: body.draft,
           }) }] }],

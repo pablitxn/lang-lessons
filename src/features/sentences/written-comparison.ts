@@ -12,9 +12,17 @@ export interface WrittenComparisonResult {
   segments: WrittenComparisonSegment[];
   matchedAlternative?: Alternative;
   closestAlternative?: Alternative;
+  missingQuestionMark?: boolean;
 }
 interface Unit { value: string; indices: number[] }
 const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' });
+// Each character in this subset of printable Latin text occupies one UTF-16 unit,
+// even after lowercasing. Use the segmenter for combining marks, emoji and CRLF.
+const simpleLatin = /^[\x20-\x7e\u00a0-\u00ffŒœ‘’“”\u202f]*$/u;
+function splitGraphemes(text: string): string[] {
+  return simpleLatin.test(text) ? text.split('') : Array.from(segmenter.segment(text), part => part.segment);
+}
+
 const contractions: Readonly<Record<string, string>> = {
   "i'm": 'i am', "you're": 'you are', "we're": 'we are', "they're": 'they are',
   "i've": 'i have', "you've": 'you have', "we've": 'we have', "they've": 'they have',
@@ -28,11 +36,16 @@ const contractions: Readonly<Record<string, string>> = {
   "mustn't": 'must not', "needn't": 'need not',
 };
 
+function fold(text: string) {
+  return text.normalize('NFC').toLowerCase().replace(/[‘’]/gu, "'").replace(/[“”]/gu, '"');
+}
+
 function normalize(text: string, language: LearningLanguage) {
-  const graphemes = [...segmenter.segment(text)].map(part => part.segment);
+  const graphemes = splitGraphemes(text);
+  const folded = simpleLatin.test(text) ? fold(text) : undefined;
   const units: Unit[] = [];
   graphemes.forEach((part, index) => {
-    const value = part.normalize('NFC').toLowerCase().replace(/[‘’]/gu, "'").replace(/[“”]/gu, '"');
+    const value = folded?.[index] ?? fold(part);
     if (/^\s+$/u.test(value)) {
       if (units.at(-1)?.value === ' ') units.at(-1)!.indices.push(index);
       else units.push({ value: ' ', indices: [index] });
@@ -50,7 +63,8 @@ function normalize(text: string, language: LearningLanguage) {
     let end = start + 1;
     while (end < units.length && /^[a-z']$/u.test(units[end]!.value)) end++;
     const token = units.slice(start, end);
-    const expansion = contractions[token.map(unit => unit.value).join('')];
+    const word = token.map(unit => unit.value).join('');
+    const expansion = Object.hasOwn(contractions, word) ? contractions[word] : undefined;
     if (expansion) {
       const indices = token.flatMap(unit => unit.indices);
       expanded.push(...[...expansion].map(value => ({ value, indices })));
@@ -60,21 +74,41 @@ function normalize(text: string, language: LearningLanguage) {
   return { graphemes, units: expanded };
 }
 
+// Latin drafts can be compared as strings without allocating per-character
+// source indices. Detailed feedback still uses the original grapheme positions.
+function latinKey(text: string, language: LearningLanguage): string {
+  // Every character in simpleLatin is already NFC. Most drafts only need
+  // lowercasing and a trailing punctuation check.
+  let key = (/[‘’“”]/u.test(text) ? fold(text) : text.toLowerCase()).trimStart();
+  if (/  |[\u00a0\u202f]/u.test(key)) key = key.replace(/\s+/gu, ' ');
+  let end = key.length;
+  while (end && ' .!?'.includes(key[end - 1]!)) end--;
+  key = key.slice(0, end);
+  if (language === 'fr' || (!key.includes("'") && !key.includes('cannot'))) return key;
+  return key.replace(/[a-z']+/gu, word => Object.hasOwn(contractions, word) ? contractions[word]! : word);
+}
+
+// Cache only authored examples. A draft must never become part of this cache.
+const referenceCache = new WeakMap<Alternative, { text: string; language: LearningLanguage; targets: string[] }>();
+
 /** Generate ambiguous contractions only from explicit, authored auxiliaries. */
-function targetVariants(text: string, language: LearningLanguage): string[][] {
-  const normalized = normalize(text, language).units.map(unit => unit.value).join('');
-  const variants = new Set([normalized]);
-  const pending = language === 'fr' ? [] : [normalized];
-  while (pending.length && variants.size < 32) {
-    const current = pending.shift()!;
+function targetVariants(alternative: Alternative, language: LearningLanguage): string[] {
+  const { text } = alternative;
+  const cached = referenceCache.get(alternative);
+  if (cached?.language === language && cached.text === text) return cached.targets;
+  const normalized = simpleLatin.test(text) ? latinKey(text, language) : normalize(text, language).units.map(unit => unit.value).join('');
+  const targets = [normalized];
+  for (let i = 0; language === 'en' && i < targets.length && targets.length < 32; i++) {
+    const current = targets[i]!;
     for (const match of current.matchAll(/\b(i|you|he|she|it|we|they) (is|has|had|would)\b/gu)) {
       const suffix = match[2] === 'is' || match[2] === 'has' ? "'s" : "'d";
       const variant = current.slice(0, match.index) + match[1] + suffix + current.slice(match.index + match[0].length);
-      if (!variants.has(variant)) { variants.add(variant); pending.push(variant); }
-      if (variants.size === 32) break;
+      if (!targets.includes(variant)) targets.push(variant);
+      if (targets.length === 32) break;
     }
   }
-  return [...variants].map(value => [...segmenter.segment(value)].map(part => part.segment));
+  referenceCache.set(alternative, { text, language, targets });
+  return targets;
 }
 
 function plainSegments(text: string): WrittenComparisonSegment[] {
@@ -98,33 +132,60 @@ export function reviewedFeedbackSegments(result: WrittenComparisonResult, review
   return segments;
 }
 
-/** Compare with authored examples; a different wording is not a linguistic rejection. */
-export function compareWrittenTranslation(text: string, alternatives: SentenceEntry['alternatives'], language: LearningLanguage = alternatives.some(item => item.tense.startsWith('fr-')) ? 'fr' : 'en'): WrittenComparisonResult {
-  const result = { submittedText: text, segments: plainSegments(text) };
-  if (text.length > MAX_WRITTEN_TRANSLATION_LENGTH) return { ...result, status: 'too-long' };
-  const input = normalize(text, language);
-  if (!input.units.length) return { ...result, status: 'empty' };
+/** Practice only needs the authored match. Detailed comparisons also locate the nearest reference. */
+export function compareWrittenTranslation(
+  text: string, alternatives: SentenceEntry['alternatives'],
+  language: LearningLanguage = alternatives.some(item => item.tense.startsWith('fr-')) ? 'fr' : 'en',
+  detail: 'alignment' | 'verdict' = 'alignment',
+): WrittenComparisonResult {
+  if (!text) return { submittedText: text, segments: [], status: 'empty' };
+  const segments = plainSegments(text);
+  if (text.length > MAX_WRITTEN_TRANSLATION_LENGTH) return { submittedText: text, segments, status: 'too-long' };
+  const segmented = simpleLatin.test(text) ? undefined : normalize(text, language);
+  // Only the first reference can bypass normalization. An earlier normalized
+  // match owns the tense even if a later example is byte-for-byte identical.
+  const first = alternatives[0];
+  if (!segmented && first?.text === text && /[^\s.!?]/u.test(text)) {
+    return { submittedText: text, segments, status: 'matched', matchedAlternative: first };
+  }
+  const key = segmented ? segmented.units.map(unit => unit.value).join('') : latinKey(text, language);
+  if (!key) return { submittedText: text, segments, status: 'empty' };
+  for (const alternative of alternatives) {
+    if (!targetVariants(alternative, language).includes(key)) continue;
+    if (segmented) {
+      const target = splitGraphemes(key);
+      if (target.length !== segmented.units.length || !segmented.units.every((unit, i) => unit.value === target[i])) continue;
+    }
+    // In a direct, subject-first French question, punctuation alone can
+    // distinguish the question from an otherwise identical assertion.
+    if (language === 'fr' && /^(?:tu|vous)\s.+\?$/iu.test(alternative.text.trim()) && !text.trimEnd().endsWith('?')) {
+      return { submittedText: text, segments, status: 'different', closestAlternative: alternative, missingQuestionMark: true };
+    }
+    return { submittedText: text, segments, status: 'matched', matchedAlternative: alternative };
+  }
+  if (detail === 'verdict' || !alternatives.length) return { submittedText: text, segments, status: 'different' };
+
+  const input = segmented ?? normalize(text, language);
   const values = input.units.map(unit => unit.value);
   let closest: { alternative: Alternative; alignment: ReturnType<typeof alignGraphemes> } | undefined;
   for (const alternative of alternatives) {
-    for (const target of targetVariants(alternative.text, language)) {
-      const alignment = alignGraphemes(values, target);
-      if (alignment.distance === 0) return { ...result, status: 'matched', matchedAlternative: alternative };
+    for (const target of targetVariants(alternative, language)) {
+      const alignment = alignGraphemes(values, splitGraphemes(target));
       if (!closest || alignment.distance < closest.alignment.distance) closest = { alternative, alignment };
     }
   }
-  if (!closest) return { ...result, status: 'different' };
+  if (!closest) return { submittedText: text, segments, status: 'different' };
 
   const different = new Set(closest.alignment.incorrectGraphemeIndices.flatMap(index => input.units[index]!.indices));
   const gaps = new Set(closest.alignment.missingGraphemeIndices.map(index =>
     input.units[index]?.indices[0] ?? ((input.units.at(-1)?.indices.at(-1) ?? -1) + 1)));
-  const segments: WrittenComparisonSegment[] = [];
+  const aligned: WrittenComparisonSegment[] = [];
   input.graphemes.forEach((part, index) => {
-    if (gaps.has(index)) segments.push({ text: '', different: true, gap: true });
-    segments.push({ text: part, different: different.has(index), gap: false });
+    if (gaps.has(index)) aligned.push({ text: '', different: true, gap: true });
+    aligned.push({ text: part, different: different.has(index), gap: false });
   });
-  if (gaps.has(input.graphemes.length)) segments.push({ text: '', different: true, gap: true });
-  return { submittedText: text, status: 'different', segments, closestAlternative: closest.alternative };
+  if (gaps.has(input.graphemes.length)) aligned.push({ text: '', different: true, gap: true });
+  return { submittedText: text, status: 'different', segments: aligned, closestAlternative: closest.alternative };
 }
 
 /** Show complete learner words and explicit omission positions without supplying answers. */
@@ -140,8 +201,8 @@ export function writtenFeedbackSegments(result: WrittenComparisonResult, languag
     word.indices.push(...unit.indices);
   }
   let closest: ReturnType<typeof alignGraphemes> | undefined;
-  for (const variant of targetVariants(result.closestAlternative.text, language)) {
-    const target = variant.join('').split(/\s+/u).filter(Boolean);
+  for (const variant of targetVariants(result.closestAlternative, language)) {
+    const target = variant.split(/\s+/u).filter(Boolean);
     const alignment = alignGraphemes(words.map(item => item.value), target);
     if (!closest || alignment.distance < closest.distance) closest = alignment;
   }

@@ -19,6 +19,11 @@ including five future constructions. All nine grammar/vocabulary pairs are
 covered for each construction, with affirmative, negative and question practice.
 See the [expansion receipt](../../docs/evidence/tense-expansion-2026-10-24.md).
 
+The 2026-12-12 revision adds a second prompt to all 81 combinations that
+previously repeated a single exercise. Each of the 117 filtered pools now
+contains at least two distinct prompts. A prompt can support more than one
+tense, and additional translations in the same tense count only once.
+
 The active dispatch in conversation `01a118ed-6bf7-7481-93e6-336de48270f7`
 authorizes this work and supersedes Atlas's historical dispatch-pending status.
 Product requirements remain EN-D01–D14 at Atlas main
@@ -27,7 +32,7 @@ Product requirements remain EN-D01–D14 at Atlas main
 | Deliverable | Purpose |
 | --- | --- |
 | [verbs.json](verbs.json) | Exact ordered 25-verb inventory, all three forms, variants, Spanish meanings, broad IPA, Spanish sound guides, 75 grammatical examples and 25 image briefs |
-| [sentences.json](sentences.json) | 150 Spanish prompts/context records across 13 present/past/future constructions, accepted examples and explanations, independent grammar/vocabulary dimensions |
+| [sentences.json](sentences.json) | 231 Spanish prompts across 13 present/past/future constructions, accepted examples and explanations, independent grammar/vocabulary dimensions |
 | [hint-policy.json](hint-policy.json) | Stage-aware constraints for future model-generated coaching |
 | [evaluation-fixtures.json](evaluation-fixtures.json) | Authored positive, negative, partial, uncertain and adversarial expected outcomes |
 | [CONTRACT.md](CONTRACT.md) | Proposed portable data shape and assessment semantics |

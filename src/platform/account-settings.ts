@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, type LearnerSettings } from '../contracts';
+import { DEFAULT_SETTINGS, SOUND_FIELDS, type LearnerSettings } from '../contracts';
 import { SETTINGS_KEY, loadSettings, parseSettings, type StoragePort } from './settings-store';
 
 export interface AccountSettingsEnvelope { settings: LearnerSettings | null; revision: number }
@@ -6,9 +6,9 @@ export interface AccountSettingsApi {
   read(signal: AbortSignal): Promise<AccountSettingsEnvelope>;
   update(input: { settings: LearnerSettings; expectedRevision: number }, signal: AbortSignal): Promise<AccountSettingsEnvelope>;
 }
-export interface AccountSettingsSnapshot { settings: LearnerSettings; notice: string }
+export interface AccountSettingsSnapshot { settings: LearnerSettings; notice: string; syncFailed: boolean }
 
-const FIELDS = ['learningLanguage', 'helpEnabled', 'untimedHelp', 'theme', 'sentenceTense', 'preferredMode', 'grammar', 'vocabulary'] as const;
+const FIELDS = ['learningLanguage', 'helpEnabled', 'untimedHelp', 'theme', 'appIcon', 'sentenceTense', 'preferredMode', 'grammar', 'vocabulary', ...SOUND_FIELDS] as const;
 type Field = typeof FIELDS[number];
 const MIGRATION_OWNER_KEY = 'lang-lessons.account-settings.migration.v1';
 const MAX_CONFLICT_RETRIES = 2;
@@ -63,16 +63,16 @@ export function createAccountSettings({ accountId, api, storage }: {
   const dirty = new Map<Field, number>();
   let editRevision = 0;
   for (const field of cached?.dirty ?? []) dirty.set(field, ++editRevision);
-  let snapshot: AccountSettingsSnapshot = { settings: fallback, notice: dirty.size ? 'Your preferences are waiting to sync.' : '' };
+  let snapshot: AccountSettingsSnapshot = { settings: fallback, notice: dirty.size ? 'Your preferences are waiting to sync.' : '', syncFailed: false };
   const listeners = new Set<() => void>();
   const lifetime = new AbortController();
   let disposed = false;
   let work: Promise<void> | null = null;
   let cacheAvailable = Boolean(cached);
   const current = () => !disposed && !lifetime.signal.aborted;
-  function publish(settings: LearnerSettings, notice: string) {
+  function publish(settings: LearnerSettings, notice: string, syncFailed = false) {
     if (!current()) return;
-    snapshot = { settings, notice };
+    snapshot = { settings, notice, syncFailed };
     for (const listener of listeners) listener();
   }
   function persist() {
@@ -127,7 +127,7 @@ export function createAccountSettings({ accountId, api, storage }: {
       persist();
       publish(snapshot.settings, dirty.size
         ? cacheAvailable ? 'Preferences saved on this device. They will sync when you reconnect.' : 'Preferences changed for this visit. Reconnect to save them to your account.'
-        : 'Your account preferences could not be synced. Try again when you reconnect.');
+        : 'Your account preferences could not be synced. Try again when you reconnect.', true);
     }).finally(() => {
       work = null;
       // A subscriber can edit while the final successful notification is being delivered.

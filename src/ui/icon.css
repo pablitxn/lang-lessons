@@ -1,0 +1,11 @@
+.ll-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  .ll-icon, .ll-icon [stroke]:not([stroke="none"]) { stroke: currentColor; }
+  .ll-icon [fill]:not([fill="none"]) { fill: Canvas; }
+  .ll-icon [stroke="none"][fill] { fill: currentColor; }
+}

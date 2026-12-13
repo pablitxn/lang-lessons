@@ -1,6 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { MAX_WRITTEN_COACHING_LENGTH, type ExerciseIdentity, type LearningLanguage } from '../../contracts';
 import { CharacterCount } from '../../ui/writing/CharacterCount';
+import { Icon } from '../../ui/Icon';
+import { LoadingStatus } from '../../ui/LoadingStatus';
+import { Notice } from '../../ui/Notice';
 import { WritingLineField } from '../../ui/writing/WritingLineField';
 import { useWrittenCoaching } from './use-written-coaching';
 import { WrittenCoachingResult } from './WrittenCoachingResult';
@@ -50,18 +53,18 @@ function WrittenPracticeForm(props: WrittenPracticeProps) {
   }
 
   return <section className={`writing-practice verb-sentence-practice${props.className ? ` ${props.className}` : ''}`} lang="es" aria-label={title}>
-    <button type="button" className="writing-practice-toggle verb-practice-toggle" aria-expanded={open} aria-controls={`${id}-body`}
+    <button type="button" className="writing-practice-toggle verb-practice-toggle" aria-expanded={open} aria-controls={open ? `${id}-body` : undefined}
       onClick={() => { if (open) reset(); setOpen(previous => !previous); }}>
-      <span className="writing-practice-icon verb-practice-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="m14.5 5.5 4 4M4 20l4.5-1 12-12a2.8 2.8 0 0 0-4-4l-12 12L4 20Z" /></svg></span>
+      <span className="writing-practice-icon verb-practice-icon" aria-hidden="true"><Icon name="pencil" size={19} /></span>
       <span className="writing-practice-title verb-practice-title">{title}</span>
-      <svg className="writing-practice-chevron verb-practice-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m5 8 5 5 5-5" /></svg>
+      <Icon name="chevronDown" className="writing-practice-chevron verb-practice-chevron" size={18} />
     </button>
     {open && <div id={`${id}-body`} className="writing-practice-body verb-practice-body">
       <div className={`writing-practice-reference${reference.inline ? ' writing-practice-reference-inline' : ''}${reference.className ? ` ${reference.className}` : ''}`}>
         <span>{reference.label}</span>
         <blockquote lang={language}>{reference.text}</blockquote>
       </div>
-      <form onSubmit={event => { event.preventDefault(); check(); }}>
+      <form aria-busy={pending} onSubmit={event => { event.preventDefault(); check(); }}>
         <label className="writing-practice-sr-only" htmlFor={`${id}-draft`}>{fieldLabel}</label>
         <WritingLineField textareaRef={field} id={`${id}-draft`} lang={language} value={draft} maxLength={MAX_WRITTEN_COACHING_LENGTH}
           placeholder={placeholder} aria-describedby={state.status === 'error' ? `${id}-error` : undefined}
@@ -81,8 +84,8 @@ function WrittenPracticeForm(props: WrittenPracticeProps) {
           </button>
         </div>
       </form>
-      <div className="writing-practice-announcement verb-practice-announcement" role="status" aria-live="polite">{pending ? pendingMessage : ''}</div>
-      {state.status === 'error' && <p id={`${id}-error`} className="writing-practice-error verb-practice-error" role="alert">{state.message}</p>}
+      {pending && <div className="writing-practice-announcement verb-practice-announcement"><LoadingStatus>{pendingMessage}</LoadingStatus></div>}
+      {state.status === 'error' && <Notice id={`${id}-error`} tone="warning" className="writing-practice-error verb-practice-error" role="alert">{state.message}</Notice>}
       {checked && <WrittenCoachingResult feedback={state.feedback} draft={draft} language={language} />}
     </div>}
   </section>;

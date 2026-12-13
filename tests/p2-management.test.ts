@@ -5,12 +5,14 @@ import { readFile } from 'node:fs/promises';
 import { Pool } from 'pg';
 import { createUserManagementRepository } from '../server/accounts/management';
 import { approvedAccountAccess } from '../server/accounts/approved-policy';
+import { validateProfileImage } from '../server/accounts/profile';
 import { createAccountRepository } from '../server/accounts/repository';
+import { bootstrapInitialAdministrator } from '../server/auth/bootstrap';
 import { transaction } from '../server/data/database';
 
 const database = process.env.P2_DISPOSABLE_DATABASE_URL;
 const isolated = { skip: !database };
-async function fixture() {
+async function fixture({ seedUsers = true } = {}) {
   assert.ok(database); const url = new URL(database);
   assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname) && url.pathname === '/p2_test');
   const admin = new Pool({ connectionString: database });
@@ -21,13 +23,62 @@ async function fixture() {
   for (const name of ['p2-auth', 'p2-learning', 'p2-admin']) {
     await transaction(pool, async client => { await client.query(await readFile(new URL(`../server/data/migrations/${name}.sql`, import.meta.url), 'utf8')); });
   }
-  await pool.query(`INSERT INTO "user"(id,name,email,"emailVerified") VALUES
-    ('admin','admin','admin@example.invalid',false),('prof','prof','prof@example.invalid',false),('student','student','student@example.invalid',false)`);
-  await pool.query("INSERT INTO learning_users(id,role) VALUES ('admin','administrator'),('prof','professor'),('student','student')");
+  if (seedUsers) {
+    await pool.query(`INSERT INTO "user"(id,name,email,"emailVerified") VALUES
+      ('admin','admin','admin@example.invalid',false),('prof','prof','prof@example.invalid',false),('student','student','student@example.invalid',false)`);
+    await pool.query("INSERT INTO learning_users(id,role) VALUES ('admin','administrator'),('prof','professor'),('student','student')");
+  }
   return { pool, repo: createUserManagementRepository(pool), cleanup: async () => { await pool.end(); await admin.query(`DROP SCHEMA ${schema} CASCADE`); await guard.query("SELECT pg_advisory_unlock(hashtextextended('p2-disposable-fixture',0))"); guard.release(); await admin.end(); } };
 }
 const actor = { userId: 'admin' };
 const createInput = () => ({ operationId: randomUUID(), email: 'new@example.invalid', role: 'student' as const, disabled: false });
+
+async function storedImage(pool: Pool, userId: string) {
+  const { rows } = await pool.query<{ image: string | null }>('SELECT image FROM "user" WHERE id=$1', [userId]);
+  assert.equal(rows.length, 1);
+  return rows[0]!.image;
+}
+
+function assertInitialAvatar(image: string | null) {
+  assert.ok(image);
+  assert.equal(validateProfileImage(image), image);
+  const prefix = 'data:image/png;base64,';
+  assert.ok(image.startsWith(prefix));
+  const png = Buffer.from(image.slice(prefix.length), 'base64');
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [256, 256]);
+}
+
+test('P2 managed accounts receive a PNG avatar once and creation replay preserves profile edits for every role', isolated, async () => {
+  const f = await fixture();
+  try {
+    const accounts = createAccountRepository(f.pool, approvedAccountAccess);
+    const pixel = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1sAAAAASUVORK5CYII=';
+    for (const role of ['student', 'professor', 'administrator'] as const) {
+      const input = { ...createInput(), role, email: `new-${role}@example.invalid` };
+      const created = await f.repo.create(actor, input);
+      const userId = created.user.id;
+      assertInitialAvatar(await storedImage(f.pool, userId));
+      for (const image of [pixel, null]) {
+        await accounts.updateProfile({ userId }, { name: 'Custom profile', image });
+        assert.deepEqual(await f.repo.create(actor, input), created);
+        assert.equal(await storedImage(f.pool, userId), image);
+      }
+    }
+  } finally { await f.cleanup(); }
+});
+
+test('P2 initial administrator receives a PNG avatar and a rejected second bootstrap preserves removal', isolated, async () => {
+  const f = await fixture({ seedUsers: false });
+  try {
+    const policy = { minPasswordLength: 12, maxPasswordLength: 128 };
+    const input = { email: 'admin@example.invalid', password: randomUUID() };
+    const initial = await bootstrapInitialAdministrator(f.pool, policy, input);
+    assertInitialAvatar(await storedImage(f.pool, initial.userId));
+    await createAccountRepository(f.pool, approvedAccountAccess).updateProfile(initial, { name: 'Administrator', image: null });
+    await assert.rejects(bootstrapInitialAdministrator(f.pool, policy, input), /conflict/);
+    assert.equal(await storedImage(f.pool, initial.userId), null);
+  } finally { await f.cleanup(); }
+});
 
 test('P2 approved management policy grants only bounded admin operations and professor all-student lists', () => {
   assert.deepEqual(approvedAccountAccess.grants('administrator'), ['users:list', 'users:manage']);

@@ -17,11 +17,12 @@ const timeZone = (value: unknown): value is string => {
 const role = (value: unknown) => ['administrator', 'professor', 'student'].includes(String(value));
 const revision = (value: unknown) => Number.isSafeInteger(value) && Number(value) >= 0;
 export class ApplicationRequestError extends Error { constructor(readonly status: number) { super('Application request failed'); } }
+export type PracticeEntry = ActivePractice & { writtenStreamId?: string };
 export function createApplicationClient(request: typeof fetch = fetch, expired: () => void = () => {}, authenticationGeneration: () => number = () => 0) {
   const revisions = new Map<string, number>();
-  async function json(path: string, body?: unknown, signal?: AbortSignal): Promise<unknown> {
+  async function json(path: string, body?: unknown, signal?: AbortSignal, extraHeaders?: Record<string, string>): Promise<unknown> {
     const generation = authenticationGeneration();
-    const headers: Record<string, string> = {};
+    const headers: Record<string, string> = { ...extraHeaders };
     try {
       const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       if (timeZone(zone)) headers['x-learning-time-zone'] = zone;
@@ -45,13 +46,20 @@ export function createApplicationClient(request: typeof fetch = fetch, expired: 
     return { session, callState: value.callState as ActivePractice['callState'] };
   }
   const practice = {
-    async enter(input: { mode: LessonMode; language?: LearningLanguage; operationId: string }): Promise<ActivePractice> {
-      const result = activePractice(await json('/api/learning/session/enter', input));
+    async enter(input: { mode: LessonMode; language?: LearningLanguage; operationId: string }, openWrittenStream = false): Promise<PracticeEntry> {
+      const value = await json('/api/learning/session/enter', input, undefined,
+        openWrittenStream ? { 'x-learning-written-stream': 'open' } : undefined);
+      const result = activePractice(value);
       if (result.session.mode !== input.mode || (result.session.language ?? 'en') !== (input.language ?? 'en')) throw new Error('Practice mode mismatch');
+      // Older servers omit this field. Do not retry an ambiguous or malformed grant.
+      if (openWrittenStream && object(value) && Object.hasOwn(value, 'writtenStreamId')) {
+        if (!id(value.writtenStreamId) || /[\u0000-\u001f]/u.test(value.writtenStreamId)) throw new Error('Invalid usage stream');
+        return { ...result, writtenStreamId: value.writtenStreamId };
+      }
       return result;
     },
-    async current(): Promise<ActivePractice | null> {
-      const value = await json('/api/learning/session/current');
+    async current(signal?: AbortSignal): Promise<ActivePractice | null> {
+      const value = await json('/api/learning/session/current', undefined, signal);
       return value === null ? null : activePractice(value);
     },
   };

@@ -79,9 +79,9 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
       const requestId = fixture.messages.filter(message => message.type === 'response.create').at(-1).response.metadata.request_id;
       fixture.peers.at(-1).channel.onmessage({ data: JSON.stringify({ type: 'response.done', response: {
         id: `written-smoke-${requestId}`, metadata: { request_id: requestId }, status: 'completed',
-        output: [{ type: 'message', content: [{ type: 'text', text: JSON.stringify({ requestId,
+        output: [{ type: 'function_call', name: 'report_lesson_result', arguments: JSON.stringify({ requestId,
           results: obligations.map(obligation => ({ obligation, status: 'accepted', audioClear: true, feedback: 'Injected browser fixture verdict.' })),
-          intent: 'practice' }) }] }],
+          intent: 'practice', coachText: '' }) }],
       } }) });
     }, obligations);
   }
@@ -121,6 +121,16 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
         const feedback = page.getByRole('status', { name: 'Written translation feedback', exact: true });
         assert.equal(await lesson.locator('.ll-spanish').innerText(), 'Él compra pan cada mañana.');
         assert.equal(await field.isEnabled(), true, 'Written practice remains available with or without voice');
+        if (viewport.width === 390 && !enabled) {
+          const singleLineHeight = (await field.boundingBox()).height;
+          const longDraft = 'He buys bread every morning at the small bakery around the corner before going to work.';
+          await field.fill(longDraft);
+          assert.equal(await field.inputValue(), longDraft);
+          assert.ok((await field.boundingBox()).height > singleLineHeight, 'Long drafts grow vertically');
+          assert.ok(await field.evaluate(node => node.scrollWidth <= node.clientWidth + 1), 'The answer wraps without horizontal scrolling');
+          await field.fill('');
+          assert.equal((await field.boundingBox()).height, singleLineHeight, 'Clearing the answer restores the original height');
+        }
         assert.equal(await page.getByRole('button', { name: 'Check translation', exact: true }).count(), 0, 'Written feedback is automatic without a redundant check button');
         assert.equal(await page.getByRole('button', { name: /^(?:Write|Speak)$/ }).count(), 0, 'Written and spoken practice share the exercise');
         assert.equal(await page.getByRole('button', { name: /pronunciation|sound help/i }).count(), 0);
@@ -484,6 +494,20 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
       assert.equal(await field.inputValue(), 'A second different draft.');
       assert.equal(await lesson.getAttribute('data-stage'), 'translation');
       assert.equal(await field.getAttribute('aria-invalid'), null, 'Provider failure must not turn the written field into a learner error');
+      await field.press('Escape');
+      await field.press('Enter');
+      const retry = await hints.waitForCount(6);
+      await field.press('Enter');
+      await field.press('Enter');
+      assert.equal(await written.getByRole('button', { name: 'Reintentar' }).count(), 0, 'The failed attempt is retired immediately');
+      assert.equal(hints.requests.length, 6, 'A pending review cannot be retried');
+      retry.reply({ status: 504 });
+      await written.getByRole('button', { name: 'Reintentar' }).click();
+      const manualRetry = await hints.waitForCount(7);
+      assert.equal(manualRetry.draft, failed.draft);
+      assert.equal(manualRetry.sentenceId, failed.sentenceId);
+      manualRetry.reply({ status: 503 });
+      await written.getByRole('button', { name: 'Reintentar' }).waitFor();
 
       // Clicking Next must not finalize the outgoing draft through its blur handler.
       const beforeQuickSkip = await lesson.getAttribute('data-exercise-id');
@@ -491,7 +515,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
       await page.getByRole('button', { name: 'Next sentence', exact: true }).click();
       await page.waitForFunction(id => document.querySelector('.ll-sentences').dataset.exerciseId !== id, beforeQuickSkip);
       await page.waitForTimeout(850);
-      assert.equal(hints.requests.length, 5, 'Skipping before the debounce must not dispatch a hint through blur');
+      assert.equal(hints.requests.length, 7, 'Skipping before the debounce must not dispatch a hint through blur');
       assert.equal(await field.inputValue(), ''); assert.equal(await hint.count(), 0);
 
       assert.equal(await responseCount(page), 0);

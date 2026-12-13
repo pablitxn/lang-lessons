@@ -17,6 +17,23 @@ test('entering practice uses an atomic own-account command and keeps call state 
   assert.deepEqual(await client.practice.current(), { session, callState: 'active' });
 });
 
+test('entry requests a written stream explicitly, accepts legacy omission and rejects malformed receipts', async () => {
+  const session = { sessionId: 'saved', mode: 'sentence', status: 'open', revision: 3 };
+  const input = { mode: 'sentence', operationId: 'visit' } as const;
+  const response = { session, callState: 'none' };
+  const enter = (extra: object) => createApplicationClient(async (path, init) => {
+    assert.equal(path, '/api/learning/session/enter');
+    assert.equal(new Headers(init?.headers).get('x-learning-written-stream'), 'open');
+    assert.deepEqual(JSON.parse(String(init?.body)), input);
+    return Response.json({ ...response, ...extra });
+  }).practice.enter(input, true);
+  assert.deepEqual(await enter({}), response);
+  assert.deepEqual(await enter({ writtenStreamId: 'issued' }), { ...response, writtenStreamId: 'issued' });
+  for (const writtenStreamId of [null, 1, '', 'bad\nstream', 'x'.repeat(257)]) {
+    await assert.rejects(enter({ writtenStreamId }), /Invalid usage stream/);
+  }
+});
+
 test('practice entry rejects foreign modes, closed records and invented call states', async () => {
   const session = { sessionId: 'saved', mode: 'verb-image', status: 'open', revision: 0 };
   for (const result of [{ session, callState: 'none' },

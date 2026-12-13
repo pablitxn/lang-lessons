@@ -6,12 +6,12 @@ preserves the existing English curriculum, data and provider-evidence boundaries
 
 | Existing capability | French implementation |
 | --- | --- |
-| Picture and visible-word verb practice | Separate 25-verb curriculum; infinitive, present je/j’, past participle |
+| Picture and visible-word verb practice | Separate 25-verb curriculum; infinitive, present je/j’ without the pronoun, masculine singular past participle |
 | Real photographs, expansion, preload and history | Reviewed local photograph reuse with French contextual cues and provenance |
 | Typed form checks and sound help | Accent-sensitive NFC comparison, IPA and Spanish pronunciation guidance |
 | Oral meaning, pronunciation and original sentences | French-specific rubric, independent audio evidence, stale-attempt rejection |
 | Reference and completion dictionary | Full present conjugation, auxiliary/agreement notes, attributed French entries |
-| Sentence translation, tense and explanation | Six French constructions, Spanish prompts, all nine difficulty pairs per construction |
+| Sentence translation, tense and explanation | Nine French constructions, Spanish prompts, all nine difficulty pairs per construction |
 | Written hints and tutor | Spanish coaching, canonical session language and no-answer-leak policy |
 | Account preferences | Persistent learningLanguage, legacy English default and field-level offline merging |
 | Drafts, photos and progress | Canonical account + mode + language sessions; existing IndexedDB scope retained |

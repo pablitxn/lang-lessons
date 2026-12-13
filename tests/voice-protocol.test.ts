@@ -76,6 +76,8 @@ for (const mode of ['verb-image', 'verb-visible'] as const) test(`${mode} sends 
     assert.ok(response.instructions.includes('had bought'));
     assert.ok(response.instructions.includes('had been buying'));
     assert.match(response.instructions, /does not by itself evidence bought/);
+    assert.doesNotMatch(response.instructions, /"image":|"attribution":|What message do you want to express/);
+    assert.equal(response.instructions.includes('"cueContext"'), mode === 'verb-image');
   } finally { s.protocol.dispose(); }
 });
 
@@ -187,6 +189,55 @@ test('validated coaching waits for actual output-buffer completion before resolv
   assert.ok(s.events.some(event => event.type === 'intent' && event.intent === 'question-resolved'));
   assert.equal(s.events.filter(event => event.type === 'response-pending').at(-1)?.count, 0); s.protocol.dispose();
 });
+for (const phase of ['queued', 'playing', 'generated'] as const) test(`interrupting a ${phase} tutor answer unblocks the next attempt once`, () => {
+  const s = setup(new FakeClock());
+  s.protocol.askQuestion({ ...verbContext(), requestId: 'question', text: 'Can you help?' });
+  const requestId = s.requestId();
+  s.finish(requestId, { requestId, text: 'Think of a situation you know.' });
+  const response = { id: 'speech-id', metadata: { request_id: s.requestId() } };
+  if (phase !== 'queued') {
+    s.receive({ type: 'response.created', response });
+    s.receive({ type: 'output_audio_buffer.started', response_id: response.id });
+  }
+  if (phase === 'generated') s.receive({ type: 'response.done', response: { ...response, status: 'completed' } });
+  s.receive({ type: 'input_audio_buffer.speech_started', item_id: 'next' });
+  s.receive({ type: 'output_audio_buffer.cleared', response_id: response.id });
+  s.receive({ type: 'output_audio_buffer.stopped', response_id: response.id });
+  assert.equal(s.events.filter(e => e.type === 'intent' && e.intent === 'question-resolved').length, 1);
+  assert.equal(s.events.filter(e => e.type === 'response-pending').at(-1)?.count, 0);
+  assert.equal(s.sent.filter(e => e.type === 'response.cancel').length, phase === 'playing' ? 1 : 0);
+  assert.equal(s.output.at(-1), false);
+  s.protocol.dispose();
+});
+test('an older valid assessment cannot speak over a new turn or put it into question mode', () => {
+  const s = setup(new FakeClock());
+  s.receive({ type: 'input_audio_buffer.speech_started', item_id: 'first' });
+  s.receive({ type: 'input_audio_buffer.speech_stopped', item_id: 'first' });
+  s.protocol.submit({ ...verbContext(), kind: 'utterance', text: 'buy', utteranceId: 'first', inputId: 'first', attempts: [ref] });
+  const requestId = s.requestId();
+  s.receive({ type: 'input_audio_buffer.speech_started', item_id: 'second' });
+  s.finish(requestId, { requestId, intent: 'question', coachText: 'Think of a clear situation.',
+    results: [{ obligation: ref.obligation, status: 'accepted', audioClear: true, feedback: 'Clear.' }] });
+  assert.equal(s.events.find(e => e.type === 'assessment')?.batch.results[0]?.status, 'accepted');
+  assert.equal(s.events.some(e => e.type === 'intent' && e.intent === 'question'), false);
+  assert.equal(s.sent.filter(e => e.type === 'response.create').length, 1);
+  s.protocol.dispose();
+});
+test('a conflicting response ID cannot finish a correlated assessment', () => {
+  const s = setup(new FakeClock());
+  s.receive({ type: 'input_audio_buffer.speech_started', item_id: 'audio' });
+  s.protocol.submit({ ...verbContext(), kind: 'utterance', text: 'buy', utteranceId: 'audio', inputId: 'speech', attempts: [ref] });
+  const requestId = s.requestId();
+  const response = { id: 'expected', metadata: { request_id: requestId } };
+  s.receive({ type: 'response.created', response });
+  const result = { requestId, intent: 'practice', results: [{ obligation: ref.obligation, status: 'accepted', audioClear: true, feedback: 'Clear.' }] };
+  s.finish(requestId, result);
+  assert.equal(s.events.some(e => e.type === 'assessment'), false);
+  s.receive({ type: 'response.done', response: { ...response, status: 'completed',
+    output: [{ type: 'function_call', name: 'report_lesson_result', arguments: JSON.stringify(result) }] } });
+  assert.equal(s.events.find(e => e.type === 'assessment')?.batch.results[0]?.status, 'accepted');
+  s.protocol.dispose();
+});
 test('malformed provider JSON and unrequested audio never become trusted feedback', () => {
   const s = setup(); s.protocol.receive('{invalid'); s.receive({ type: 'output_audio_buffer.started', response_id: 'unknown' });
   assert.ok(s.events.some(event => event.type === 'error' && event.code === 'invalid-event'));
@@ -267,7 +318,22 @@ test('rejected pre-translation question coaching never creates an audio response
     const id = s.requestId(); s.finish(id, { requestId: id, text: 'Start with I have.' });
     assert.equal(s.sent.filter(event => event.type === 'response.create').length, 1);
     assert.equal(s.events.some(event => event.type === 'feedback' && event.text === 'Start with I have.'), false);
+    assert.equal(s.events.filter(event => event.type === 'intent' && event.intent === 'question-resolved').length, 1);
+    assert.equal(s.events.some(event => event.type === 'error'), false);
   } finally { s.protocol.dispose(); }
+});
+test('interrupting a question before its text arrives releases its hold without closing a newer question', () => {
+  const s = setup(new FakeClock());
+  s.protocol.askQuestion({ ...verbContext(), requestId: 'first', text: 'Can you explain?' });
+  const first = s.requestId();
+  s.receive({ type: 'input_audio_buffer.speech_started', item_id: 'interruption' });
+  s.receive({ type: 'input_audio_buffer.speech_stopped', item_id: 'interruption' });
+  s.protocol.askQuestion({ ...verbContext(), requestId: 'second', text: 'What else can I say?' });
+  s.finish(first, { requestId: first, text: 'Stale explanation.' });
+  assert.deepEqual(s.events.filter(event => event.type === 'intent').map(event => event.intent),
+    ['question', 'question-resolved', 'question']);
+  assert.equal(s.events.some(event => event.type === 'feedback'), false);
+  s.protocol.dispose();
 });
 test('transcription timeout fails closed and never advances a completed exercise', () => {
   const clock = new FakeClock(); let advances = 0;
@@ -313,6 +379,7 @@ test('pre-translation assessment feedback and hints use the same reviewed envelo
       const id = s.requestId(); s.finish(id, kind === 'assessment' ? { requestId: id, results: [], intent: 'question', coachText: 'Start with I have.' } : { requestId: id, text: 'Start with I have.' });
       assert.equal(s.sent.filter(event => event.type === 'response.create').length, 1);
       assert.equal(s.events.some(event => event.type === 'feedback' && event.text === 'Start with I have.'), false);
+      assert.equal(s.events.some(event => event.type === 'intent' && event.intent === 'question'), false);
     } finally { s.protocol.dispose(); }
   }
   const s = setup(); const context = sentenceContext(); s.protocol.setContext(context);

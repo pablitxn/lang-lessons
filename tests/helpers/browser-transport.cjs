@@ -38,7 +38,11 @@ async function installBrowserTransport(context, origin, options = {}) {
           if (!existing) sessions.set(id, { mode: body.mode, status: 'open', revision: 0, journal: 0, epoch: 0, close: null });
           currentSessionId = id;
           const selected = sessions.get(id);
-          result = { session: { sessionId: id, mode: selected.mode, status: selected.status, revision: selected.revision }, callState: 'none' }; break;
+          result = { session: { sessionId: id, mode: selected.mode, status: selected.status, revision: selected.revision }, callState: 'none' };
+          if (request.headers()['x-learning-written-stream'] === 'open') {
+            result.writtenStreamId = `fixture-stream-${++sequence}`;
+          }
+          break;
         }
         case '/api/learning/session/current': {
           const selected = sessions.get(currentSessionId);

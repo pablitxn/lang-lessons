@@ -4,13 +4,15 @@ import type { AddressInfo } from 'node:net';
 import { request } from 'node:http';
 import { createRealtimeServer, readBrokerConfig, type BrokerConfig } from '../server/realtime';
 import type { BrokerAuthority } from '../server/broker/authority';
+import { RepositoryError } from '../server/data/database';
+import type { ProviderCapture } from '../server/provider-capture';
 import type { CallSegmentRef } from '../src/contracts';
 
 const origin = 'http://127.0.0.1:5174';
 const config: BrokerConfig = { enabled: true, apiKey: 'injected-test-secret', model: 'fixture-model', allowedOrigins: [origin], maxDurationSeconds: 600 };
 const answer = () => new Response('v=0\r\nfixture-answer', { headers: { Location: '/v1/realtime/calls/rtc_fixture' } });
-async function broker(t: TestContext, configuration = config, fetcher: typeof fetch = async () => answer(), authority?: BrokerAuthority) {
-  const server = createRealtimeServer(configuration, fetcher, undefined, undefined, authority);
+async function broker(t: TestContext, configuration = config, fetcher: typeof fetch = async () => answer(), authority?: BrokerAuthority, capture?: ProviderCapture) {
+  const server = createRealtimeServer(configuration, fetcher, undefined, undefined, authority, capture);
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -226,6 +228,94 @@ test('release requires the matching token and a confirmed provider hangup before
   assert.notEqual(first.releaseToken, second.releaseToken);
   assert.equal((await b.end(first.releaseToken)).status, 403); assert.equal(hangups, 1);
   assert.equal((await b.end(second.releaseToken)).status, 200); assert.equal(hangups, 2); assert.equal(creations, 2);
+});
+
+test('an owned late release closes only its historical call while another learner holds the lease', { timeout: 5000 }, async t => {
+  const receipts = new Map<string, Awaited<ReturnType<BrokerAuthority['authorizeRelease']>>>();
+  let observeRelease = () => {};
+  const authority: BrokerAuthority = {
+    authenticate: async request => ({ userId: String(request.headers['x-fixture-user']) }),
+    async reserve(identity, segment, token) {
+      const binding = { identity, segment: segment as CallSegmentRef, tokenDigest: token };
+      receipts.set(token, { binding, state: 'reserved', providerCallId: null });
+      return binding;
+    },
+    async created(binding, providerCallId) { receipts.set(binding.tokenDigest, { binding, state: 'created', providerCallId }); },
+    async ended(binding) { receipts.get(binding.tokenDigest)!.state = 'ended'; },
+    async rejected(binding) { receipts.get(binding.tokenDigest)!.state = 'rejected'; },
+    async isEnded(binding) { return receipts.get(binding.tokenDigest)!.state === 'ended'; },
+    async authorizeRelease(identity, token) {
+      const receipt = receipts.get(token);
+      if (receipt?.binding.identity.userId !== identity.userId) throw new RepositoryError('forbidden');
+      observeRelease();
+      return { ...receipt };
+    },
+  };
+  let creations = 0;
+  const hangups: string[] = [];
+  const stopped: string[] = [];
+  let retryBarrier = Promise.resolve();
+  const b = await broker(t, config, async url => {
+    if (String(url).endsWith('/hangup')) {
+      hangups.push(String(url));
+      await retryBarrier;
+      return new Response(null, { status: hangups.length === 1 ? 502 : 200 });
+    }
+    return new Response('v=0\r\nanswer', { headers: { Location: `/v1/realtime/calls/rtc_${++creations}` } });
+  }, authority, {
+    start: (_, id) => ({ async stop() { stopped.push(id); } }), async shutdown() {},
+  });
+  const a = { 'x-fixture-user': 'first' };
+  const other = { 'x-fixture-user': 'second' };
+  const start = (headers: typeof a) => b.post({ sdp: 'v=0\r\noffer', segment: {
+    sessionId: headers['x-fixture-user'], segmentId: `segment-${headers['x-fixture-user']}`, connectionEpoch: 1,
+  } }, headers);
+  const first = await (await start(a)).json();
+  assert.equal((await start(other)).status, 429);
+  const later = Date.now() + (config.maxDurationSeconds + 1) * 1000;
+  t.mock.method(Date, 'now', () => later);
+  const second = await (await start(other)).json();
+  assert.equal(creations, 2);
+  assert.equal((await b.end(first.releaseToken, other)).status, 403);
+  const old = receipts.get(first.releaseToken)!;
+  for (const providerCallId of [null, 'rtc_2', '../rtc_invalid']) {
+    receipts.set(first.releaseToken, { ...old, providerCallId });
+    assert.equal((await b.end(first.releaseToken, a)).status, 409);
+  }
+  receipts.set(first.releaseToken, old);
+  assert.equal(hangups.length, 0);
+  assert.equal((await b.end(first.releaseToken, a)).status, 502);
+  assert.equal(receipts.get(first.releaseToken)?.state, 'created');
+  // Both attempts must see the unconfirmed receipt while the first retry is in flight.
+  retryBarrier = new Promise<void>(resolve => {
+    let received = 0;
+    observeRelease = () => { if (++received === 2) setImmediate(resolve); };
+  });
+  const retries = await Promise.all([b.end(first.releaseToken, a), b.end(first.releaseToken, a)]);
+  assert.deepEqual(retries.map(response => response.status), [200, 200]);
+  assert.deepEqual(await (await b.end(first.releaseToken, a)).json(), { ended: true });
+  assert.deepEqual(hangups, Array(2).fill('https://api.openai.com/v1/realtime/calls/rtc_1/hangup'));
+  assert.deepEqual(stopped, ['rtc_1']);
+  assert.equal(receipts.get(second.releaseToken)?.state, 'created');
+  assert.equal((await start(a)).status, 429);
+  assert.equal((await b.end(second.releaseToken, other)).status, 200);
+  assert.equal(hangups.at(-1), 'https://api.openai.com/v1/realtime/calls/rtc_2/hangup');
+  assert.deepEqual(stopped, ['rtc_1', 'rtc_2']);
+});
+
+test('an already absent WebRTC call releases only on the exact provider code for the known call', async t => {
+  for (const [status, code, absent] of [
+    [404, 'call_id_not_found', true], [404, 'model_not_found', false], [404, null, false],
+    [404, ['call_id_not_found'], false], [500, 'call_id_not_found', false],
+  ] as const) {
+    const b = await broker(t, config, async url => String(url).endsWith('/rtc_fixture/hangup')
+      ? Response.json({ error: { code, message: 'PRIVATE_PROVIDER_MESSAGE' } }, { status }) : answer());
+    const first = await (await b.post()).json();
+    const result = await b.end(first.releaseToken);
+    assert.equal(result.status, absent ? 200 : 502);
+    assert.doesNotMatch(await result.text(), /PRIVATE_PROVIDER_MESSAGE|call_id_not_found/);
+    assert.equal((await b.post()).status, absent ? 200 : 429);
+  }
 });
 
 test('failed hangup preserves the lease and an explicit release retry can recover it', async t => {

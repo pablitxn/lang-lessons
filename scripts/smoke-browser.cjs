@@ -18,17 +18,46 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
       page.on('pageerror', error => errors.push(error.message));
       const response = await page.goto(`${origin}/`, { waitUntil: 'networkidle' }); assert.equal(response.status(), 200);
       await page.getByRole('heading', { name: 'Choose a lesson', exact: true }).waitFor();
+      const home = page.getByRole('link', { name: 'English practice home', exact: true });
+      const mark = home.locator('img.brand-mark');
+      const favicon = await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href');
+      assert.equal(favicon, '/favicon.svg');
+      assert.equal(await mark.getAttribute('src'), favicon);
+      assert.equal(await mark.getAttribute('alt'), '');
+      await mark.evaluate(image => image.decode());
       const lessons = page.getByRole('navigation', { name: 'Lessons', exact: true });
       assert.equal(await page.getByRole('button', { name: 'Preferences', exact: true }).isEnabled(), true);
       assert.equal(await page.locator('.ll-dock').count(), 0);
       for (const name of ['Picture', 'Verb', 'Sentence']) assert.equal(await lessons.getByRole('link', { name: `Start ${name} practice`, exact: true }).count(), 1);
+      const tools = page.getByRole('navigation', { name: 'Learning tools', exact: true });
+      const cards = await lessons.boundingBox();
+      const bar = await tools.boundingBox();
+      assert.ok(cards.y + cards.height < bar.y, `All three lessons clear the fixed tools before scrolling: ${JSON.stringify({ viewport, cards, bar })}`);
+      const cover = lessons.locator('img');
+      await cover.evaluate(image => image.decode());
+      assert.ok(await cover.evaluate(image => image.naturalWidth > 0 && image.getAttribute('alt') === ''), 'The decorative photo is available');
+      await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      const enlarged = await tools.evaluate(element => ({
+        fits: element.scrollWidth <= element.clientWidth && document.documentElement.scrollWidth <= innerWidth,
+        clearance: document.documentElement.scrollHeight - document.querySelector('.lesson-cards').getBoundingClientRect().bottom - element.offsetHeight,
+      }));
+      assert.ok(enlarged.fits && enlarged.clearance >= 0, 'Enlarged text preserves footer labels and access to the last lesson');
+      await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
       await page.getByRole('button', { name: 'Your progress', exact: true }).click();
       await page.getByRole('dialog', { name: 'Progress', exact: true }).waitFor();
       await page.keyboard.press('Escape');
-      await page.getByRole('button', { name: 'Reference table', exact: true }).click();
-      await page.getByRole('dialog', { name: 'Reference', exact: true }).waitFor();
-      assert.equal(await page.getByRole('dialog', { name: 'Reference', exact: true }).locator('tbody tr').count(), 13);
+      await page.getByRole('button', { name: 'Resources', exact: true }).click();
+      const reference = page.getByRole('dialog', { name: 'Resources', exact: true });
+      await reference.getByRole('article', { name: 'Present simple' }).waitFor();
+      if (viewport.width <= 740) await reference.getByRole('button', { name: 'Índice', exact: true }).click();
+      await reference.getByRole('button', { name: 'Tabla comparativa', exact: true }).click();
+      assert.equal(await reference.locator('tbody tr').count(), 13);
+      const closeTable = reference.getByRole('button', { name: 'Close resources', exact: true });
+      const beforeScroll = await closeTable.boundingBox();
+      await reference.locator('tbody tr').last().scrollIntoViewIfNeeded();
+      assert.deepEqual(await closeTable.boundingBox(), beforeScroll, 'The close control stays visible at the end of the guide');
       await page.keyboard.press('Escape');
+      await tools.locator('table').waitFor({ state: 'detached' });
       assert.equal(transport.statusRequests, 0); assert.equal(transport.sessionRequests, 0);
       assert.equal((await inspectTransport(page)).mediaCalls, 0);
       assert.doesNotMatch(await page.locator('body').innerText(), /mock|session mode|local development|make english feel natural/i);
@@ -97,7 +126,19 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
       await page.getByRole('button', { name: 'Close preferences', exact: true }).click();
 
       for (const name of ['Picture', 'Verb', 'Sentence']) {
+        // Simulate a transient failure on the first lazy module without relying on bundle names.
+        const testRetry = name === 'Picture' && viewport.width === 390;
+        const blockScripts = route => route.request().resourceType() === 'script' ? route.abort('failed') : route.fallback();
+        if (testRetry) await page.route('**/*', blockScripts);
         await lessons.getByRole('link', { name: `Start ${name} practice`, exact: true }).click();
+        if (testRetry) {
+          const retry = page.getByRole('button', { name: 'Try opening lesson again', exact: true });
+          await retry.waitFor();
+          assert.equal(transport.statusRequests, 0);
+          assert.equal(transport.sessionRequests, 0);
+          await page.unroute('**/*', blockScripts);
+          await retry.click();
+        }
         const heading = page.getByRole('heading', { name: `${name} practice`, exact: true, level: 1 });
         await heading.waitFor();
         assert.equal(await heading.innerText(), name);
@@ -110,6 +151,11 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
         assert.ok(backBounds.height >= 44, 'Back navigation retains its touch target');
         const voiceBadge = page.getByRole('button', { name: 'Voice unavailable', exact: true });
         await voiceBadge.waitFor();
+        if (viewport.height < 500) {
+          const panel = await page.locator('.lesson-panel').boundingBox();
+          const lastAnswer = await page.getByRole('textbox').last().boundingBox();
+          assert.ok(lastAnswer.y + lastAnswer.height < panel.y + panel.height, `${name} answers fit the short landscape viewport`);
+        }
         assert.equal(await voiceBadge.isDisabled(), true);
         assert.equal(await voiceBadge.innerText(), '');
         assert.equal(await page.locator('.voice-call-bar').count(), 0);
@@ -123,23 +169,34 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
         assert.equal(transport.learningCalls.includes('/api/learning/session/start-call'), false);
         if (viewport.width === 390 && name === 'Sentence') await page.screenshot({ path: '/tmp/lang-lessons-voice-unavailable.png' });
         const next = page.getByRole('button', { name: name === 'Sentence' ? 'Next sentence' : name === 'Picture' ? 'Next image' : 'Next word', exact: true });
-        if (name === 'Sentence') assert.equal((await next.innerText()).trim(), '→');
-        else assert.equal(await next.locator('svg[aria-hidden="true"]').count(), 1);
+        assert.equal(await next.locator('svg[data-icon="arrowRight"][aria-hidden="true"]').count(), 1);
         assert.equal(await page.locator('.ll-dock').count(), 0);
         assert.equal(await page.getByRole('button', { name: 'Your progress', exact: true }).count(), 0);
-        assert.equal(await page.getByRole('button', { name: 'Reference table', exact: true }).count(), 0);
+        assert.equal(await page.getByRole('button', { name: /^(Resources|Reference table)$/ }).count(), 0);
         if (viewport.width === 390 && name === 'Sentence') await page.screenshot({ path: '/tmp/lang-lessons-compact-sentence-390.png', fullPage: true });
         if (name !== 'Sentence') {
           const exercise = page.locator('.verbs-lesson');
           const verbId = await exercise.getAttribute('data-verb');
-          const expectedPast = verbContent.verbs.find(verb => verb.lemma === verbId).forms.past[0].text;
+          const forms = verbContent.verbs.find(verb => verb.lemma === verbId).forms;
           const past = page.getByRole('textbox', { name: 'Past', exact: true });
           await past.fill('zzzz');
           await past.press('Enter');
           await exercise.locator('.ll-incorrect').first().waitFor();
-          await past.fill(expectedPast);
+          await past.fill(forms.past[0].text);
           await past.press('Enter');
           await exercise.locator('.ll-correct').first().waitFor();
+          if (name === 'Verb' && viewport.height < 500) {
+            const participle = page.getByRole('textbox', { name: 'Past participle', exact: true });
+            await participle.fill(forms.participle[0].text);
+            await participle.press('Enter');
+            const advance = exercise.getByRole('button', { name: 'Next verb', exact: true });
+            await advance.scrollIntoViewIfNeeded();
+            const panel = page.locator('.lesson-panel');
+            assert.ok(await panel.evaluate(element => element.scrollTop > 0));
+            await advance.click();
+            await exercise.locator('.verb-completion').waitFor({ state: 'detached' });
+            assert.equal(await panel.evaluate(element => element.scrollTop), 0, 'Next verb returns to the prompt');
+          }
           assert.doesNotMatch(await exercise.innerText(), /This response could not be processed/);
           assert.equal(transport.sessionRequests, 0);
           assert.equal((await inspectTransport(page)).mediaCalls, 0);

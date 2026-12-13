@@ -25,6 +25,7 @@ test('professor daily pages preserve independent cursors, server policy and requ
     async function select(day = '2026-10-18') { await page.getByLabel('Progress day', { exact: true }).fill(day); await page.getByRole('button', { name: 'Show day', exact: true }).click(); }
     const daily = page.getByRole('region', { name: 'Daily progress', exact: true });
     const history = page.getByRole('region', { name: 'Session history', exact: true });
+    const record = daily.getByRole('region', { name: 'Written results' }).locator('summary').first();
     for (const width of [320, 390, 844, 1024]) {
       await page.setViewportSize({ width, height: 640 }); await open();
       assert.equal(await page.getByLabel('Progress day', { exact: true }).inputValue(), '');
@@ -32,6 +33,10 @@ test('professor daily pages preserve independent cursors, server policy and requ
       await select(); await daily.getByText('2026-10-18', { exact: true }).waitFor();
       for (const duration of ['10 s', '20 s', '25 s']) assert.equal(await daily.getByText(duration, { exact: true }).count(), 1);
       assert.equal(await daily.getByText('30 s', { exact: true }).count(), 0);
+      await record.getByText('Translation', { exact: true }).waitFor();
+      await record.getByText('23:30 UTC', { exact: true }).waitFor();
+      assert.equal(await daily.getByText('2026-10-18T23:30:00Z', { exact: true }).isVisible(), false);
+      await record.focus(); await page.keyboard.press('Enter');
       await daily.getByText('2026-10-18T23:30:00Z', { exact: true }).waitFor();
       await daily.getByText('typed / client-reported', { exact: true }).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -50,10 +55,14 @@ test('professor daily pages preserve independent cursors, server policy and requ
     assert.deepEqual(await page.evaluate(() => (window as any).p3DailyRequests.daily.at(-1).input), { day: '2026-10-19', eventCursor: null, sessionCursor: null });
     await open('mixed-zones'); await select();
     await daily.getByText('Historical attribution timezones for this date: America/New_York, Europe/Paris.', { exact: false }).waitFor();
-    await daily.getByText('America/New_York', { exact: true }).waitFor();
+    await record.click(); await daily.getByText('America/New_York', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Next written results', exact: true }).click();
-    await daily.getByText('Europe/Paris', { exact: true }).waitFor();
+    await record.getByText('Result invalidated', { exact: true }).waitFor();
+    await record.click(); await daily.getByText('Europe/Paris', { exact: true }).waitFor();
     assert.equal(await daily.getByText('America/New_York', { exact: true }).count(), 0);
+    await select('2026-10-18');
+    await daily.getByText('accepted', { exact: true }).waitFor();
+    assert.deepEqual(await page.evaluate(() => (window as any).p3DailyRequests.daily.at(-1).input), { day: '2026-10-18', eventCursor: null, sessionCursor: null });
     await open('late-day'); await select('2026-10-17'); await select();
     await daily.getByText('2026-10-18', { exact: true }).waitFor(); await page.waitForTimeout(900);
     assert.equal(await daily.getByText('first-student 2026-10-17 daily-first comment', { exact: true }).count(), 0);
@@ -69,9 +78,9 @@ test('professor daily pages preserve independent cursors, server policy and requ
       await region.getByRole('alert').waitFor(); await region.getByRole('button', { name: 'Try again', exact: true }).click();
       await region.getByText(scenario === 'error' ? '2026-10-18' : 'first-student history first', { exact: true }).waitFor();
     }
-    await open('orientative-missing'); await select(); await daily.getByText('Tutor duration (orientative)', { exact: true }).waitFor();
+    await open('orientative-missing'); await select(); await daily.getByText('Tutor time', { exact: true }).waitFor();
     assert.equal(await daily.getByText('Unavailable', { exact: true }).count(), 2);
-    await daily.getByText('Tutor and combined duration are orientative client measurements, not server-verified.', { exact: false }).waitFor();
+    await daily.getByText('Tutor and combined times are browser estimates.', { exact: false }).waitFor();
     await open('orientative'); await select(); await daily.getByText('20 s', { exact: true }).waitFor();
     await open('loading'); await select(); await daily.getByRole('status').filter({ hasText: 'Loading' }).waitFor();
     await daily.getByText('2026-10-18', { exact: true }).waitFor();

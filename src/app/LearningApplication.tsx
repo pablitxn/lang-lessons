@@ -1,21 +1,32 @@
 import { CredentialLinkActions } from './CredentialLinks';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { LoadingStatus } from '../ui/LoadingStatus';
+import { BrandMark } from '../ui/BrandMark';
+import { Notice } from '../ui/Notice';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StudentApplication } from './StudentApplication';
-import { createBrowserProgressBinding } from './browser-progress';
-import type { LessonRenderer } from './LessonSession';
+import { createLessonLoader, type LessonFactory } from './lesson-assets';
 import type { PersistedSessionServices, SessionProgressBinding } from './PersistedLesson';
-import { AccountShell, type AccountState } from '../features/accounts';
+import { AccountShell, type AccountState } from '../features/accounts/AccountShell';
 import { ProfileSettings } from '../features/accounts/ProfileSettings';
-import { AdminUsers } from '../features/administration';
-import { ProfessorStudents } from '../features/professor';
 import { ApplicationRequestError, createApplicationClient } from '../platform/application-client';
 import { createIssuedProgressSender } from '../foundation/issued-progress';
 import type { CurrentUser, PracticeEvent, ProgressBatchResult } from '../contracts';
 export type DurableProgressFactory = (actorId: string, sessionId: string, send: (events: readonly PracticeEvent[]) => Promise<ProgressBatchResult>) => SessionProgressBinding | Promise<SessionProgressBinding>;
 
+function PanelUnavailable() {
+  return <Notice tone="error" actions={<button className="quiet-button" onClick={() => location.reload()}>Reload page</button>}>
+    This page could not be loaded. Check your connection and reload the page.
+  </Notice>;
+}
+const AdminUsers = lazy(() => import('../features/administration')
+  .then(module => ({ default: module.AdminUsers })).catch(() => ({ default: PanelUnavailable })));
+const ProfessorStudents = lazy(() => import('../features/professor')
+  .then(module => ({ default: module.ProfessorStudents })).catch(() => ({ default: PanelUnavailable })));
+
 /** A configured server activates the real account path. Missing policy never becomes an auth grant. */
-export function LearningApplication({ renderLesson, progressFactory }: { renderLesson: LessonRenderer; progressFactory?: DurableProgressFactory }) {
-  const [enabled, setEnabled] = useState<boolean | null>(null);
+export function LearningApplication({ loadLesson, progressFactory }: { loadLesson: LessonFactory; progressFactory?: DurableProgressFactory }) {
+  const [enabled, setEnabled] = useState<boolean | 'failed' | null>(null);
+  const [configAttempt, setConfigAttempt] = useState(0);
   const [state, setState] = useState<AccountState>({ status: 'loading' });
   const authEpoch = useRef(0);
   const authenticationGeneration = useRef(0);
@@ -47,9 +58,9 @@ export function LearningApplication({ renderLesson, progressFactory }: { renderL
     void client.json('/api/learning/config').then(value => {
       if (!value || typeof value !== 'object' || !('accountsEnabled' in value) || typeof value.accountsEnabled !== 'boolean') throw new Error('Invalid configuration');
       if (!alive) return; setEnabled(value.accountsEnabled); if (value.accountsEnabled) void refresh();
-    }).catch(() => { if (alive) { setEnabled(true); setState({ status: 'error' }); } });
+    }).catch(() => { if (alive) setEnabled('failed'); });
     return () => { alive = false; };
-  }, [client, refresh]);
+  }, [client, refresh, configAttempt]);
   const user = state.status === 'authenticated' ? state.user : null;
   const updateProfile = useCallback((next: CurrentUser) => {
     setState(previous => previous.status === 'authenticated' && previous.user.id === next.id
@@ -57,27 +68,65 @@ export function LearningApplication({ renderLesson, progressFactory }: { renderL
   }, []);
   const currentActor = useRef<string | null>(null); currentActor.current = user?.id ?? null;
   const services = useMemo<PersistedSessionServices | undefined>(() => user ? {
-    actorId: user.id, commands: client.commands, enter: client.practice.enter, current: client.practice.current,
+    actorId: user.id, commands: client.commands, enter: input => client.practice.enter(input, !progressFactory), current: client.practice.current,
+    loadLesson: createLessonLoader(async (mode, language, preparePicture) => {
+      // Fetch the store alongside the renderer. Only bind it after session validation.
+      const [renderer] = await Promise.all([
+        loadLesson(mode, language, preparePicture), import('./LessonSession'), progressFactory ? undefined : import('./browser-progress'),
+      ]);
+      return renderer;
+    }),
     reconcileClose: sessionId => client.recovery.reconcile(sessionId, 'finalize', new AbortController().signal).then(() => {}),
     reportCall: async (segment, intervals) => { await client.json('/api/learning/usage/client-call', { segment, intervals }, AbortSignal.timeout(5000)); },
-    progress: (sessionId, mode, language) => {
+    ...(!progressFactory && { prepareSnapshots: async () => {
+      const { createIndexedDbWrittenSnapshotStore } = await import('../features/progress/written-snapshot-store');
+      const snapshots = createIndexedDbWrittenSnapshotStore();
+      await snapshots.prepare();
+      return snapshots;
+    } }),
+    progress: async (sessionId, mode, language, writtenStreamId, snapshots) => {
       const send = createIssuedProgressSender({ issue: client.issue, send: client.send });
-      return progressFactory ? progressFactory(user.id, sessionId, send) : createBrowserProgressBinding({
-        actorId: user.id, sessionId, language: language ?? 'en', ...(mode ? { mode } : {}), send, usage: client.usage, readFence: () => client.readFence(sessionId),
+      if (progressFactory) return progressFactory(user.id, sessionId, send);
+      const { createBrowserProgressBinding } = await import('./browser-progress');
+      return createBrowserProgressBinding({
+        actorId: user.id, sessionId, language: language ?? 'en', ...(mode ? { mode } : {}), send, usage: client.usage, writtenStreamId, snapshots,
+        readFence: () => client.readFence(sessionId),
         isCurrentUser: () => currentActor.current === user.id,
       });
     },
-  } : undefined, [user?.id, client, progressFactory]);
-  if (enabled === false) return <p role="alert">The account service is unavailable. Practice cannot open until it is configured.</p>;
-  if (enabled === null) return <p role="status">Opening Lang Lessons…</p>;
-  if (signingOut && !user) return <p role="status">Signing out…</p>;
-  if (user?.role === 'student' && services) return <StudentApplication user={user} key={JSON.stringify([user.id, user.role, user.capabilities])} renderLesson={renderLesson} services={services} client={client} onSignOut={signOut} onProfileUpdated={updateProfile} />;
-  return <AccountShell state={state} loginApi={client.login} onSignOut={signOut} profileSettings={user ? <ProfileSettings user={user} onSave={client.profile.update} onUpdated={updateProfile} /> : undefined} onAuthenticated={next => { authenticationGeneration.current++; authEpoch.current++; setState({ status: 'authenticated', user: next }); }}>
+  } : undefined, [user?.id, client, loadLesson, progressFactory]);
+  if (enabled === false || enabled === 'failed') return <main className="p3-accounts">
+    <div className="p3-account-notice">
+      <div className="p3-login-brand"><BrandMark />Lang Lessons</div>
+      <h1>Practice is unavailable</h1>
+      <Notice tone="error" actions={<button type="button" className="p3-primary-button" onClick={() => {
+        setEnabled(null); setConfigAttempt(value => value + 1);
+      }}>Try again</button>}>
+        {enabled === false ? 'The account service is unavailable. Practice cannot open until it is configured.'
+          : 'We couldn’t reach Lang Lessons. Check your connection and try again.'}
+      </Notice>
+    </div>
+  </main>;
+  if (enabled === null || state.status === 'loading') return <LoadingStatus variant="page">
+    {enabled === null ? 'Opening Lang Lessons…' : 'Checking your account…'}
+  </LoadingStatus>;
+  if (signingOut && !user) return <LoadingStatus variant="page">Signing out…</LoadingStatus>;
+  if (user?.role === 'student' && services) return <StudentApplication user={user} key={JSON.stringify([user.id, user.role, user.capabilities])} services={services} client={client} onSignOut={signOut} onProfileUpdated={updateProfile} />;
+  return <AccountShell state={state} loginApi={client.login} onSignOut={signOut}
+    onRetry={() => { setState({ status: 'loading' }); void refresh(); }}
+    profileSettings={user ? <ProfileSettings user={user} onSave={client.profile.update} onUpdated={updateProfile} /> : undefined} onAuthenticated={next => { authenticationGeneration.current++; authEpoch.current++; setState({ status: 'authenticated', user: next }); }}>
     <div inert={signingOut}>
-    {user?.role === 'administrator' ? <AdminUsers key={JSON.stringify(user)} user={user} capability="users:list" api={client.administration}
-      credentialActions={target => <CredentialLinkActions key={target.id} userId={target.id} email={target.email} credentialStatus={target.credentialStatus} disabled={target.disabled} json={client.json} />} managementApi={client.management} managementCapabilities={{ create: 'users:manage', changeRole: 'users:manage', deactivate: 'users:manage', reactivate: 'users:manage' }} onAccountChanged={() => { void refresh(); }} />
-      : user?.role === 'professor' ? <ProfessorStudents key={JSON.stringify(user)} user={user} listCapability="students:list" progressCapability="students:feedback:read" api={client.professor} />
-      : <p role="status">Practice synchronization is unavailable. Your saved work has not been discarded.</p>}
+      <Suspense fallback={<LoadingStatus>Loading…</LoadingStatus>}>
+        {user?.role === 'administrator' ? <AdminUsers key={JSON.stringify(user)} user={user} capability="users:list" api={client.administration}
+          credentialActions={target => <CredentialLinkActions key={target.id} userId={target.id} email={target.email}
+            credentialStatus={target.credentialStatus} disabled={target.disabled} json={client.json} />}
+          managementApi={client.management}
+          managementCapabilities={{ create: 'users:manage', changeRole: 'users:manage', deactivate: 'users:manage', reactivate: 'users:manage' }}
+          onAccountChanged={() => { void refresh(); }} />
+          : user?.role === 'professor' ? <ProfessorStudents key={JSON.stringify(user)} user={user}
+              listCapability="students:list" progressCapability="students:feedback:read" api={client.professor} />
+          : <p role="status">Practice synchronization is unavailable. Your saved work has not been discarded.</p>}
+      </Suspense>
     </div>
   </AccountShell>;
 }

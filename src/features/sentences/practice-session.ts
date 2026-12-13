@@ -1,0 +1,341 @@
+import { createSentenceWrittenPractice } from './written-practice';
+import { snapshotIdentity, snapshotObject, type WrittenPracticePort, type WrittenPracticeSnapshot } from '../progress/written-snapshot';
+import type { Tense } from '../../contracts';
+import { createAssessmentProgress } from '../progress/assessment-progress';
+import type { ProgressSink } from '../../contracts';
+import { createAssessmentController, type AssessmentClock, type AssessmentController, type AssessmentSnapshot, type InteractionPatch } from '../../assessment';
+import { guardTranslationHint, guardTranslationFeedback } from '../../assessment/coaching-policy';
+export { TRANSLATION_HINTS, guardTranslationHint } from '../../assessment/coaching-policy';
+import { isQuiet, sameExercise, type Difficulty, type ExerciseContext, type LearnerInput,
+  type LearningLanguage, type SentenceEntry, type SentenceTenseSelection, type VoiceAdapter, type VoiceEvent, type VoiceState } from '../../contracts';
+
+export function matchingSentences(difficulty: Difficulty, sentences: readonly SentenceEntry[], tense: SentenceTenseSelection = 'all'): readonly SentenceEntry[] {
+  return sentences.filter(sentence => sentence.difficulty.grammar === difficulty.grammar
+    && sentence.difficulty.vocabulary === difficulty.vocabulary
+    && (tense === 'all' || sentence.alternatives.some(alternative => alternative.tense === tense)));
+}
+function pick(pool: readonly SentenceEntry[], previous: string | undefined, random: () => number): SentenceEntry {
+  const candidates = pool.length > 1 ? pool.filter(sentence => sentence.id !== previous) : pool;
+  const sample = random();
+  if (!Number.isFinite(sample) || sample < 0 || sample >= 1) throw new RangeError('Random sample must be within [0, 1).');
+  if (!candidates.length) throw new Error('No authored sentence matches both difficulty settings.');
+  return candidates[Math.floor(sample * candidates.length)]!;
+}
+
+export interface SentenceLessonSnapshot {
+  assessment: AssessmentSnapshot;
+  requestedDifficulty: Difficulty;
+  requestedTense: SentenceTenseSelection;
+  nextPoolSize: number;
+  lastResponse: string;
+  notice: string;
+  muted: boolean;
+  hintLevel: 0 | 1 | 2 | 3;
+  hintOrigin: 'none' | 'model' | 'mock' | 'authored-fallback';
+  coachText: string;
+  written: ReturnType<ReturnType<typeof createSentenceWrittenPractice>['getSnapshot']>;
+  writtenRestoreVersion: number;
+}
+export interface SentenceSessionOptions {
+  voice: VoiceAdapter;
+  sessionId: string;
+  difficulty: Difficulty;
+  tense?: SentenceTenseSelection;
+  language?: LearningLanguage;
+  onComplete: (exerciseId: string) => void;
+  progressSink?: ProgressSink;
+  writtenPracticeUserId?: string;
+  onWrittenPracticeChange?: (snapshot: WrittenPracticeSnapshot) => void;
+  /** Root supplies a stable gate for its ordered close preparation. */
+  canWrite?: () => boolean;
+  onProgressError?: () => void;
+  clock?: AssessmentClock;
+  connectionState?: VoiceState;
+  microphoneMuted?: boolean;
+  sentences: readonly SentenceEntry[];
+  random?: () => number;
+}
+export interface SentenceSession extends WrittenPracticePort {
+  editWritten(value: string): void;
+  invalidateWritten(): void;
+  finalizeWritten(expectedDraft?: string): void;
+  selectWrittenTense(tense: Tense): void;
+  getSnapshot(): SentenceLessonSnapshot;
+  subscribe(listener: () => void): () => void;
+  setDifficulty(difficulty: Difficulty): void;
+  setTense(tense: SentenceTenseSelection): void;
+  setInteraction(patch: InteractionPatch): void;
+  setPresentationHold(id: string, held: boolean): void;
+  setMuted(muted: boolean): void;
+  pause(paused: boolean): void;
+  askQuestion(text: string): void;
+  resolveQuestion(): void;
+  requestHint(): boolean;
+  reviseTranslation(): void;
+  next(): boolean;
+  skip(): boolean;
+  dispose(): void;
+}
+
+/** Orchestrates the shared controller; there is no feature-owned evidence reducer. */
+export function createSentenceSession(options: SentenceSessionOptions): SentenceSession {
+  const voice = options.voice;
+  const language = options.language ?? options.sentences[0]?.language ?? 'en';
+  const sentences = options.sentences;
+  const localize = (english: string, spanish: string) => language === 'fr' ? spanish : english;
+  const random = options.random ?? Math.random;
+  let requestedDifficulty = { ...options.difficulty };
+  let requestedTense = options.tense ?? 'all';
+  let sequence = 0;
+  let generation = 1;
+  let disposed = false;
+  let lastResponse = '';
+  let notice = '';
+  let coachText = '';
+  let muted = options.microphoneMuted ?? true;
+  let hintLevel: 0 | 1 | 2 | 3 = 0;
+  let hintOrigin: SentenceLessonSnapshot['hintOrigin'] = 'none';
+  let utterances = new Set<string>();
+  let view: SentenceLessonSnapshot;
+  const listeners = new Set<() => void>();
+  const reportProgress = createAssessmentProgress(options.progressSink, () => { if (!disposed) options.onProgressError?.(); });
+  const identityPrefix = `sentence-${globalThis.crypto.randomUUID()}`;
+  let oralEpoch = crypto.randomUUID();
+  let writtenRestoreVersion = 0;
+  let currentExerciseId = `${identityPrefix}-${generation}`;
+  let nextPool = matchingSentences(requestedDifficulty, sentences, requestedTense);
+  const first = pick(nextPool, undefined, random);
+  function context(sentence: SentenceEntry): ExerciseContext {
+    return { sessionId: options.sessionId, exerciseId: currentExerciseId, generation,
+      mode: 'sentence', stage: 'translation', language, sentence };
+  }
+  function makeWritten(next: ExerciseContext) {
+    if (next.mode !== 'sentence') throw new Error('Expected sentence context.');
+    return createSentenceWrittenPractice({ identity: { sessionId: next.sessionId, exerciseId: next.exerciseId, generation: next.generation }, sentence: next.sentence,
+      ...(options.writtenPracticeUserId ? { userId: options.writtenPracticeUserId } : {}),
+      ...(options.progressSink ? { sink: options.progressSink } : {}), onError: () => { if (!disposed) options.onProgressError?.(); } });
+  }
+  let written = makeWritten(context(first)); let writtenIdentity = currentExerciseId;
+  let controller: AssessmentController;
+  function publish() {
+    if (disposed) return;
+    const assessment = controller.getSnapshot();
+    if (options.canWrite?.() !== false) reportProgress(assessment.evidence, assessment.exerciseId);
+    const previous = view;
+    const answer = written.getSnapshot();
+    view = Object.freeze({ assessment, requestedDifficulty: { ...requestedDifficulty },
+      requestedTense, nextPoolSize: nextPool.length, lastResponse, notice, muted,
+      hintLevel, hintOrigin, coachText, written: answer, writtenRestoreVersion });
+    // Voice and presentation changes do not need to clone the written event history.
+    if (options.onWrittenPracticeChange && (previous?.assessment.exerciseId !== assessment.exerciseId
+      || previous.written.draft !== answer.draft || previous.written.finalized !== answer.finalized
+      || previous.written.selectedTense !== answer.selectedTense)) {
+      const saved = written.snapshotWrittenPractice();
+      if (saved) options.onWrittenPracticeChange(saved);
+    }
+    for (const listener of listeners) listener();
+  }
+  function updateSelection(difficulty: Difficulty, tense: SentenceTenseSelection) {
+    if (difficulty.grammar === requestedDifficulty.grammar && difficulty.vocabulary === requestedDifficulty.vocabulary && tense === requestedTense) return;
+    requestedDifficulty = { ...difficulty };
+    requestedTense = tense;
+    nextPool = matchingSentences(requestedDifficulty, sentences, requestedTense);
+    publish();
+  }
+  function startNext(): boolean {
+    if (disposed || options.canWrite?.() === false) return false;
+    if (!nextPool.length) { notice = localize('No authored prompt matches the selected difficulty and tense. Change either in Preferences.', 'No hay una frase para la dificultad y el tiempo elegidos. Cambiá la selección en Preferencias.'); publish(); return false; }
+    const current = controller.getSnapshot().context;
+    const sentence = pick(nextPool, current.mode === 'sentence' ? current.sentence.id : undefined, random);
+    voice.interrupt();
+    generation++; currentExerciseId = `${identityPrefix}-${generation}`;
+    utterances = new Set(); lastResponse = ''; notice = ''; coachText = ''; hintLevel = 0; hintOrigin = 'none';
+    controller.startExercise(context(sentence));
+    return true;
+  }
+  controller = createAssessmentController({ context: context(first), allowMock: voice.mode === 'mock',
+    ...(options.clock ? { clock: options.clock } : {}),
+    onCancelHint: () => voice.cancelPendingHints?.(),
+    onContextChange: next => { if (next.exerciseId !== writtenIdentity) { written = makeWritten(next); writtenIdentity = next.exerciseId; } hintLevel = 0; hintOrigin = 'none'; coachText = ''; voice.setContext(next); },
+    onAdvance: snapshot => { options.onComplete(snapshot.exerciseId); startNext(); },
+  });
+  const unsubscribeController = controller.subscribe(publish);
+  controller.setInteraction({ connection: options.connectionState ?? 'offline' });
+
+  function current(identity: { sessionId: string; exerciseId: string; generation: number }) {
+    return !disposed && sameExercise(controller.getSnapshot(), identity);
+  }
+  function reportFailure(identity: ExerciseContext) {
+    if (!current(identity)) return;
+    notice = localize('The voice request failed. Previously accepted work is preserved; retry when connected.', 'La solicitud de voz falló. Tu trabajo aceptado se conserva; reintentá cuando haya conexión.');
+    controller.handleVoiceEvent({ type: 'error', eventId: `sentence-error-${++sequence}`, sessionId: options.sessionId,
+      code: 'provider', retryable: true, message: localize('Voice is unavailable. Please reconnect and try again.', 'La voz no está disponible. Volvé a conectar e intentá de nuevo.') });
+  }
+  function submit(input: LearnerInput, identity: ExerciseContext) {
+    try { void voice.submit(input).catch(() => reportFailure(identity)); } catch { reportFailure(identity); }
+  }
+  function readyForResponse() {
+    const { interaction, completed } = controller.getSnapshot();
+    return !disposed && !completed && interaction.connection === 'ready' && interaction.intent === 'practice'
+      && !interaction.questionPending;
+  }
+  function processResponse(text: string, utteranceId: string, uncertain: boolean): boolean {
+    if (utterances.has(utteranceId)) return false;
+    // Even an ineligible final utterance must not be replayed into a later stage.
+    utterances.add(utteranceId);
+    if (!readyForResponse()) return false;
+    const obligations = controller.getOpenObligations();
+    if (!obligations.length || obligations.some(key => controller.getSnapshot().evidence[key]?.status === 'processing')) return false;
+    const identity = controller.getSnapshot().context;
+    const attempts = controller.beginAttempt(obligations, `oral-${oralEpoch}-${++sequence}`);
+    if (!attempts.length) return false;
+    hintOrigin = 'none'; coachText = '';
+    if (uncertain || !text.trim()) {
+      notice = localize('The audio was unclear. Please repeat; this is not a learner error.', 'El audio no se entendió. Repetí la respuesta; esto no cuenta como un error.');
+      controller.applyBatch({ ...identity, eventId: `unclear-${++sequence}`, results: attempts.map(ref => ({ ref,
+        status: 'uncertain', source: { kind: 'audio', utteranceId, audioAvailable: false },
+        feedback: localize('The audio needs clarification. Please repeat your response.', 'Hace falta aclarar el audio. Repetí tu respuesta.') })) });
+      return true;
+    }
+    notice = ''; lastResponse = text;
+    submit({ ...identity, inputId: `oral-input-${++sequence}`, kind: 'utterance', text, utteranceId, attempts }, identity);
+    publish(); return true;
+  }
+  function receive(event: VoiceEvent) {
+    if (disposed || event.sessionId !== options.sessionId) return;
+    if (options.canWrite?.() === false && (event.type === 'assessment' || event.type === 'transcript')) return;
+    const before = controller.getSnapshot();
+    if (event.type === 'transcript') {
+      if (!current(event.identity)) return;
+      controller.handleVoiceEvent(event);
+      if (event.final && (!event.sentenceScope?.eligible || event.sentenceScope.capturedStage !== before.sentenceStage)) {
+        // Leave this turn unclaimed so the root can handle it conversationally.
+        utterances.add(event.utteranceId);
+        notice = localize('This speech began before the current learning stage. Please give a fresh response for this stage.', 'Esta intervención empezó antes de la etapa actual. Respondé de nuevo para esta etapa.');
+        publish(); return;
+      }
+      if (event.final) processResponse(event.text, event.utteranceId, event.uncertain);
+      return;
+    }
+    if (event.type === 'hint') {
+      const guarded = event.hint.stage === 'translation'
+        ? guardTranslationHint(event.hint.text, event.hint.level) : { text: event.hint.text, fallback: false };
+      if (controller.applyHint({ ...event.hint, text: guarded.text })) {
+        hintOrigin = guarded.fallback ? 'authored-fallback' : event.hint.source;
+        if (guarded.fallback) notice = localize('A reviewed meaning-focused prompt is shown because the generated hint could not be safely displayed.', 'Se muestra una pista revisada sobre el significado porque no se pudo mostrar la pista generada.');
+        if (guarded.fallback) queueMicrotask(() => {
+          if (current(before) && controller.getSnapshot().hint?.requestId === event.hint.requestId) voice.cancelPendingHints?.();
+        });
+        publish();
+      }
+      return;
+    }
+    if (event.type === 'assessment') {
+      // No raw pre-acceptance corrective text can bypass the hint envelope via feedback.
+      const results = event.batch.results.map(result => ({ ...result,
+        feedback: before.sentenceStage === 'translation'
+          ? result.status === 'accepted' ? localize('Oral translation accepted. Now explain your actual construction.', 'Traducción oral aceptada. Ahora explicá la construcción que usaste.')
+            : result.status === 'uncertain' ? localize('The audio needs clarification. Please repeat without penalty.', 'Hace falta aclarar el audio. Repetí sin penalización.')
+              : localize('Review the Spanish context and try again, or ask for a gradual hint.', 'Revisá el contexto en español e intentá de nuevo, o pedí una pista gradual.')
+          : result.feedback,
+      }));
+      controller.handleVoiceEvent({ ...event, batch: { ...event.batch, results } });
+      return;
+    }
+    if (event.type === 'feedback') {
+      if (!current(event.identity)) return;
+      const guarded = before.sentenceStage === 'translation'
+        ? guardTranslationFeedback(event.text) : { text: event.text, fallback: false };
+      coachText = guarded.text;
+      if (guarded.fallback) hintOrigin = 'authored-fallback';
+      controller.handleVoiceEvent(event); publish(); return;
+    }
+    if (event.type === 'microphone') muted = event.muted;
+    controller.handleVoiceEvent(event.type === 'error' ? { ...event, message: localize('Voice is unavailable. Your accepted work is preserved.', 'La voz no está disponible. Tu trabajo aceptado se conserva.') } : event);
+    publish();
+  }
+  const unsubscribeVoice = voice.subscribe(receive);
+  publish();
+
+  const session: SentenceSession = {
+    editWritten(value) { if (!disposed && value !== view.written.draft && options.canWrite?.() !== false) { written.edit(value); publish(); } },
+    invalidateWritten() { if (!disposed && view.written.finalized && options.canWrite?.() !== false) { written.invalidate(); publish(); } },
+    finalizeWritten(expectedDraft) {
+      const { draft, finalized } = view.written;
+      if (disposed || finalized || !draft.trim() || (expectedDraft !== undefined && expectedDraft !== draft)
+        || options.canWrite?.() === false) return;
+      written.finalize();
+      publish();
+    },
+    selectWrittenTense(tense) { if (!disposed && options.canWrite?.() !== false) { written.selectTense(tense); publish(); } },
+    snapshotWrittenPractice: () => written.snapshotWrittenPractice(),
+    restoreWrittenPractice(value) {
+      if (disposed || options.canWrite?.() === false || !snapshotObject(value) || value.kind !== 'sentence'
+        || !snapshotIdentity(value.identity, options.sessionId) || value.identity.exerciseId === controller.getSnapshot().exerciseId) return false;
+      const sentence = sentences.find(item => item.id === value.sentenceId); if (!sentence) return false;
+      const next: ExerciseContext = { ...value.identity, mode: 'sentence', stage: 'translation', language, sentence };
+      const restored = makeWritten(next); if (!restored.restoreWrittenPractice(value)) return false;
+      voice.interrupt(); written = restored; writtenIdentity = value.identity.exerciseId;
+      generation = value.identity.generation; currentExerciseId = value.identity.exerciseId; writtenRestoreVersion++;
+      oralEpoch = crypto.randomUUID(); utterances = new Set(); lastResponse = ''; notice = ''; coachText = ''; muted = true;
+      controller.startExercise(next); controller.setInteraction({ connection: 'offline', learnerSpeaking: false, assistantSpeaking: false });
+      publish(); return true;
+    },
+    getSnapshot: () => view,
+    subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    setDifficulty(difficulty) { updateSelection(difficulty, requestedTense); },
+    setTense(tense) { updateSelection(requestedDifficulty, tense); },
+    setInteraction: patch => controller.setInteraction(patch),
+    setPresentationHold: (id, held) => controller.setPresentationHold(id, held),
+    setMuted(next) { if (disposed) return; voice.setMuted(next); },
+    pause(paused) { if (disposed) return; if (paused) voice.interrupt(); controller.setInteraction({ intent: paused ? 'pause' : 'practice' }); },
+    askQuestion(text) {
+      if (disposed || !text.trim()) return;
+      if (controller.getSnapshot().interaction.connection !== 'ready') {
+        notice = localize('Connect the conversation before asking a question.', 'Conectá la conversación antes de hacer una pregunta.'); publish(); return;
+      }
+      const identity = controller.getSnapshot().context;
+      controller.setInteraction({ questionPending: true });
+      if (voice.askQuestion) {
+        try { void voice.askQuestion({ ...identity, requestId: `question-${++sequence}`, text: text.trim() }).catch(() => reportFailure(identity)); }
+        catch { reportFailure(identity); }
+      } else submit({ ...identity, inputId: `question-${++sequence}`, kind: 'typed', text: text.trim(), attempts: [] }, identity);
+    },
+    resolveQuestion() { controller.setInteraction({ questionPending: false }); },
+    requestHint() {
+      const snapshot = controller.getSnapshot();
+      if (disposed || snapshot.completed || snapshot.sentenceStage === 'complete' || snapshot.hintPending
+        || snapshot.interaction.connection !== 'ready' || snapshot.interaction.intent !== 'practice'
+        || snapshot.interaction.processingCount > 0 || snapshot.interaction.questionPending) return false;
+      const target = controller.getOpenObligations()[0];
+      if (!target) return false;
+      hintLevel = Math.min(3, hintLevel + 1) as 1 | 2 | 3;
+      const request = controller.beginHint(target, hintLevel);
+      const identity = snapshot.context;
+      try { void voice.requestHint(request).catch(() => reportFailure(identity)); } catch { reportFailure(identity); }
+      return true;
+    },
+    reviseTranslation() {
+      if (disposed || options.canWrite?.() === false) return;
+      notice = localize('Say your revised translation. Its explanation will be assessed again.', 'Decí tu traducción revisada. Se evaluará nuevamente su explicación.'); lastResponse = '';
+      // Allocate real controller refs before translation reset removes dependent evidence.
+      for (const obligation of ['tense', 'structure', 'meaning-fit'] as const) {
+        if (controller.getSnapshot().evidence[obligation]) controller.invalidate(obligation);
+      }
+      controller.invalidate('translation');
+    },
+    next() {
+      if (disposed) return false;
+      const snapshot = controller.getSnapshot();
+      if (snapshot.completed) return isQuiet(snapshot.interaction) && startNext();
+      if (controller.manualContinue()) return true;
+      notice = localize('Finish all four requirements and close any question or helper before continuing.', 'Completá los cuatro requisitos y cerrá las preguntas o ayudas antes de continuar.'); publish(); return false;
+    },
+    skip() {
+      // Explicit navigation works offline or paused and never reports completion.
+      return !disposed && startNext();
+    },
+    dispose() { if (disposed) return; disposed = true; unsubscribeVoice(); unsubscribeController(); voice.cancelPendingHints?.(); controller.dispose(); listeners.clear(); },
+  };
+  return session;
+}

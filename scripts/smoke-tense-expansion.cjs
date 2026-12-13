@@ -104,9 +104,9 @@ async function savedPractice(page, sessionId, expectedDraft, expectedTense = nul
       try {
         await page.goto(`${origin}/#/sentence`, { waitUntil: 'networkidle' }); await input.waitFor();
         for (const tense of tenses[language]) {
-          await page.getByRole('button', { name: 'Preferences', exact: true }).click();
-          await page.getByRole('button', { name: 'Learning', exact: true }).click();
-          const filter = page.getByRole('combobox', { name: 'Sentence tenses', exact: true });
+          await page.getByRole('button', { name: language === 'fr' ? 'Preferencias' : 'Preferences', exact: true }).click();
+          await page.getByRole('button', { name: language === 'fr' ? 'Aprendizaje' : 'Learning', exact: true }).click();
+          const filter = page.getByRole('combobox', { name: language === 'fr' ? 'Tiempos verbales' : 'Sentence tenses', exact: true });
           const options = await filter.locator('option').evaluateAll(items => items.map(item => ({ value: item.value, label: item.textContent })));
           assert.deepEqual(options.map(item => item.value), ['all', ...tenses[language]]);
           await filter.selectOption(tense);
@@ -114,7 +114,7 @@ async function savedPractice(page, sessionId, expectedDraft, expectedTense = nul
             const value = JSON.parse(localStorage.getItem(key) || 'null');
             return value?.settings.sentenceTense === tense && value.dirty.length === 0;
           }, { key: accountKey, tense });
-          await page.getByRole('button', { name: 'Close preferences', exact: true }).click();
+          await page.getByRole('button', { name: language === 'fr' ? 'Cerrar preferencias' : 'Close preferences', exact: true }).click();
           const previousExerciseId = await page.locator('.ll-sentences').getAttribute('data-exercise-id');
           await next.click();
           await page.waitForFunction(previous => document.querySelector('.ll-sentences')?.getAttribute('data-exercise-id') !== previous, previousExerciseId);

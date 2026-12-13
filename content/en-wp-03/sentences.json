@@ -43,6 +43,12 @@
           "tense": "present_simple",
           "structure": "time adjunct + subject + third-person singular verb + object",
           "meaning": "Same repeated routine with a moved adjunct."
+        },
+        {
+          "text": "Every morning he buys bread.",
+          "tense": "present_simple",
+          "structure": "time adjunct + subject + third-person singular verb + object",
+          "meaning": "Same repeated routine with a moved adjunct."
         }
       ],
       "acceptance_policy": "semantic-open-set",
@@ -247,6 +253,12 @@
           "tense": "present_continuous",
           "structure": "subject + are + present participle + object + time adjunct",
           "meaning": "Same meaning as the expanded form; natural contraction."
+        },
+        {
+          "text": "You are digging a trench now.",
+          "tense": "present_continuous",
+          "structure": "subject + are + present participle + object + time adjunct",
+          "meaning": "An activity in progress; specialist vocabulary changes independently of syntax."
         }
       ],
       "acceptance_policy": "semantic-open-set",
@@ -276,7 +288,7 @@
         "vocabulary": 1
       },
       "prompt_es": "No está viniendo a casa ahora.",
-      "context_es": "Hablo de lo que él hace en este momento.",
+      "context_es": "Se niega que la persona esté de camino a casa en este momento.",
       "accepted_examples": [
         {
           "text": "He is not coming home now.",
@@ -295,6 +307,18 @@
           "tense": "present_continuous",
           "structure": "contracted subject + is + not + present participle + place + time adjunct",
           "meaning": "Alternative placement of the negative contraction."
+        },
+        {
+          "text": "She is not coming home now.",
+          "tense": "present_continuous",
+          "structure": "subject + is not + present participle + place + time adjunct",
+          "meaning": "The Spanish leaves the subject implicit. She takes is in the negative continuous."
+        },
+        {
+          "text": "You are not coming home now.",
+          "tense": "present_continuous",
+          "structure": "subject + are not + present participle + place + time adjunct",
+          "meaning": "A formal reading addresses one person directly. The subject you takes are."
         }
       ],
       "acceptance_policy": "semantic-open-set",
@@ -328,6 +352,12 @@
       "accepted_examples": [
         {
           "text": "Why are they building a bridge here?",
+          "tense": "present_continuous",
+          "structure": "wh-word + are + subject + present participle + object + place",
+          "meaning": "Question about a current project; the form needs a finite auxiliary."
+        },
+        {
+          "text": "Why are you building a bridge here?",
           "tense": "present_continuous",
           "structure": "wh-word + are + subject + present participle + object + place",
           "meaning": "Question about a current project; the form needs a finite auxiliary."
@@ -487,6 +517,12 @@
           "tense": "present_perfect",
           "structure": "how many + object noun + have + subject + past participle + so far",
           "meaning": "A count of completed results, rather than time spent on the activity."
+        },
+        {
+          "text": "How many boxes have you built so far?",
+          "tense": "present_perfect",
+          "structure": "how many + object noun + have + subject + past participle + so far",
+          "meaning": "A count of completed results, rather than time spent on the activity."
         }
       ],
       "acceptance_policy": "semantic-open-set",
@@ -571,6 +607,12 @@
           "tense": "present_perfect_continuous",
           "structure": "subject + have + been + present participle + with complement + for + duration",
           "meaning": "Same meaning as the expanded form; natural contraction."
+        },
+        {
+          "text": "You have been dealing with intermediaries for weeks.",
+          "tense": "present_perfect_continuous",
+          "structure": "subject + have + been + present participle + with complement + for + duration",
+          "meaning": "Repeated activity across a period; more demanding vocabulary with the same core structure."
         }
       ],
       "acceptance_policy": "semantic-open-set",
@@ -734,7 +776,7 @@
       },
       "sentence_form": "affirmative",
       "prompt_es": "Ayer trabajé en casa.",
-      "context_es": "El día de ayer terminó; hoy estoy en la oficina.",
+      "context_es": "La frase sitúa el trabajo en casa en un período que ya terminó.",
       "accepted_examples": [
         {
           "text": "I worked at home yesterday.",
@@ -746,6 +788,30 @@
           "text": "Yesterday, I worked from home.",
           "tense": "past_simple",
           "structure": "subject + regular -ed past verb",
+          "meaning": "A completed event in a finished past period."
+        },
+        {
+          "text": "I worked from home yesterday.",
+          "tense": "past_simple",
+          "structure": "subject + regular past verb + location + time adjunct",
+          "meaning": "A completed event in a finished past period."
+        },
+        {
+          "text": "Yesterday, I worked at home.",
+          "tense": "past_simple",
+          "structure": "time adjunct + subject + regular past verb + location",
+          "meaning": "A completed event in a finished past period."
+        },
+        {
+          "text": "Yesterday I worked at home.",
+          "tense": "past_simple",
+          "structure": "time adjunct + subject + regular past verb + location",
+          "meaning": "A completed event in a finished past period."
+        },
+        {
+          "text": "Yesterday I worked from home.",
+          "tense": "past_simple",
+          "structure": "time adjunct + subject + regular past verb + location",
           "meaning": "A completed event in a finished past period."
         }
       ],
@@ -907,6 +973,18 @@
           "tense": "past_continuous",
           "structure": "subject + was + drawing; when + past event",
           "meaning": "An activity in progress at a past interruption, without asserting completion."
+        },
+        {
+          "text": "He was drawing a tree when you called.",
+          "tense": "past_continuous",
+          "structure": "subject + was + drawing; when + past event",
+          "meaning": "An activity in progress at a past interruption, without asserting completion."
+        },
+        {
+          "text": "She was drawing a tree when you called.",
+          "tense": "past_continuous",
+          "structure": "subject + was + drawing; when + past event",
+          "meaning": "An activity in progress at a past interruption, without asserting completion."
         }
       ],
       "acceptance_policy": "semantic-open-set",
@@ -944,6 +1022,12 @@
           "tense": "past_continuous",
           "structure": "subject + were + negotiating",
           "meaning": "An activity in progress at a specified past reference time."
+        },
+        {
+          "text": "You were negotiating the contract at three yesterday.",
+          "tense": "past_continuous",
+          "structure": "subject + were + negotiating",
+          "meaning": "An activity in progress at a specified past reference time."
         }
       ],
       "acceptance_policy": "semantic-open-set",
@@ -974,7 +1058,7 @@
       },
       "sentence_form": "negative",
       "prompt_es": "No estaba durmiendo cuando llegaste.",
-      "context_es": "En el momento de tu llegada yo estaba despierto.",
+      "context_es": "La persona estaba despierta en el momento de tu llegada.",
       "accepted_examples": [
         {
           "text": "I was not sleeping when you arrived.",
@@ -984,6 +1068,18 @@
         },
         {
           "text": "I wasn't sleeping when you arrived.",
+          "tense": "past_continuous",
+          "structure": "subject + was not + sleeping",
+          "meaning": "Negates an activity in progress at the time of another past event."
+        },
+        {
+          "text": "He was not sleeping when you arrived.",
+          "tense": "past_continuous",
+          "structure": "subject + was not + sleeping",
+          "meaning": "Negates an activity in progress at the time of another past event."
+        },
+        {
+          "text": "She was not sleeping when you arrived.",
           "tense": "past_continuous",
           "structure": "subject + was not + sleeping",
           "meaning": "Negates an activity in progress at the time of another past event."
@@ -1054,7 +1150,7 @@
       },
       "sentence_form": "affirmative",
       "prompt_es": "Ya había terminado la tarea cuando llamaste.",
-      "context_es": "Primero terminé la tarea; después recibí tu llamada.",
+      "context_es": "La tarea ya estaba terminada antes de tu llamada.",
       "accepted_examples": [
         {
           "text": "I had already finished my homework when you called.",
@@ -1064,6 +1160,18 @@
         },
         {
           "text": "I'd already finished my homework when you called.",
+          "tense": "past_perfect",
+          "structure": "subject + had + regular past participle finished",
+          "meaning": "The homework was complete before the later past call."
+        },
+        {
+          "text": "He had already finished his homework when you called.",
+          "tense": "past_perfect",
+          "structure": "subject + had + regular past participle finished",
+          "meaning": "The homework was complete before the later past call."
+        },
+        {
+          "text": "She had already finished her homework when you called.",
           "tense": "past_perfect",
           "structure": "subject + had + regular past participle finished",
           "meaning": "The homework was complete before the later past call."
@@ -1134,7 +1242,7 @@
       },
       "sentence_form": "negative",
       "prompt_es": "No había comido nada cuando llegaste.",
-      "context_es": "Hasta el momento de tu llegada no había comido; después cenamos juntos.",
+      "context_es": "Se niega que la persona hubiera comido algo antes de tu llegada.",
       "accepted_examples": [
         {
           "text": "I had not eaten anything when you arrived.",
@@ -1144,6 +1252,18 @@
         },
         {
           "text": "I hadn't eaten anything when you arrived.",
+          "tense": "past_perfect",
+          "structure": "subject + had not + irregular past participle eaten",
+          "meaning": "Negates an earlier event up to a later past arrival; eaten, not ate, follows had."
+        },
+        {
+          "text": "He had not eaten anything when you arrived.",
+          "tense": "past_perfect",
+          "structure": "subject + had not + irregular past participle eaten",
+          "meaning": "Negates an earlier event up to a later past arrival; eaten, not ate, follows had."
+        },
+        {
+          "text": "She had not eaten anything when you arrived.",
           "tense": "past_perfect",
           "structure": "subject + had not + irregular past participle eaten",
           "meaning": "Negates an earlier event up to a later past arrival; eaten, not ate, follows had."
@@ -1227,6 +1347,24 @@
           "tense": "past_perfect_continuous",
           "structure": "subject + had been + waiting + for duration",
           "meaning": "Duration of an activity continuing up to a later past event."
+        },
+        {
+          "text": "He had been waiting for an hour when the bus arrived.",
+          "tense": "past_perfect_continuous",
+          "structure": "subject + had been + waiting + for duration",
+          "meaning": "Duration of an activity continuing up to a later past event."
+        },
+        {
+          "text": "She had been waiting for an hour when the bus arrived.",
+          "tense": "past_perfect_continuous",
+          "structure": "subject + had been + waiting + for duration",
+          "meaning": "Duration of an activity continuing up to a later past event."
+        },
+        {
+          "text": "You had been waiting for an hour when the bus arrived.",
+          "tense": "past_perfect_continuous",
+          "structure": "subject + had been + waiting + for duration",
+          "meaning": "Duration of an activity continuing up to a later past event."
         }
       ],
       "acceptance_policy": "semantic-open-set",
@@ -1270,6 +1408,12 @@
           "tense": "past_perfect_continuous",
           "structure": "subject + had been + digging + for duration",
           "meaning": "Duration of an ongoing activity before a later past event, without asserting whether the trench was complete."
+        },
+        {
+          "text": "You had been digging the trench for two hours when the inspector arrived.",
+          "tense": "past_perfect_continuous",
+          "structure": "subject + had been + digging + for duration",
+          "meaning": "Duration of an ongoing activity before a later past event, without asserting whether the trench was complete."
         }
       ],
       "acceptance_policy": "semantic-open-set",
@@ -1300,7 +1444,7 @@
       },
       "sentence_form": "negative",
       "prompt_es": "No había estado durmiendo bien antes de las vacaciones.",
-      "context_es": "Durante las semanas anteriores a esas vacaciones del año pasado dormía mal; ahora duermo bien.",
+      "context_es": "El período de mal descanso es anterior a las vacaciones.",
       "accepted_examples": [
         {
           "text": "I had not been sleeping well before the holiday.",
@@ -1310,6 +1454,48 @@
         },
         {
           "text": "I hadn't been sleeping well before the vacation.",
+          "tense": "past_perfect_continuous",
+          "structure": "subject + had not been + sleeping",
+          "meaning": "Negates a repeated or continuing activity over a period leading up to a past reference."
+        },
+        {
+          "text": "He had not been sleeping well before the holiday.",
+          "tense": "past_perfect_continuous",
+          "structure": "subject + had not been + sleeping",
+          "meaning": "Negates a repeated or continuing activity over a period leading up to a past reference."
+        },
+        {
+          "text": "He had not been sleeping well before the vacation.",
+          "tense": "past_perfect_continuous",
+          "structure": "subject + had not been + sleeping",
+          "meaning": "Negates a repeated or continuing activity over a period leading up to a past reference."
+        },
+        {
+          "text": "She had not been sleeping well before the holiday.",
+          "tense": "past_perfect_continuous",
+          "structure": "subject + had not been + sleeping",
+          "meaning": "Negates a repeated or continuing activity over a period leading up to a past reference."
+        },
+        {
+          "text": "She had not been sleeping well before the vacation.",
+          "tense": "past_perfect_continuous",
+          "structure": "subject + had not been + sleeping",
+          "meaning": "Negates a repeated or continuing activity over a period leading up to a past reference."
+        },
+        {
+          "text": "You had not been sleeping well before the holiday.",
+          "tense": "past_perfect_continuous",
+          "structure": "subject + had not been + sleeping",
+          "meaning": "Negates a repeated or continuing activity over a period leading up to a past reference."
+        },
+        {
+          "text": "You had not been sleeping well before the vacation.",
+          "tense": "past_perfect_continuous",
+          "structure": "subject + had not been + sleeping",
+          "meaning": "Negates a repeated or continuing activity over a period leading up to a past reference."
+        },
+        {
+          "text": "I had not been sleeping well before the holidays.",
           "tense": "past_perfect_continuous",
           "structure": "subject + had not been + sleeping",
           "meaning": "Negates a repeated or continuing activity over a period leading up to a past reference."
@@ -1347,6 +1533,12 @@
       "accepted_examples": [
         {
           "text": "How long had they been working there when the factory closed?",
+          "tense": "past_perfect_continuous",
+          "structure": "how long + had + subject + been + working",
+          "meaning": "Asks for duration of an activity continuing up to a later past event."
+        },
+        {
+          "text": "How long had you been working there when the factory closed?",
           "tense": "past_perfect_continuous",
           "structure": "how long + had + subject + been + working",
           "meaning": "Asks for duration of an activity continuing up to a later past event."
@@ -2011,6 +2203,12 @@
           "tense": "present_continuous",
           "structure": "why + are + plural subject + present participle + time adjunct",
           "meaning": "A question about the reason for the children's current laughter."
+        },
+        {
+          "text": "Why are the kids laughing now?",
+          "tense": "present_continuous",
+          "structure": "why + are + plural subject + present participle + time adjunct",
+          "meaning": "A question about the reason for the children's current laughter."
         }
       ],
       "acceptance_policy": "semantic-open-set",
@@ -2298,6 +2496,12 @@
         },
         {
           "text": "I've never camped in the mountains, but I've slept in a tent in the garden.",
+          "tense": "present_perfect",
+          "structure": "subject + have never + past participle, contrasted with subject + have + past participle",
+          "meaning": "A lifetime-experience contrast between mountain camping and sleeping in a garden tent; never negates only the first experience."
+        },
+        {
+          "text": "I have never camped in the mountains, but I have slept in a tent in the yard.",
           "tense": "present_perfect",
           "structure": "subject + have never + past participle, contrasted with subject + have + past participle",
           "meaning": "A lifetime-experience contrast between mountain camping and sleeping in a garden tent; never negates only the first experience."
@@ -2793,6 +2997,12 @@
           "tense": "present_perfect_continuous",
           "structure": "subject question with who + has been + present participle + complements",
           "meaning": "A subject question about recent repeated or sustained bicycle use without notifying the owner; one isolated completed use is not required."
+        },
+        {
+          "text": "Who has been using my bike without telling me lately?",
+          "tense": "present_perfect_continuous",
+          "structure": "subject question with who + has been + present participle + complements",
+          "meaning": "A subject question about recent repeated or sustained bicycle use without notifying the owner; one isolated completed use is not required."
         }
       ],
       "acceptance_policy": "semantic-open-set",
@@ -2866,6 +3076,12 @@
       "accepted_examples": [
         {
           "text": "My grandmother called last night.",
+          "tense": "past_simple",
+          "structure": "subject + regular past verb + finished-time adjunct",
+          "meaning": "A completed call in the finished period last night; preserve the caller."
+        },
+        {
+          "text": "My grandma called last night.",
           "tense": "past_simple",
           "structure": "subject + regular past verb + finished-time adjunct",
           "meaning": "A completed call in the finished period last night; preserve the caller."
@@ -3391,6 +3607,12 @@
           "tense": "past_continuous",
           "structure": "plural subject + were not + present participle; subject + were + present participle",
           "meaning": "A contrast between a denied activity and the actual activity at five yesterday."
+        },
+        {
+          "text": "At five yesterday, the kids were not playing; they were doing their homework.",
+          "tense": "past_continuous",
+          "structure": "plural subject + were not + present participle; subject + were + present participle",
+          "meaning": "A contrast between a denied activity and the actual activity at five yesterday."
         }
       ],
       "acceptance_policy": "semantic-open-set",
@@ -3562,6 +3784,18 @@
         },
         {
           "text": "We were packing our luggage while it was raining.",
+          "tense": "past_continuous",
+          "structure": "subject + were + present participle + object; while + weather subject + was + present participle",
+          "meaning": "Two activities or situations overlap in a past interval; neither is said to interrupt the other."
+        },
+        {
+          "text": "We were packing our bags while it was raining.",
+          "tense": "past_continuous",
+          "structure": "subject + were + present participle + object; while + weather subject + was + present participle",
+          "meaning": "Two activities or situations overlap in a past interval; neither is said to interrupt the other."
+        },
+        {
+          "text": "While it was raining, we were packing our bags.",
           "tense": "past_continuous",
           "structure": "while + weather subject + was + present participle; subject + were + present participle",
           "meaning": "Two activities or situations overlap in a past interval; neither is said to interrupt the other."
@@ -4467,6 +4701,12 @@
           "tense": "future_simple",
           "structure": "subject + will + base verb + object + future time",
           "meaning": "The transmission is expected tomorrow; transmit or send can convey the intended action."
+        },
+        {
+          "text": "The satellite will send the images tomorrow.",
+          "tense": "future_simple",
+          "structure": "subject + will + base verb + object + future time",
+          "meaning": "The transmission is expected tomorrow; transmit or send can convey the intended action."
         }
       ],
       "acceptance_policy": "semantic-open-set",
@@ -4510,6 +4750,12 @@
           "tense": "future_simple",
           "structure": "subject + contracted will not + base be + location + future time",
           "meaning": "The contraction preserves the negative future prediction."
+        },
+        {
+          "text": "My brother will not be home tonight.",
+          "tense": "future_simple",
+          "structure": "subject + will not + base be + location + future time",
+          "meaning": "A negative prediction about the brother’s location tonight, not an assertion about where he is now."
         }
       ],
       "acceptance_policy": "semantic-open-set",
@@ -4665,6 +4911,18 @@
           "tense": "future_simple",
           "structure": "subject question word + will + base verb phrase + object + time phrase",
           "meaning": "Take care of and vacation preserve the meaning; US and UK vocabulary are both valid."
+        },
+        {
+          "text": "Who will look after the vegetable garden during your vacation?",
+          "tense": "future_simple",
+          "structure": "subject question word + will + base phrasal verb + object + time phrase",
+          "meaning": "The unknown person is the subject. Ask who will care for the vegetable garden during the listener’s holiday; do not add do-support to this subject question."
+        },
+        {
+          "text": "Who will take care of the vegetable garden during your holiday?",
+          "tense": "future_simple",
+          "structure": "subject question word + will + base verb phrase + object + time phrase",
+          "meaning": "The question asks who will care for the vegetable garden during the listener’s time away."
         }
       ],
       "acceptance_policy": "semantic-open-set",
@@ -4780,6 +5038,18 @@
         },
         {
           "text": "Our neighbor is opening a bookstore next month.",
+          "tense": "present_continuous",
+          "structure": "subject + is + verb-ing + object + future time",
+          "meaning": "Present continuous is natural when opening the shop is treated as an arrangement. The visible Spanish does not exclude that reading; identify the actual present-continuous construction."
+        },
+        {
+          "text": "Our neighbor is going to open a bookstore next month.",
+          "tense": "future_going_to",
+          "structure": "subject + is + going to + base verb + object + future time",
+          "meaning": "An intention to open a shop that sells books next month. Librería means bookshop or bookstore here, not library."
+        },
+        {
+          "text": "Our neighbour is opening a bookshop next month.",
           "tense": "present_continuous",
           "structure": "subject + is + verb-ing + object + future time",
           "meaning": "Present continuous is natural when opening the shop is treated as an arrangement. The visible Spanish does not exclude that reading; identify the actual present-continuous construction."
@@ -5023,6 +5293,12 @@
           "tense": "future_going_to",
           "structure": "where + are + plural subject + going to + base verb + object",
           "meaning": "The installation is planned; its location is unknown. Preserve the neighbours as the plural subject."
+        },
+        {
+          "text": "Where are the neighbors going to install the solar panels?",
+          "tense": "future_going_to",
+          "structure": "where + are + plural subject + going to + base verb + object",
+          "meaning": "The installation is planned; its location is unknown. Preserve the neighbours as the plural subject."
         }
       ],
       "acceptance_policy": "semantic-open-set",
@@ -5060,6 +5336,18 @@
           "tense": "future_going_to",
           "structure": "how + is + subject + going to + base verb + object",
           "meaning": "A question about the planned means of financing restoration. The question asks how it will be paid for, not when it will start."
+        },
+        {
+          "text": "How is the council going to fund the restoration of the theater?",
+          "tense": "future_going_to",
+          "structure": "how + is + subject + going to + base verb + object",
+          "meaning": "A question about the planned means of financing restoration. The question asks how it will be paid for, not when it will start."
+        },
+        {
+          "text": "How is the city council going to finance the restoration of the theater?",
+          "tense": "future_going_to",
+          "structure": "how + is + subject + going to + base verb + object",
+          "meaning": "A question about the planned means of financing restoration. The question asks how it will be paid for, not when it will start."
         }
       ],
       "acceptance_policy": "semantic-open-set",
@@ -5094,6 +5382,30 @@
       "accepted_examples": [
         {
           "text": "The children will be playing in the yard at this time tomorrow.",
+          "tense": "future_continuous",
+          "structure": "subject + will + be + verb-ing + location + future reference time",
+          "meaning": "The children’s play is viewed in progress at this time tomorrow; no completion is asserted."
+        },
+        {
+          "text": "This time tomorrow, the children will be playing in the yard.",
+          "tense": "future_continuous",
+          "structure": "future reference time + subject + will + be + present participle + location",
+          "meaning": "The children’s play is viewed in progress at this time tomorrow; no completion is asserted."
+        },
+        {
+          "text": "At this time tomorrow, the children will be playing in the yard.",
+          "tense": "future_continuous",
+          "structure": "future reference time + subject + will + be + present participle + location",
+          "meaning": "The children’s play is viewed in progress at this time tomorrow; no completion is asserted."
+        },
+        {
+          "text": "The children will be playing in the yard this time tomorrow.",
+          "tense": "future_continuous",
+          "structure": "subject + will + be + verb-ing + location + future reference time",
+          "meaning": "The children’s play is viewed in progress at this time tomorrow; no completion is asserted."
+        },
+        {
+          "text": "The kids will be playing in the yard at this time tomorrow.",
           "tense": "future_continuous",
           "structure": "subject + will + be + verb-ing + location + future reference time",
           "meaning": "The children’s play is viewed in progress at this time tomorrow; no completion is asserted."
@@ -5549,6 +5861,12 @@
           "tense": "future_perfect",
           "structure": "subject + will not + have + past participle + object + deadline",
           "meaning": "The drawing will still be incomplete at tomorrow’s reference point. The sentence does not say the children have never started drawing."
+        },
+        {
+          "text": "The kids will not have finished the drawing by tomorrow.",
+          "tense": "future_perfect",
+          "structure": "subject + will not + have + past participle + object + deadline",
+          "meaning": "The drawing will still be incomplete at tomorrow’s reference point. The sentence does not say the children have never started drawing."
         }
       ],
       "acceptance_policy": "semantic-open-set",
@@ -5664,6 +5982,12 @@
       "accepted_examples": [
         {
           "text": "Will your sister have arrived before the film starts tonight?",
+          "tense": "future_perfect",
+          "structure": "will + subject + have + past participle; before + present simple",
+          "meaning": "The question asks whether arrival will be complete before tonight’s film begins. The main question is future perfect; the time clause uses present simple."
+        },
+        {
+          "text": "Will your sister have arrived before the movie starts tonight?",
           "tense": "future_perfect",
           "structure": "will + subject + have + past participle; before + present simple",
           "meaning": "The question asks whether arrival will be complete before tonight’s film begins. The main question is future perfect; the time clause uses present simple."
@@ -6015,6 +6339,12 @@
           "tense": "future_perfect_continuous",
           "structure": "how long + will + subject + have + been + verb-ing; when + present simple",
           "meaning": "Ask for the accumulated waiting time at the future opening, not just whether the listener is waiting now. The time clause uses present simple."
+        },
+        {
+          "text": "How long will you have been waiting when the store opens?",
+          "tense": "future_perfect_continuous",
+          "structure": "how long + will + subject + have + been + verb-ing; when + present simple",
+          "meaning": "Ask for the accumulated waiting time at the future opening, not just whether the listener is waiting now. The time clause uses present simple."
         }
       ],
       "acceptance_policy": "semantic-open-set",
@@ -6110,6 +6440,3169 @@
       "source_refs": [
         "cambridge-future-perfect-continuous",
         "british-council-time-clauses"
+      ]
+    },
+    {
+      "id": "sentence-practice-present-simple-balcony",
+      "primary_tense": "present_simple",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 2
+      },
+      "prompt_es": "Mi tía cultiva hierbas en el balcón.",
+      "context_es": "La frase describe una actividad habitual de mi tía.",
+      "accepted_examples": [
+        {
+          "text": "My aunt grows herbs on the balcony.",
+          "tense": "present_simple",
+          "structure": "subject + third-person singular verb + object + location",
+          "meaning": "Growing herbs is a regular activity on the balcony."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "Growing herbs is a regular activity on the balcony.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which plants the aunt grows and where.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-present-simple-rehearsals",
+      "primary_tense": "present_simple",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 2
+      },
+      "prompt_es": "Los ensayos no empiezan antes de las seis.",
+      "context_es": "El horario descarta cualquier inicio anterior a las seis.",
+      "accepted_examples": [
+        {
+          "text": "Rehearsals do not start before six.",
+          "tense": "present_simple",
+          "structure": "plural subject + do not + base verb + time limit",
+          "meaning": "The rule excludes earlier starts without promising a start at six."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The rule excludes earlier starts without promising a start at six.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which starting times the schedule rules out.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-present-simple-encryption",
+      "primary_tense": "present_simple",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 3
+      },
+      "prompt_es": "Esta aplicación no cifra los mensajes de voz.",
+      "context_es": "Se describe una función que la aplicación no ofrece para los mensajes de voz.",
+      "accepted_examples": [
+        {
+          "text": "This app does not encrypt voice messages.",
+          "tense": "present_simple",
+          "structure": "singular subject + does not + base verb + object",
+          "meaning": "The negative describes the app’s usual handling of voice messages."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The negative describes the app’s usual handling of voice messages.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what kind of message is affected and which operation is missing.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-present-simple-milk",
+      "primary_tense": "present_simple",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 1
+      },
+      "prompt_es": "¿Quién trae la leche cada viernes?",
+      "context_es": "La pregunta busca a la persona que hace la entrega habitual.",
+      "accepted_examples": [
+        {
+          "text": "Who brings the milk every Friday?",
+          "tense": "present_simple",
+          "structure": "subject question with who + third-person singular verb + object + time adjunct",
+          "meaning": "The unknown person is the subject of a recurring Friday action."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The unknown person is the subject of a recurring Friday action.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which part of the Friday routine is unknown.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "british-council-questions"
+      ]
+    },
+    {
+      "id": "sentence-practice-present-simple-tides",
+      "primary_tense": "present_simple",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 3
+      },
+      "prompt_es": "¿Cómo calculan los oceanógrafos la altura de las mareas?",
+      "context_es": "Se pregunta por el método habitual para calcular la altura de las mareas.",
+      "accepted_examples": [
+        {
+          "text": "How do oceanographers calculate the height of the tides?",
+          "tense": "present_simple",
+          "structure": "how + do + plural subject + base verb + object",
+          "meaning": "The question asks for a general method used by oceanographers."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question asks for a general method used by oceanographers.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask whether the learner needs the method, the people or the result.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-present-continuous-costumes",
+      "primary_tense": "present_continuous",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 2
+      },
+      "prompt_es": "Esta semana no estamos alquilando disfraces.",
+      "context_es": "La situación se limita a esta semana.",
+      "accepted_examples": [
+        {
+          "text": "We are not renting costumes this week.",
+          "tense": "present_continuous",
+          "structure": "subject + are not + present participle + object + time adjunct",
+          "meaning": "The negative covers a temporary period of costume rental activity."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The negative covers a temporary period of costume rental activity.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask how long the temporary change applies.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-present-continuous-server",
+      "primary_tense": "present_continuous",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 3
+      },
+      "prompt_es": "El servidor no está procesando las solicitudes ahora mismo.",
+      "context_es": "Se describe lo que no está ocurriendo en el servidor en este momento.",
+      "accepted_examples": [
+        {
+          "text": "The server is not processing requests right now.",
+          "tense": "present_continuous",
+          "structure": "subject + is not + present participle + object + time adjunct",
+          "meaning": "The server is currently doing no request processing. No cause is given."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The server is currently doing no request processing. No cause is given.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what operation is missing at this moment.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-present-continuous-singing",
+      "primary_tense": "present_continuous",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 1
+      },
+      "prompt_es": "¿Quién está cantando en la cocina ahora mismo?",
+      "context_es": "Oímos cantar en la cocina y queremos identificar a la persona.",
+      "accepted_examples": [
+        {
+          "text": "Who is singing in the kitchen right now?",
+          "tense": "present_continuous",
+          "structure": "subject question with who + is + present participle + location + time adjunct",
+          "meaning": "The singer’s identity is unknown while the activity is in progress."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The singer’s identity is unknown while the activity is in progress.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what the listener wants to find out.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "british-council-questions"
+      ]
+    },
+    {
+      "id": "sentence-practice-present-continuous-archaeologists",
+      "primary_tense": "present_continuous",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 3
+      },
+      "prompt_es": "¿Dónde están excavando los arqueólogos esta semana?",
+      "context_es": "La ubicación de la excavación de esta semana es la información que falta.",
+      "accepted_examples": [
+        {
+          "text": "Where are the archaeologists excavating this week?",
+          "tense": "present_continuous",
+          "structure": "where + are + subject + present participle + time adjunct",
+          "meaning": "The question seeks the location of fieldwork under way this week."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question seeks the location of fieldwork under way this week.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which detail about the current excavation is missing.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-present-perfect-passport",
+      "primary_tense": "present_perfect",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 2
+      },
+      "prompt_es": "He renovado mi pasaporte dos veces hasta ahora.",
+      "context_es": "Se cuentan las renovaciones completadas hasta hoy.",
+      "accepted_examples": [
+        {
+          "text": "I have renewed my passport twice so far.",
+          "tense": "present_perfect",
+          "structure": "subject + have + past participle + object + count + so far",
+          "meaning": "Two passport renewals have taken place up to the present."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "Two passport renewals have taken place up to the present.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what is being counted and where the counting period ends.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-present-perfect-telescope",
+      "primary_tense": "present_perfect",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 3
+      },
+      "prompt_es": "El telescopio todavía no ha detectado ninguna señal.",
+      "context_es": "Hasta este momento el número de señales detectadas sigue siendo cero.",
+      "accepted_examples": [
+        {
+          "text": "The telescope has not detected any signals yet.",
+          "tense": "present_perfect",
+          "structure": "subject + has not + past participle + object + yet",
+          "meaning": "Detection has not occurred up to now. A later detection remains possible."
+        },
+        {
+          "text": "The telescope has not detected a signal yet.",
+          "tense": "present_perfect",
+          "structure": "subject + has not + past participle + object + yet",
+          "meaning": "Detection has not occurred up to now. A later detection remains possible."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "Detection has not occurred up to now. A later detection remains possible.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask whether the absence of a signal is permanent or limited to the time so far.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-present-perfect-food",
+      "primary_tense": "present_perfect",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 1
+      },
+      "prompt_es": "¿Qué has comido hoy hasta ahora?",
+      "context_es": "El día sigue en curso y la pregunta abarca lo que has comido hasta este momento.",
+      "accepted_examples": [
+        {
+          "text": "What have you eaten so far today?",
+          "tense": "present_perfect",
+          "structure": "what + have + subject + past participle + time adjunct",
+          "meaning": "The question covers food eaten in the part of today that has elapsed."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question covers food eaten in the part of today that has elapsed.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask where the relevant period starts and ends.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-present-perfect-observatory",
+      "primary_tense": "present_perfect",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 3
+      },
+      "prompt_es": "¿Cuántos cometas ha descubierto el observatorio desde enero?",
+      "context_es": "La pregunta pide el total de descubrimientos entre enero y el presente.",
+      "accepted_examples": [
+        {
+          "text": "How many comets has the observatory discovered since January?",
+          "tense": "present_perfect",
+          "structure": "how many + object noun + has + subject + past participle + since + starting point",
+          "meaning": "The answer is a count of comet discoveries since January."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The answer is a count of comet discoveries since January.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what the number measures and when the count begins.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-present-perfect-continuous-scarf",
+      "primary_tense": "present_perfect_continuous",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 2
+      },
+      "prompt_es": "Mi abuelo lleva varios días tejiendo una bufanda.",
+      "context_es": "Se destaca el tiempo que mi abuelo lleva trabajando en la bufanda.",
+      "accepted_examples": [
+        {
+          "text": "My grandfather has been knitting a scarf for several days.",
+          "tense": "present_perfect_continuous",
+          "structure": "subject + has + been + present participle + object + for + duration",
+          "meaning": "The knitting has continued over several days. Completion is unspecified."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The knitting has continued over several days. Completion is unspecified.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what has occupied the grandfather over several days.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-present-perfect-continuous-workshop",
+      "primary_tense": "present_perfect_continuous",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 2
+      },
+      "prompt_es": "Últimamente no hemos estado usando el taller.",
+      "context_es": "Hace un tiempo que hemos dejado de usar el taller.",
+      "accepted_examples": [
+        {
+          "text": "We have not been using the workshop lately.",
+          "tense": "present_perfect_continuous",
+          "structure": "subject + have not + been + present participle + object + time adjunct",
+          "meaning": "The speakers report a recent pattern of nonuse extending to the present."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The speakers report a recent pattern of nonuse extending to the present.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which place has gone unused and over what period.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-present-perfect-continuous-emissions",
+      "primary_tense": "present_perfect_continuous",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 3
+      },
+      "prompt_es": "Últimamente los sensores no han estado registrando las emisiones correctamente.",
+      "context_es": "Lo que falla últimamente es la precisión del registro de emisiones.",
+      "accepted_examples": [
+        {
+          "text": "Lately, the sensors have not been recording emissions correctly.",
+          "tense": "present_perfect_continuous",
+          "structure": "time adjunct + subject + have not + been + present participle + object + manner",
+          "meaning": "The recent recording process has been faulty. Some readings may still exist."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The recent recording process has been faulty. Some readings may still exist.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask whether the complaint concerns the readings themselves or their accuracy.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-present-perfect-continuous-reading",
+      "primary_tense": "present_perfect_continuous",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 1
+      },
+      "prompt_es": "¿Qué has estado leyendo últimamente?",
+      "context_es": "Se pregunta por una actividad de lectura reciente, aunque siga sin terminar.",
+      "accepted_examples": [
+        {
+          "text": "What have you been reading lately?",
+          "tense": "present_perfect_continuous",
+          "structure": "what + have + subject + been + present participle + time adjunct",
+          "meaning": "The question concerns recent reading activity with no requirement to finish a book."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question concerns recent reading activity with no requirement to finish a book.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what the reader is being invited to name.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-present-perfect-continuous-water",
+      "primary_tense": "present_perfect_continuous",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 3
+      },
+      "prompt_es": "¿Cuánto tiempo lleva el laboratorio analizando el agua potable?",
+      "context_es": "Se pregunta por la duración de una actividad de análisis que continúa hasta hoy.",
+      "accepted_examples": [
+        {
+          "text": "How long has the laboratory been testing the drinking water?",
+          "tense": "present_perfect_continuous",
+          "structure": "how long + has + subject + been + present participle + object",
+          "meaning": "The question asks how far back the laboratory’s ongoing testing of drinking water goes."
+        },
+        {
+          "text": "How long has the lab been testing the drinking water?",
+          "tense": "present_perfect_continuous",
+          "structure": "how long + has + subject + been + present participle + object",
+          "meaning": "The question asks how far back the laboratory’s ongoing testing of drinking water goes."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question asks how far back the laboratory’s ongoing testing of drinking water goes.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what information about the testing period is missing.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-simple-parcel",
+      "primary_tense": "past_simple",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 2
+      },
+      "prompt_es": "Ayer recogí el paquete en la oficina de correos.",
+      "context_es": "La recogida del paquete ocurrió ayer y ya terminó.",
+      "accepted_examples": [
+        {
+          "text": "I picked up the parcel at the post office yesterday.",
+          "tense": "past_simple",
+          "structure": "subject + past verb + particle + object + location + time adjunct",
+          "meaning": "The speaker completed the pickup at the post office yesterday."
+        },
+        {
+          "text": "I picked up the package at the post office yesterday.",
+          "tense": "past_simple",
+          "structure": "subject + past verb + particle + object + location + time adjunct",
+          "meaning": "The speaker completed the pickup at the post office yesterday."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The speaker completed the pickup at the post office yesterday.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask where and on which day the pickup took place.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-simple-ferry",
+      "primary_tense": "past_simple",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 2
+      },
+      "prompt_es": "El ferry no salió del puerto anoche.",
+      "context_es": "Se niega la salida del ferry durante una noche que ya terminó.",
+      "accepted_examples": [
+        {
+          "text": "The ferry did not leave the port last night.",
+          "tense": "past_simple",
+          "structure": "subject + did not + base verb + object + time adjunct",
+          "meaning": "The departure did not take place during the specified past night."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The departure did not take place during the specified past night.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which event failed to occur last night.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-simple-probe",
+      "primary_tense": "past_simple",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 3
+      },
+      "prompt_es": "La sonda no transmitió datos durante el eclipse de ayer.",
+      "context_es": "La falta de transmisión se limita al intervalo del eclipse de ayer.",
+      "accepted_examples": [
+        {
+          "text": "The probe did not transmit any data during yesterday’s eclipse.",
+          "tense": "past_simple",
+          "structure": "subject + did not + base verb + object + time adjunct",
+          "meaning": "The negative applies to data transmission during a finished eclipse."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The negative applies to data transmission during a finished eclipse.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what activity was absent during the eclipse.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-simple-broken-glass",
+      "primary_tense": "past_simple",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 1
+      },
+      "prompt_es": "¿Quién rompió el vaso ayer?",
+      "context_es": "La pregunta busca a la persona responsable de un hecho de ayer.",
+      "accepted_examples": [
+        {
+          "text": "Who broke the glass yesterday?",
+          "tense": "past_simple",
+          "structure": "subject question with who + irregular past verb + object + time adjunct",
+          "meaning": "The unknown person performed the completed action yesterday."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The unknown person performed the completed action yesterday.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which participant in yesterday’s event is unknown.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15",
+        "british-council-questions"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-simple-alloy",
+      "primary_tense": "past_simple",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 3
+      },
+      "prompt_es": "¿Qué aleación eligieron los ingenieros para el prototipo el año pasado?",
+      "context_es": "La elección del material ocurrió el año pasado.",
+      "accepted_examples": [
+        {
+          "text": "Which alloy did the engineers choose for the prototype last year?",
+          "tense": "past_simple",
+          "structure": "which + object noun + did + subject + base verb + purpose + time adjunct",
+          "meaning": "The decision is complete. The question asks which alloy was selected for the prototype."
+        },
+        {
+          "text": "What alloy did the engineers choose for the prototype last year?",
+          "tense": "past_simple",
+          "structure": "which + object noun + did + subject + base verb + purpose + time adjunct",
+          "meaning": "The decision is complete. The question asks which alloy was selected for the prototype."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The decision is complete. The question asks which alloy was selected for the prototype.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what sort of choice the engineers made and when.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-continuous-stage",
+      "primary_tense": "past_continuous",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 2
+      },
+      "prompt_es": "Ayer al mediodía, los actores estaban montando el escenario.",
+      "context_es": "El mediodía de ayer cae dentro del período de montaje.",
+      "accepted_examples": [
+        {
+          "text": "The actors were setting up the stage at noon yesterday.",
+          "tense": "past_continuous",
+          "structure": "subject + were + present participle + particle + object + time adjunct",
+          "meaning": "The setup was under way at noon. Its start and end are unspecified."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The setup was under way at noon. Its start and end are unspecified.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask where noon falls in relation to the work.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-continuous-traffic",
+      "primary_tense": "past_continuous",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 2
+      },
+      "prompt_es": "Ayer a las ocho, la policía no estaba dirigiendo el tráfico.",
+      "context_es": "Se niega que esa actividad estuviera en curso a las ocho de ayer.",
+      "accepted_examples": [
+        {
+          "text": "The police were not directing traffic at eight yesterday.",
+          "tense": "past_continuous",
+          "structure": "subject + were not + present participle + object + time adjunct",
+          "meaning": "Traffic direction by the police was absent at the stated past time."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "Traffic direction by the police was absent at the stated past time.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what the police were not doing at that hour.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-continuous-radar",
+      "primary_tense": "past_continuous",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 3
+      },
+      "prompt_es": "El radar no estaba rastreando el avión a las diez de anoche.",
+      "context_es": "La frase describe la falta de seguimiento en un momento preciso de anoche.",
+      "accepted_examples": [
+        {
+          "text": "The radar was not tracking the plane at ten last night.",
+          "tense": "past_continuous",
+          "structure": "subject + was not + present participle + object + time adjunct",
+          "meaning": "Tracking of that plane was not in progress at ten last night."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "Tracking of that plane was not in progress at ten last night.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what the radar was supposed to be following and at what time.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-continuous-dancing",
+      "primary_tense": "past_continuous",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 1
+      },
+      "prompt_es": "¿Con quién estabas bailando anoche a las diez?",
+      "context_es": "La pregunta busca a la pareja de baile en un momento concreto de anoche.",
+      "accepted_examples": [
+        {
+          "text": "Who were you dancing with at ten last night?",
+          "tense": "past_continuous",
+          "structure": "who + were + subject + present participle + with + time adjunct",
+          "meaning": "The unknown person was the addressee’s dance partner at the given past time."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The unknown person was the addressee’s dance partner at the given past time.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which person’s identity is missing from the scene.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-continuous-volcano",
+      "primary_tense": "past_continuous",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 3
+      },
+      "prompt_es": "¿Qué gases estaba liberando el volcán anoche a medianoche?",
+      "context_es": "Interesa el tipo de gas que salía del volcán en ese instante.",
+      "accepted_examples": [
+        {
+          "text": "Which gases was the volcano releasing at midnight last night?",
+          "tense": "past_continuous",
+          "structure": "which + object noun + was + subject + present participle + time adjunct",
+          "meaning": "The question asks which gases were being released at a specific past moment."
+        },
+        {
+          "text": "What gases was the volcano releasing at midnight last night?",
+          "tense": "past_continuous",
+          "structure": "which + object noun + was + subject + present participle + time adjunct",
+          "meaning": "The question asks which gases were being released at a specific past moment."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question asks which gases were being released at a specific past moment.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what the speaker wants to know about the volcanic activity.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-perfect-uniforms",
+      "primary_tense": "past_perfect",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 2
+      },
+      "prompt_es": "Para aquel lunes, Ana ya había recogido los uniformes.",
+      "context_es": "La recogida de los uniformes ya estaba hecha al llegar aquel lunes.",
+      "accepted_examples": [
+        {
+          "text": "Ana had already picked up the uniforms by that Monday.",
+          "tense": "past_perfect",
+          "structure": "subject + had + already + past participle + particle + object + past reference time",
+          "meaning": "The pickup was complete by the past Monday in question."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The pickup was complete by the past Monday in question.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which event was already complete at the Monday reference point.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-perfect-venue",
+      "primary_tense": "past_perfect",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 2
+      },
+      "prompt_es": "Al comienzo de la reunión, todavía no habíamos elegido una sede.",
+      "context_es": "La elección de la sede seguía pendiente al empezar la reunión.",
+      "accepted_examples": [
+        {
+          "text": "We had not yet chosen a venue at the start of the meeting.",
+          "tense": "past_perfect",
+          "structure": "subject + had not + yet + past participle + object + past reference time",
+          "meaning": "The venue decision remained open at the beginning of a past meeting."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The venue decision remained open at the beginning of a past meeting.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what decision was still pending at the start of the meeting.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-perfect-rights",
+      "primary_tense": "past_perfect",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 3
+      },
+      "prompt_es": "Para finales de 2022, la editorial aún no había adquirido los derechos de traducción.",
+      "context_es": "El fin de 2022 marca el límite pasado hasta el que seguía pendiente la adquisición.",
+      "accepted_examples": [
+        {
+          "text": "The publisher had not yet acquired the translation rights by the end of 2022.",
+          "tense": "past_perfect",
+          "structure": "subject + had not + yet + past participle + object + past reference time",
+          "meaning": "The rights acquisition remained incomplete at the end of 2022."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The rights acquisition remained incomplete at the end of 2022.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which rights were still outstanding at the past deadline.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-perfect-door",
+      "primary_tense": "past_perfect",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 1
+      },
+      "prompt_es": "¿Quién había abierto la puerta antes de nuestra llegada?",
+      "context_es": "La apertura fue anterior a nuestra llegada y se desconoce quién abrió.",
+      "accepted_examples": [
+        {
+          "text": "Who had opened the door before our arrival?",
+          "tense": "past_perfect",
+          "structure": "subject question with who + had + past participle + object + past reference time",
+          "meaning": "The question identifies the person responsible for opening the door before our past arrival."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question identifies the person responsible for opening the door before our past arrival.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which event happened first and what detail is unknown.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15",
+        "british-council-questions"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-perfect-excavation",
+      "primary_tense": "past_perfect",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 3
+      },
+      "prompt_es": "¿Cuántos fósiles habían catalogado los paleontólogos para finales de aquel verano?",
+      "context_es": "Se pide el total de fósiles catalogados hasta el final de un verano pasado.",
+      "accepted_examples": [
+        {
+          "text": "How many fossils had the paleontologists catalogued by the end of that summer?",
+          "tense": "past_perfect",
+          "structure": "how many + object noun + had + subject + past participle + past reference time",
+          "meaning": "The question asks for a count completed by a specified point in the past."
+        },
+        {
+          "text": "How many fossils had the paleontologists cataloged by the end of that summer?",
+          "tense": "past_perfect",
+          "structure": "how many + object noun + had + subject + past participle + past reference time",
+          "meaning": "The question asks for a count completed by a specified point in the past."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question asks for a count completed by a specified point in the past.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which items enter the total and what sets the cutoff.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-perfect-continuous-marathon",
+      "primary_tense": "past_perfect_continuous",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 2
+      },
+      "prompt_es": "Para el día de la carrera, Marta llevaba seis meses entrenando.",
+      "context_es": "El día de la carrera sirve para medir el tiempo de entrenamiento acumulado.",
+      "accepted_examples": [
+        {
+          "text": "By race day, Marta had been training for six months.",
+          "tense": "past_perfect_continuous",
+          "structure": "past reference time + subject + had + been + present participle + for + duration",
+          "meaning": "Training had extended over the six months leading up to race day."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "Training had extended over the six months leading up to race day.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask how far back the training extended from race day.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-perfect-continuous-heating",
+      "primary_tense": "past_perfect_continuous",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 2
+      },
+      "prompt_es": "Antes de aquella nevada, no habíamos estado usando la calefacción.",
+      "context_es": "Se describe un período sin uso de la calefacción anterior a la nevada.",
+      "accepted_examples": [
+        {
+          "text": "We had not been using the heating before that snowfall.",
+          "tense": "past_perfect_continuous",
+          "structure": "subject + had not + been + present participle + object + past reference time",
+          "meaning": "The speakers describe a lack of heating use over the period leading up to that snowfall."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The speakers describe a lack of heating use over the period leading up to that snowfall.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which period of time the negative covers.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-perfect-continuous-coolant",
+      "primary_tense": "past_perfect_continuous",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 3
+      },
+      "prompt_es": "Antes de la inspección, los técnicos no habían estado comprobando el nivel de refrigerante con regularidad.",
+      "context_es": "La falta de regularidad corresponde al período anterior a la inspección.",
+      "accepted_examples": [
+        {
+          "text": "The technicians had not been checking the coolant level regularly before the inspection.",
+          "tense": "past_perfect_continuous",
+          "structure": "subject + had not + been + present participle + object + frequency + past reference time",
+          "meaning": "Checks during the period leading up to the inspection lacked regularity. Some checks may have occurred."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "Checks during the period leading up to the inspection lacked regularity. Some checks may have occurred.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask whether the problem was the frequency of the checks or their total absence.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-perfect-continuous-snow",
+      "primary_tense": "past_perfect_continuous",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 1
+      },
+      "prompt_es": "¿Cuánto tiempo llevaba nevando cuando saliste?",
+      "context_es": "La salida marca el punto pasado hasta el que se mide la duración de la nevada.",
+      "accepted_examples": [
+        {
+          "text": "How long had it been snowing when you left?",
+          "tense": "past_perfect_continuous",
+          "structure": "how long + had + weather subject + been + present participle; when + past event",
+          "meaning": "The question measures the snowfall up to the moment the addressee left."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question measures the snowfall up to the moment the addressee left.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which event sets the endpoint of the snowfall measurement.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15"
+      ]
+    },
+    {
+      "id": "sentence-practice-past-perfect-continuous-coral",
+      "primary_tense": "past_perfect_continuous",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 3
+      },
+      "prompt_es": "¿Cuántos años llevaban los biólogos estudiando el arrecife al final de aquel proyecto?",
+      "context_es": "El final del proyecto sirve para medir los años de estudio del arrecife.",
+      "accepted_examples": [
+        {
+          "text": "How many years had the biologists been studying the reef by the end of that project?",
+          "tense": "past_perfect_continuous",
+          "structure": "how many years + had + subject + been + present participle + object + past reference time",
+          "meaning": "The question asks for the accumulated years of research up to the project’s past endpoint."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question asks for the accumulated years of research up to the project’s past endpoint.",
+        "Accept grammatical paraphrases, natural contractions and compatible subject choices where Spanish leaves the subject unstated; reference examples are not an exhaustive whitelist."
+      ],
+      "post_acceptance": [
+        "identify the tense used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what the years measure and where the count ends.",
+        "Ask the learner to locate the event relative to the time expressions actually present in the Spanish prompt, without adding unstated facts.",
+        "Invite a fresh whole-sentence attempt preserving the people, polarity and time relationship, without supplying the translation or tense name."
+      ],
+      "source_refs": [
+        "atlas-en-d09-d11",
+        "british-council-aspect",
+        "atlas-en-d15"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-simple-dishes",
+      "primary_tense": "future_simple",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 1
+      },
+      "prompt_es": "Yo lavaré los platos esta noche.",
+      "context_es": "La persona que habla se ofrece a encargarse de los platos esta noche.",
+      "accepted_examples": [
+        {
+          "text": "I will wash the dishes tonight.",
+          "tense": "future_simple",
+          "structure": "subject + will + base verb + object + future time",
+          "meaning": "The speaker undertakes to wash the dishes tonight."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The speaker undertakes to wash the dishes tonight.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask who is taking on the task and when.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-forms"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-simple-delivery",
+      "primary_tense": "future_simple",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 2
+      },
+      "prompt_es": "El mensajero entregará el paquete mañana.",
+      "context_es": "La entrega del paquete se espera para mañana.",
+      "accepted_examples": [
+        {
+          "text": "The courier will deliver the package tomorrow.",
+          "tense": "future_simple",
+          "structure": "subject + will + base verb + object + future time",
+          "meaning": "The courier is expected to make the delivery tomorrow."
+        },
+        {
+          "text": "The courier will deliver the parcel tomorrow.",
+          "tense": "future_simple",
+          "structure": "subject + will + base verb + object + future time",
+          "meaning": "The courier is expected to make the delivery tomorrow."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The courier is expected to make the delivery tomorrow.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what the courier is expected to do and on which day.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-forms"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-simple-orbit",
+      "primary_tense": "future_simple",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 3
+      },
+      "prompt_es": "La nave espacial entrará en órbita el martes.",
+      "context_es": "La entrada en órbita se presenta como un hecho previsto para el martes.",
+      "accepted_examples": [
+        {
+          "text": "The spacecraft will enter orbit on Tuesday.",
+          "tense": "future_simple",
+          "structure": "subject + will + base verb + object + future time",
+          "meaning": "The spacecraft is expected to enter orbit on Tuesday."
+        },
+        {
+          "text": "The spaceship will enter orbit on Tuesday.",
+          "tense": "future_simple",
+          "structure": "subject + will + base verb + object + future time",
+          "meaning": "The spacecraft is expected to enter orbit on Tuesday."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The spacecraft is expected to enter orbit on Tuesday.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which change in the spacecraft’s motion is expected on Tuesday.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-forms"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-simple-secret",
+      "primary_tense": "future_simple",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 1
+      },
+      "prompt_es": "No le contaré tu secreto a nadie.",
+      "context_es": "La persona que habla promete guardar el secreto.",
+      "accepted_examples": [
+        {
+          "text": "I will not tell anyone your secret.",
+          "tense": "future_simple",
+          "structure": "subject + will not + base verb + indirect object + direct object",
+          "meaning": "The speaker promises that nobody will be told the other person’s secret."
+        },
+        {
+          "text": "I will not tell your secret to anyone.",
+          "tense": "future_simple",
+          "structure": "subject + will not + base verb + direct object + to + recipient",
+          "meaning": "The speaker promises that nobody will be told the other person’s secret."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The speaker promises that nobody will be told the other person’s secret.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask whom the speaker intends to tell.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-forms"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-simple-tariff",
+      "primary_tense": "future_simple",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 3
+      },
+      "prompt_es": "El nuevo arancel no afectará a las exportaciones agrícolas.",
+      "context_es": "Se prevé que el cambio de arancel deje intactas las exportaciones agrícolas.",
+      "accepted_examples": [
+        {
+          "text": "The new tariff will not affect agricultural exports.",
+          "tense": "future_simple",
+          "structure": "subject + will not + base verb + object",
+          "meaning": "The prediction rules out an effect on agricultural exports."
+        },
+        {
+          "text": "The new tariff will not affect farm exports.",
+          "tense": "future_simple",
+          "structure": "subject + will not + base verb + object",
+          "meaning": "The prediction rules out an effect on agricultural exports."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The prediction rules out an effect on agricultural exports.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which exports are covered by the prediction and what is ruled out.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-forms"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-simple-home",
+      "primary_tense": "future_simple",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 1
+      },
+      "prompt_es": "¿A qué hora volverás a casa mañana?",
+      "context_es": "Se pregunta por la hora prevista para el regreso de mañana.",
+      "accepted_examples": [
+        {
+          "text": "What time will you come home tomorrow?",
+          "tense": "future_simple",
+          "structure": "what time + will + subject + base verb + place + future day",
+          "meaning": "The question asks for the expected time of the addressee’s return tomorrow."
+        },
+        {
+          "text": "What time will you get home tomorrow?",
+          "tense": "future_simple",
+          "structure": "what time + will + subject + base verb + place + future day",
+          "meaning": "The question asks for the expected time of the addressee’s return tomorrow."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question asks for the expected time of the addressee’s return tomorrow.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what detail of tomorrow’s return the speaker needs.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-forms"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-simple-tickets",
+      "primary_tense": "future_simple",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 2
+      },
+      "prompt_es": "¿Dónde recogeremos las entradas para el concierto?",
+      "context_es": "La recogida está pendiente y falta conocer el lugar.",
+      "accepted_examples": [
+        {
+          "text": "Where will we pick up the concert tickets?",
+          "tense": "future_simple",
+          "structure": "where + will + subject + base verb + particle + object",
+          "meaning": "The speakers need the location of their future ticket pickup."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The speakers need the location of their future ticket pickup.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what information is missing about the tickets.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-forms"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-simple-carbon",
+      "primary_tense": "future_simple",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 3
+      },
+      "prompt_es": "¿Cómo reducirá la fábrica su huella de carbono el año que viene?",
+      "context_es": "La pregunta busca el método previsto para reducir el impacto ambiental.",
+      "accepted_examples": [
+        {
+          "text": "How will the factory reduce its carbon footprint next year?",
+          "tense": "future_simple",
+          "structure": "how + will + subject + base verb + object + future time",
+          "meaning": "The question asks how next year’s reduction in the factory’s carbon footprint will be achieved."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question asks how next year’s reduction in the factory’s carbon footprint will be achieved.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask whether the speaker needs a method, a date or a quantity.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-forms"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-going-to-cake",
+      "primary_tense": "future_going_to",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 1
+      },
+      "prompt_es": "Vamos a hacer una tarta de chocolate esta tarde.",
+      "context_es": "Ya tenemos el plan de preparar una tarta esta tarde.",
+      "accepted_examples": [
+        {
+          "text": "We are going to make a chocolate cake this afternoon.",
+          "tense": "future_going_to",
+          "structure": "subject + are + going to + base verb + object + future time",
+          "meaning": "The speakers intend to make a chocolate cake this afternoon."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The speakers intend to make a chocolate cake this afternoon.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask who has the plan and when it is meant to happen.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-forms"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-going-to-archives",
+      "primary_tense": "future_going_to",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 3
+      },
+      "prompt_es": "El museo va a digitalizar sus archivos este invierno.",
+      "context_es": "La digitalización de los archivos forma parte de los planes del museo.",
+      "accepted_examples": [
+        {
+          "text": "The museum is going to digitize its archives this winter.",
+          "tense": "future_going_to",
+          "structure": "subject + is + going to + base verb + object + future time",
+          "meaning": "The museum intends to digitize its own archives this winter."
+        },
+        {
+          "text": "The museum is going to digitise its archives this winter.",
+          "tense": "future_going_to",
+          "structure": "subject + is + going to + base verb + object + future time",
+          "meaning": "The museum intends to digitize its own archives this winter."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The museum intends to digitize its own archives this winter.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what the museum has planned for the winter.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-forms"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-going-to-shopping",
+      "primary_tense": "future_going_to",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 1
+      },
+      "prompt_es": "No voy a comprar nada hoy.",
+      "context_es": "La persona que habla ha decidido pasar el día sin hacer compras.",
+      "accepted_examples": [
+        {
+          "text": "I am not going to buy anything today.",
+          "tense": "future_going_to",
+          "structure": "subject + am not + going to + base verb + object + time adjunct",
+          "meaning": "The speaker intends to make no purchases today."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The speaker intends to make no purchases today.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what the speaker has decided against doing today.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-forms"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-going-to-rehearsal",
+      "primary_tense": "future_going_to",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 2
+      },
+      "prompt_es": "No vamos a cancelar el ensayo de mañana.",
+      "context_es": "El plan mantiene en pie el ensayo previsto para mañana.",
+      "accepted_examples": [
+        {
+          "text": "We are not going to cancel tomorrow’s rehearsal.",
+          "tense": "future_going_to",
+          "structure": "subject + are not + going to + base verb + object",
+          "meaning": "The speakers intend to keep tomorrow’s rehearsal on the schedule."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The speakers intend to keep tomorrow’s rehearsal on the schedule.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which change to the rehearsal the speakers rule out.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-forms"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-going-to-runway",
+      "primary_tense": "future_going_to",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 3
+      },
+      "prompt_es": "El aeropuerto no va a ampliar la pista de aterrizaje este año.",
+      "context_es": "La ampliación de la pista queda fuera de los planes de este año.",
+      "accepted_examples": [
+        {
+          "text": "The airport is not going to extend the runway this year.",
+          "tense": "future_going_to",
+          "structure": "subject + is not + going to + base verb + object + future time",
+          "meaning": "The airport has no plans for a runway extension this year."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The airport has no plans for a runway extension this year.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which project is excluded from this year’s plans.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-forms"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-going-to-dinner",
+      "primary_tense": "future_going_to",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 1
+      },
+      "prompt_es": "¿Qué vas a cocinar esta noche?",
+      "context_es": "La pregunta busca el plato que tienes pensado preparar esta noche.",
+      "accepted_examples": [
+        {
+          "text": "What are you going to cook tonight?",
+          "tense": "future_going_to",
+          "structure": "what + are + subject + going to + base verb + future time",
+          "meaning": "The speaker asks what the addressee plans to cook tonight."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The speaker asks what the addressee plans to cook tonight.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what part of tonight’s plan is unknown.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-forms"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-going-to-shelter",
+      "primary_tense": "future_going_to",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 2
+      },
+      "prompt_es": "¿Quién va a recoger las mantas para el refugio?",
+      "context_es": "La recogida de mantas está prevista y falta identificar a la persona encargada.",
+      "accepted_examples": [
+        {
+          "text": "Who is going to collect the blankets for the shelter?",
+          "tense": "future_going_to",
+          "structure": "subject question with who + is + going to + base verb + object + purpose",
+          "meaning": "The question asks who is to carry out the planned collection of blankets for the shelter."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question asks who is to carry out the planned collection of blankets for the shelter.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which participant in the plan is unknown.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-forms",
+        "british-council-questions"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-going-to-turbines",
+      "primary_tense": "future_going_to",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 3
+      },
+      "prompt_es": "¿Cuántas turbinas eólicas va a instalar la cooperativa el próximo año?",
+      "context_es": "Se pide la cantidad de turbinas que figura en el plan de la cooperativa.",
+      "accepted_examples": [
+        {
+          "text": "How many wind turbines is the cooperative going to install next year?",
+          "tense": "future_going_to",
+          "structure": "how many + object noun phrase + is + subject + going to + base verb + future time",
+          "meaning": "The question seeks the planned number of wind turbine installations next year."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question seeks the planned number of wind turbine installations next year.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what the number should count in the cooperative’s plan.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-forms"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-continuous-sleep",
+      "primary_tense": "future_continuous",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 1
+      },
+      "prompt_es": "Mañana a las siete, el bebé estará durmiendo.",
+      "context_es": "Se espera que el bebé esté dormido a esa hora de mañana.",
+      "accepted_examples": [
+        {
+          "text": "The baby will be sleeping at seven tomorrow.",
+          "tense": "future_continuous",
+          "structure": "subject + will + be + present participle + future reference time",
+          "meaning": "Sleep is expected to be in progress at seven tomorrow."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "Sleep is expected to be in progress at seven tomorrow.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which activity is expected to be in progress at seven.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-continuous-bakery",
+      "primary_tense": "future_continuous",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 2
+      },
+      "prompt_es": "Mañana al amanecer, estaremos horneando pan en la panadería.",
+      "context_es": "La preparación del pan estará en curso al amanecer.",
+      "accepted_examples": [
+        {
+          "text": "We will be baking bread at the bakery at dawn tomorrow.",
+          "tense": "future_continuous",
+          "structure": "subject + will + be + present participle + object + place + future reference time",
+          "meaning": "The speakers expect to be in the middle of baking bread at the bakery at dawn tomorrow."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The speakers expect to be in the middle of baking bread at the bakery at dawn tomorrow.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask where the speakers expect to be working at dawn.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-continuous-meteorologists",
+      "primary_tense": "future_continuous",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 3
+      },
+      "prompt_es": "Mañana al mediodía, los meteorólogos estarán siguiendo la trayectoria del huracán.",
+      "context_es": "El seguimiento de la trayectoria estará en curso al mediodía de mañana.",
+      "accepted_examples": [
+        {
+          "text": "The meteorologists will be tracking the hurricane’s path at noon tomorrow.",
+          "tense": "future_continuous",
+          "structure": "subject + will + be + present participle + object + future reference time",
+          "meaning": "Tracking the path of the hurricane is expected to be under way at noon tomorrow."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "Tracking the path of the hurricane is expected to be under way at noon tomorrow.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which aspect of the hurricane will be under observation at noon.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-continuous-office",
+      "primary_tense": "future_continuous",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 1
+      },
+      "prompt_es": "Mañana a esta hora, no estaré trabajando.",
+      "context_es": "Se descarta que esté trabajando en ese momento concreto de mañana.",
+      "accepted_examples": [
+        {
+          "text": "I will not be working at this time tomorrow.",
+          "tense": "future_continuous",
+          "structure": "subject + will not + be + present participle + future reference time",
+          "meaning": "The speaker rules out work in progress at the corresponding time tomorrow."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The speaker rules out work in progress at the corresponding time tomorrow.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask whether the speaker rules out working all day or at one specific time.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-continuous-visitors",
+      "primary_tense": "future_continuous",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 2
+      },
+      "prompt_es": "Durante la reforma del mes que viene, el museo no estará recibiendo visitantes.",
+      "context_es": "La atención a visitantes quedará suspendida durante las obras.",
+      "accepted_examples": [
+        {
+          "text": "The museum will not be receiving visitors during next month’s renovation.",
+          "tense": "future_continuous",
+          "structure": "subject + will not + be + present participle + object + future interval",
+          "meaning": "The museum expects visitor reception to be suspended over the renovation period next month."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The museum expects visitor reception to be suspended over the renovation period next month.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which service will be unavailable and for how long.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-continuous-pumps",
+      "primary_tense": "future_continuous",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 3
+      },
+      "prompt_es": "Mañana a las nueve, las bombas no estarán extrayendo agua del acuífero.",
+      "context_es": "A esa hora se prevé que la extracción de agua esté detenida.",
+      "accepted_examples": [
+        {
+          "text": "The pumps will not be drawing water from the aquifer at nine tomorrow.",
+          "tense": "future_continuous",
+          "structure": "subject + will not + be + present participle + object + source + future reference time",
+          "meaning": "The pumps are expected to be drawing no water from the aquifer at the specified time."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The pumps are expected to be drawing no water from the aquifer at the specified time.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what process is expected to be inactive and when.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-continuous-midnight",
+      "primary_tense": "future_continuous",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 1
+      },
+      "prompt_es": "¿Dónde estarás durmiendo mañana a las once de la noche?",
+      "context_es": "La pregunta busca el lugar donde estarás durmiendo mañana a las once de la noche.",
+      "accepted_examples": [
+        {
+          "text": "Where will you be sleeping at eleven tomorrow night?",
+          "tense": "future_continuous",
+          "structure": "where + will + subject + be + present participle + future reference time",
+          "meaning": "The question concerns the location of sleep in progress at the stated future time."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question concerns the location of sleep in progress at the stated future time.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which detail is missing from the picture of tomorrow night.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-continuous-exhibition",
+      "primary_tense": "future_continuous",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 2
+      },
+      "prompt_es": "¿Quién estará atendiendo a los invitados durante la inauguración de mañana?",
+      "context_es": "Se busca a la persona que estará ocupándose de los invitados durante el acto.",
+      "accepted_examples": [
+        {
+          "text": "Who will be looking after the guests during tomorrow’s opening ceremony?",
+          "tense": "future_continuous",
+          "structure": "subject question with who + will + be + present participle + after + object + future interval",
+          "meaning": "The question identifies the person expected to look after the guests throughout tomorrow’s opening ceremony."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question identifies the person expected to look after the guests throughout tomorrow’s opening ceremony.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which role needs to be filled during the event.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-aspect",
+        "british-council-questions"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-continuous-seismic",
+      "primary_tense": "future_continuous",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 3
+      },
+      "prompt_es": "¿Qué zona estarán vigilando los sismólogos durante el simulacro de mañana?",
+      "context_es": "La vigilancia estará en curso durante el simulacro y falta concretar la zona.",
+      "accepted_examples": [
+        {
+          "text": "Which area will the seismologists be monitoring during tomorrow’s drill?",
+          "tense": "future_continuous",
+          "structure": "which + object noun + will + subject + be + present participle + future interval",
+          "meaning": "The question asks which area will be under observation by the seismologists during the drill."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question asks which area will be under observation by the seismologists during the drill.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which detail about the monitoring work the speaker needs.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-perfect-lunch",
+      "primary_tense": "future_perfect",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 1
+      },
+      "prompt_es": "Para las dos de esta tarde ya habremos comido.",
+      "context_es": "A las dos de esta tarde la comida ya habrá terminado.",
+      "accepted_examples": [
+        {
+          "text": "We will have already eaten by two this afternoon.",
+          "tense": "future_perfect",
+          "structure": "subject + will + have + already + past participle + future deadline",
+          "meaning": "The speakers expect to have finished eating by two this afternoon."
+        },
+        {
+          "text": "We will already have eaten by two this afternoon.",
+          "tense": "future_perfect",
+          "structure": "subject + will + already + have + past participle + future deadline",
+          "meaning": "The speakers expect to have finished eating by two this afternoon."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The speakers expect to have finished eating by two this afternoon.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what will already be complete by two.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-perfect-suitcase",
+      "primary_tense": "future_perfect",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 2
+      },
+      "prompt_es": "Para mañana al mediodía, Elena habrá preparado las maletas.",
+      "context_es": "Al mediodía de mañana se espera que las maletas estén listas.",
+      "accepted_examples": [
+        {
+          "text": "Elena will have packed her bags by noon tomorrow.",
+          "tense": "future_perfect",
+          "structure": "subject + will + have + past participle + object + future deadline",
+          "meaning": "Elena’s packing is expected to be complete by noon tomorrow."
+        },
+        {
+          "text": "Elena will have packed her suitcases by noon tomorrow.",
+          "tense": "future_perfect",
+          "structure": "subject + will + have + past participle + object + future deadline",
+          "meaning": "Elena’s packing is expected to be complete by noon tomorrow."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "Elena’s packing is expected to be complete by noon tomorrow.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask when the packing is expected to be complete.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-perfect-tunnel",
+      "primary_tense": "future_perfect",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 3
+      },
+      "prompt_es": "Para junio, los ingenieros habrán terminado el diseño del túnel.",
+      "context_es": "Para junio se espera que el diseño esté terminado, aunque la construcción siga pendiente.",
+      "accepted_examples": [
+        {
+          "text": "The engineers will have finished the design of the tunnel by June.",
+          "tense": "future_perfect",
+          "structure": "subject + will + have + past participle + object + future deadline",
+          "meaning": "The deadline applies to completion of the design. Construction of the tunnel is a separate matter."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The deadline applies to completion of the design. Construction of the tunnel is a separate matter.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which part of the tunnel project should be finished by June.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-perfect-bed",
+      "primary_tense": "future_perfect",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 1
+      },
+      "prompt_es": "Para las ocho de esta noche, mi hijo todavía no se habrá acostado.",
+      "context_es": "Se espera que a las ocho todavía esté pendiente el momento de acostarse.",
+      "accepted_examples": [
+        {
+          "text": "My son will not have gone to bed yet by eight tonight.",
+          "tense": "future_perfect",
+          "structure": "subject + will not + have + past participle + to bed + yet + future reference time",
+          "meaning": "The speaker expects the son’s bedtime to fall after eight tonight."
+        },
+        {
+          "text": "By eight tonight, my son will not have gone to bed yet.",
+          "tense": "future_perfect",
+          "structure": "future deadline + subject + will not + have + past participle + to bed + yet",
+          "meaning": "The speaker expects the son’s bedtime to fall after eight tonight."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The speaker expects the son’s bedtime to fall after eight tonight.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what the child will still have left to do at eight.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-perfect-repairs",
+      "primary_tense": "future_perfect",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 2
+      },
+      "prompt_es": "Para el lunes, el taller aún no habrá reparado nuestra furgoneta.",
+      "context_es": "Se espera que la reparación siga pendiente al llegar el lunes.",
+      "accepted_examples": [
+        {
+          "text": "The garage will not have repaired our van by Monday.",
+          "tense": "future_perfect",
+          "structure": "subject + will not + have + past participle + object + future deadline",
+          "meaning": "The garage’s repair of the van is expected to remain incomplete by Monday."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The garage’s repair of the van is expected to remain incomplete by Monday.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which job will still be unfinished on Monday.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-perfect-inventory",
+      "primary_tense": "future_perfect",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 3
+      },
+      "prompt_es": "Para el viernes, los auditores todavía no habrán verificado todas las facturas.",
+      "context_es": "Se prevé que el viernes queden facturas por comprobar, aunque algunas ya estén verificadas.",
+      "accepted_examples": [
+        {
+          "text": "The auditors will not have verified all the invoices by Friday.",
+          "tense": "future_perfect",
+          "structure": "subject + will not + have + past participle + quantified object + future deadline",
+          "meaning": "At least one invoice is expected to remain unchecked by Friday. Partial progress is possible."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "At least one invoice is expected to remain unchecked by Friday. Partial progress is possible.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask whether the prediction rules out every check or only full completion.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-perfect-pages",
+      "primary_tense": "future_perfect",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 1
+      },
+      "prompt_es": "¿Cuántas páginas habrás leído para esta noche?",
+      "context_es": "Se pide un total de páginas leídas hasta un momento futuro.",
+      "accepted_examples": [
+        {
+          "text": "How many pages will you have read by tonight?",
+          "tense": "future_perfect",
+          "structure": "how many + object noun + will + subject + have + past participle + future deadline",
+          "meaning": "The question asks for a count of pages completed by tonight."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question asks for a count of pages completed by tonight.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which completed items are being counted and by when.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-perfect-interviews",
+      "primary_tense": "future_perfect",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 2
+      },
+      "prompt_es": "¿A cuántos candidatos habrá entrevistado Ana para el viernes?",
+      "context_es": "El viernes sirve como fecha límite para contar las entrevistas realizadas por Ana.",
+      "accepted_examples": [
+        {
+          "text": "How many candidates will Ana have interviewed by Friday?",
+          "tense": "future_perfect",
+          "structure": "how many + object noun + will + subject + have + past participle + future deadline",
+          "meaning": "The question counts the candidates Ana will have interviewed by Friday."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question counts the candidates Ana will have interviewed by Friday.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what the total includes and who conducts the interviews.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-perfect-vaccine",
+      "primary_tense": "future_perfect",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 3
+      },
+      "prompt_es": "¿Qué fases del ensayo clínico habrá completado el laboratorio para diciembre?",
+      "context_es": "Se pregunta qué etapas del ensayo estarán terminadas al llegar diciembre.",
+      "accepted_examples": [
+        {
+          "text": "Which phases of the clinical trial will the laboratory have completed by December?",
+          "tense": "future_perfect",
+          "structure": "which + object noun phrase + will + subject + have + past participle + future deadline",
+          "meaning": "The question asks which trial phases the laboratory expects to have finished by December."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question asks which trial phases the laboratory expects to have finished by December.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask whether the speaker needs the completed stages or the duration of the entire trial.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "british-council-future-aspect"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-perfect-continuous-drive",
+      "primary_tense": "future_perfect_continuous",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 1
+      },
+      "prompt_es": "A las cinco de esta tarde, llevaré tres horas conduciendo.",
+      "context_es": "La duración del trayecto se mide hasta las cinco de esta tarde.",
+      "accepted_examples": [
+        {
+          "text": "By five this afternoon, I will have been driving for three hours.",
+          "tense": "future_perfect_continuous",
+          "structure": "future reference time + subject + will + have + been + present participle + for + duration",
+          "meaning": "The speaker’s driving time will reach three hours at five this afternoon."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The speaker’s driving time will reach three hours at five this afternoon.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask when the driving time will reach three hours.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "cambridge-future-perfect-continuous"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-perfect-continuous-piano",
+      "primary_tense": "future_perfect_continuous",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 2
+      },
+      "prompt_es": "Para abril, Julia llevará dos años dando clases de piano.",
+      "context_es": "En abril se cumplirán dos años desde que Julia empezó a dar clases de piano.",
+      "accepted_examples": [
+        {
+          "text": "By April, Julia will have been teaching piano for two years.",
+          "tense": "future_perfect_continuous",
+          "structure": "future reference time + subject + will + have + been + present participle + object + for + duration",
+          "meaning": "April marks two years of Julia’s ongoing work as a piano teacher."
+        },
+        {
+          "text": "By April, Julia will have been giving piano lessons for two years.",
+          "tense": "future_perfect_continuous",
+          "structure": "future reference time + subject + will + have + been + present participle + object + for + duration",
+          "meaning": "April marks two years of Julia’s ongoing work as a piano teacher."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "April marks two years of Julia’s ongoing work as a piano teacher.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which role Julia has in the lessons and what the two years measure.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "cambridge-future-perfect-continuous"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-perfect-continuous-glacier",
+      "primary_tense": "future_perfect_continuous",
+      "sentence_form": "affirmative",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 3
+      },
+      "prompt_es": "Para agosto, los glaciólogos llevarán una década midiendo el retroceso del glaciar.",
+      "context_es": "En agosto se cumplirán diez años de mediciones del retroceso del glaciar.",
+      "accepted_examples": [
+        {
+          "text": "By August, the glaciologists will have been measuring the glacier’s retreat for a decade.",
+          "tense": "future_perfect_continuous",
+          "structure": "future reference time + subject + will + have + been + present participle + object + for + duration",
+          "meaning": "The measurements of glacier retreat will have continued over a decade by August."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The measurements of glacier retreat will have continued over a decade by August.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what the scientists are measuring and when the ten-year mark falls.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "cambridge-future-perfect-continuous"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-perfect-continuous-wait",
+      "primary_tense": "future_perfect_continuous",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 1
+      },
+      "prompt_es": "A las nueve de esta mañana, no llevarás ni diez minutos esperando.",
+      "context_es": "Aún no son las nueve y se prevé que a esa hora tu espera sea inferior a diez minutos.",
+      "accepted_examples": [
+        {
+          "text": "By nine this morning, you will not have been waiting for even ten minutes.",
+          "tense": "future_perfect_continuous",
+          "structure": "future reference time + subject + will not + have + been + present participle + for + even + duration",
+          "meaning": "The addressee’s waiting time will still be under ten minutes at nine this morning."
+        },
+        {
+          "text": "By nine this morning, you will not even have been waiting for ten minutes.",
+          "tense": "future_perfect_continuous",
+          "structure": "future reference time + subject + will not even + have + been + present participle + for + duration",
+          "meaning": "The addressee’s waiting time will still be under ten minutes at nine this morning."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The addressee’s waiting time will still be under ten minutes at nine this morning.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what upper limit applies to the wait at nine.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "cambridge-future-perfect-continuous"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-perfect-continuous-publisher",
+      "primary_tense": "future_perfect_continuous",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 2
+      },
+      "prompt_es": "Para el viernes, todavía no llevaré un mes trabajando en la editorial.",
+      "context_es": "El viernes mi tiempo en la editorial seguirá siendo inferior a un mes.",
+      "accepted_examples": [
+        {
+          "text": "By Friday, I will not have been working at the publishing house for a month yet.",
+          "tense": "future_perfect_continuous",
+          "structure": "future reference time + subject + will not + have + been + present participle + location + for + duration + yet",
+          "meaning": "The speaker will have worked at the publishing house for less than a month by Friday."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The speaker will have worked at the publishing house for less than a month by Friday.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what milestone the speaker will still be short of on Friday.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "cambridge-future-perfect-continuous"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-perfect-continuous-seismic-data",
+      "primary_tense": "future_perfect_continuous",
+      "sentence_form": "negative",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 3
+      },
+      "prompt_es": "Para el lunes, la estación sísmica aún no llevará una semana registrando datos.",
+      "context_es": "El lunes el período de registro de datos todavía será inferior a una semana.",
+      "accepted_examples": [
+        {
+          "text": "By Monday, the seismic station will not have been recording data for a week yet.",
+          "tense": "future_perfect_continuous",
+          "structure": "future reference time + subject + will not + have + been + present participle + object + for + duration + yet",
+          "meaning": "The station’s ongoing data recording will still fall short of a full week on Monday."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The station’s ongoing data recording will still fall short of a full week on Monday.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which activity will fall short of a full week and when.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "cambridge-future-perfect-continuous"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-perfect-continuous-walk",
+      "primary_tense": "future_perfect_continuous",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 1
+      },
+      "prompt_es": "¿Cuánto tiempo llevaremos caminando mañana al mediodía?",
+      "context_es": "Interesa el tiempo de caminata acumulado hasta el mediodía de mañana.",
+      "accepted_examples": [
+        {
+          "text": "How long will we have been walking by noon tomorrow?",
+          "tense": "future_perfect_continuous",
+          "structure": "how long + will + subject + have + been + present participle + future reference time",
+          "meaning": "The question asks for the duration of our walk up to noon tomorrow."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question asks for the duration of our walk up to noon tomorrow.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask which point in tomorrow’s walk sets the limit for the count.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "cambridge-future-perfect-continuous"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-perfect-continuous-translations",
+      "primary_tense": "future_perfect_continuous",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 2
+      },
+      "prompt_es": "¿Cuántos meses llevará Leo traduciendo la novela para finales de junio?",
+      "context_es": "Se pregunta por los meses dedicados a la traducción hasta finales de junio.",
+      "accepted_examples": [
+        {
+          "text": "How many months will Leo have been translating the novel by the end of June?",
+          "tense": "future_perfect_continuous",
+          "structure": "how many months + will + subject + have + been + present participle + object + future reference time",
+          "meaning": "The question asks for the time spent translating by the end of June. The novel may still be unfinished."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question asks for the time spent translating by the end of June. The novel may still be unfinished.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask whether the speaker is counting elapsed time or completed pages.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "cambridge-future-perfect-continuous"
+      ]
+    },
+    {
+      "id": "sentence-practice-future-perfect-continuous-orbit",
+      "primary_tense": "future_perfect_continuous",
+      "sentence_form": "question",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 3
+      },
+      "prompt_es": "¿Cuántos años llevará el satélite orbitando la Tierra para finales de 2030?",
+      "context_es": "El final de 2030 sirve de referencia para medir los años en órbita.",
+      "accepted_examples": [
+        {
+          "text": "How many years will the satellite have been orbiting the Earth by the end of 2030?",
+          "tense": "future_perfect_continuous",
+          "structure": "how many years + will + subject + have + been + present participle + object + future reference time",
+          "meaning": "The question asks for the accumulated years in orbit around Earth at the end of 2030."
+        }
+      ],
+      "acceptance_policy": "semantic-open-set",
+      "meaning_requirements": [
+        "The question asks for the accumulated years in orbit around Earth at the end of 2030.",
+        "Accept natural paraphrases and contractions that preserve the visible Spanish meaning. Explain the construction actually used rather than requiring the practice-filter label."
+      ],
+      "post_acceptance": [
+        "identify the tense or future construction used in the accepted response",
+        "explain its finite auxiliary/verb structure",
+        "explain the intended meaning and why it fits this context"
+      ],
+      "hint_intents": [
+        "Ask what the years refer to and at what date the count is taken.",
+        "Invite the learner to check the people, action and time relation without supplying the translation.",
+        "Invite a fresh whole-sentence attempt using the learner’s own wording."
+      ],
+      "source_refs": [
+        "cambridge-future-perfect-continuous"
       ]
     }
   ]

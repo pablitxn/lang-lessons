@@ -1,3 +1,7 @@
+import { Icon } from '../../ui/Icon';
+import { BrandMark } from '../../ui/BrandMark';
+import { LoadingStatus } from '../../ui/LoadingStatus';
+import { Notice } from '../../ui/Notice';
 import { useEffect, useId, useRef, useState, type ReactNode, type FormEvent } from 'react';
 import type { CurrentUser, Role } from '../../contracts';
 import './accounts.css';
@@ -9,17 +13,25 @@ export interface LoginApi {
 export type AccountState = { status: 'loading' | 'error' | 'anonymous' } | { status: 'authenticated'; user: CurrentUser };
 const roleLabels: Record<Role, string> = { student: 'Student', professor: 'Teacher', administrator: 'Administrator' };
 
-export function AccountShell({ state, loginApi = null, onAuthenticated, onSignOut, profileSettings, children }: {
+export function AccountShell({ state, loginApi = null, onAuthenticated, onSignOut, onRetry, profileSettings, children }: {
   state: AccountState;
   loginApi?: LoginApi | null;
   onAuthenticated: (user: CurrentUser) => void;
   onSignOut?: () => Promise<void>;
+  onRetry?: () => void;
   profileSettings?: ReactNode;
   children: ReactNode;
 }) {
-  return <section className="p3-accounts" aria-label="Account">
-    {state.status === 'loading' ? <div className="p3-account-notice"><p role="status">Checking your account…</p></div>
-      : state.status === 'error' ? <div className="p3-account-notice"><h1>We couldn’t open your account.</h1><p role="alert">Please reload the page to try again.</p></div>
+  const teacher = state.status === 'authenticated' && state.user.role === 'professor';
+  return <section className={teacher ? 'p3-accounts p3-teacher-shell app-shell' : 'p3-accounts'} aria-label="Account">
+    {state.status === 'loading' ? <LoadingStatus variant="page">Checking your account…</LoadingStatus>
+      : state.status === 'error' ? <div className="p3-account-notice">
+          <div className="p3-login-brand"><BrandMark />Lang Lessons</div>
+          <h1>We couldn’t open your account.</h1>
+          <Notice tone="error" actions={<button type="button" className="p3-primary-button" onClick={onRetry ?? (() => window.location.reload())}>
+            {onRetry ? 'Try again' : 'Reload page'}
+          </button>}>Check your connection and try again.</Notice>
+        </div>
         : state.status === 'authenticated' ? <><SignedInHeader key={state.user.id} user={state.user} onSignOut={onSignOut} profileSettings={profileSettings} />{children}</>
           : <LoginForm key={loginApi ? 'bound' : 'unbound'} api={loginApi} onAuthenticated={onAuthenticated} />}
   </section>;
@@ -42,8 +54,10 @@ function SignedInHeader({ user, onSignOut, profileSettings }: { user: CurrentUse
   const name = user.name?.trim() || roleLabels[user.role];
   const initials = name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
   return <><header className="p3-account-header">
+    {user.role === 'professor' && <div className="brand"><BrandMark />Lang Lessons</div>}
     <div className="p3-account-identity"><div>
-      <p className="p3-account-email">{user.name?.trim() || 'English practice'}</p><span className="p3-role-label">{roleLabels[user.role]}</span>
+      {(user.name?.trim() || user.role !== 'professor') && <p className="p3-account-email">{user.name?.trim() || 'English practice'}</p>}
+      <span className="p3-role-label">{roleLabels[user.role]}</span>
     </div></div>
     <button className="p3-profile-button" type="button" aria-label="Preferences" title="Preferences" aria-haspopup="dialog" aria-expanded={preferencesOpen} onClick={() => setPreferencesOpen(true)}>
       {user.image ? <img src={user.image} alt="" /> : <span aria-hidden="true">{initials}</span>}
@@ -51,8 +65,10 @@ function SignedInHeader({ user, onSignOut, profileSettings }: { user: CurrentUse
   </header>{preferencesOpen && <AccountPreferences onClose={() => setPreferencesOpen(false)}>
     <h3>Profile</h3>
     {profileSettings ?? <div className="p3-profile-summary"><p>{name}</p>{user.email && <p>{user.email}</p>}</div>}
-    {onSignOut && <div className="p3-profile-sign-out"><button className="p3-secondary-button" type="button" disabled={pending} onClick={() => void signOut()}>{pending ? 'Signing out…' : 'Sign out'}</button></div>}
-    {failed && <p className="p3-form-error" role="alert">We couldn’t confirm sign-out. Your account is still open here. Please try again.</p>}
+    {onSignOut && <div className="p3-profile-sign-out"><button className="p3-secondary-button" type="button" disabled={pending} aria-busy={pending} onClick={() => void signOut()}>
+      <Icon name="signOut" size={22} />{pending ? 'Signing out…' : 'Sign out'}
+    </button></div>}
+    {failed && <Notice tone="error">We couldn’t confirm sign-out. Your account is still open here. Please try again.</Notice>}
   </AccountPreferences>}</>;
 }
 
@@ -66,12 +82,12 @@ function AccountPreferences({ onClose, children }: { onClose: () => void; childr
     element?.showModal(); document.body.style.overflow = 'hidden';
     return () => {
       element?.close(); document.body.style.overflow = previousOverflow;
-      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
     };
   }, []);
   return <dialog ref={dialog} className="p3-account-preferences" aria-labelledby={titleId} onCancel={event => { event.preventDefault(); onClose(); }}>
     <div className="p3-preferences-heading"><h2 id={titleId}>Preferences</h2><button type="button" className="p3-secondary-button p3-preferences-close" aria-label="Close preferences" onClick={onClose}>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      <Icon name="close" size={20} />
     </button></div>
     {children}
   </dialog>;
@@ -84,6 +100,7 @@ function LoginForm({ api, onAuthenticated }: { api: LoginApi | null; onAuthentic
   const active = useRef<AbortController | null>(null);
   const error = useRef<HTMLParagraphElement>(null);
   const password = useRef<HTMLInputElement>(null);
+  const errorId = useId();
   useEffect(() => {
     setPending(false); setFailed(false);
     return () => { active.current?.abort(); active.current = null; };
@@ -111,25 +128,33 @@ function LoginForm({ api, onAuthenticated }: { api: LoginApi | null; onAuthentic
   }
   return <div className="p3-login-layout">
     <aside className="p3-login-welcome" aria-label="Welcome to Lang Lessons">
-      <span className="p3-eyebrow">A little, every day</span>
-      <h2>Make room <br />for your English.</h2>
-      <p>Words, sentences and small wins. <br />Your next lesson starts here.</p>
-      <div className="p3-login-wordcard" aria-hidden="true"><span>learn</span><span>learned</span><span>learned</span><div>One step at a time <span>↗</span></div></div>
-      <p className="p3-login-caption">Practice at your pace.</p>
+      <div className="p3-login-brand"><BrandMark />Lang Lessons</div>
+      <h2>Practice <br /><em>at your pace.</em></h2>
+      <div className="p3-login-cards" aria-hidden="true">
+        <div lang="en"><span>English</span>Hello.</div>
+        <div lang="fr"><span>Français</span>Bonjour.</div>
+        <svg viewBox="0 0 42 39" stroke="currentColor" fill="none" strokeLinecap="round" strokeWidth="3.5">
+          <path d="M5 18 9 2m6 22 15-15m-4 25 13-1"/>
+        </svg>
+      </div>
     </aside>
     <div className="p3-login-panel">
-      <span className="p3-eyebrow">Your learning space</span><h1>Welcome back.</h1>
+      <h1>Welcome back.</h1>
       <p className="p3-login-intro">Sign in with your email and password.</p>
-      {!api ? <p role="status">Sign-in is not available yet.</p> : <form className="p3-login-form" onSubmit={submit} aria-busy={pending}>
-        <label>Email<input name="email" type="email" autoComplete="username" placeholder="you@example.com" required disabled={pending} autoCapitalize="none" spellCheck={false} /></label>
+      {!api ? <Notice>Sign-in is not available yet.</Notice> : <form className="p3-login-form" onSubmit={submit} aria-busy={pending} onInput={() => setFailed(false)}>
+        {failed && <p id={errorId} className="p3-form-error" role="alert" ref={error} tabIndex={-1}>
+          Sign-in failed. Check your email and password, or ask your administrator for a password setup or reset link.
+        </p>}
+        <label>Email<input name="email" type="email" autoComplete="username" placeholder="you@example.com" required disabled={pending} autoCapitalize="none" spellCheck={false}
+          enterKeyHint="next" aria-describedby={failed ? errorId : undefined} /></label>
         <label htmlFor="p3-login-password">Password</label>
-        <div className="p3-password-input"><input ref={password} id="p3-login-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Your password" required disabled={pending} />
-          <button type="button" className="p3-password-toggle" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} disabled={pending} onClick={() => setShowPassword(value => !value)}>{showPassword ? 'Hide' : 'Show'}</button></div>
-        {failed && <p className="p3-form-error" role="alert" ref={error} tabIndex={-1}>Sign-in failed. Check your email and password, or ask your administrator for a password setup or reset link.</p>}
-        <button className="p3-primary-button p3-sign-in" type="submit" disabled={pending}>{pending ? 'Signing in…' : 'Sign in'}<span aria-hidden="true">→</span></button>
+        <div className="p3-password-input"><input ref={password} id="p3-login-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Your password" required disabled={pending}
+          enterKeyHint="go" autoCapitalize="none" spellCheck={false} aria-describedby={failed ? errorId : undefined} />
+          <button type="button" className="p3-password-toggle" aria-controls="p3-login-password" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} disabled={pending} onClick={() => setShowPassword(value => !value)}>{showPassword ? 'Hide' : 'Show'}</button></div>
+        <button className="p3-primary-button p3-sign-in" type="submit" disabled={pending}>{pending ? 'Signing in…' : 'Sign in'}<Icon name={pending ? 'pending' : 'arrowRight'} size={21} /></button>
       </form>}
-      <div className="p3-login-help"><h2>First time here?</h2><p>Ask your administrator for an account and a password setup link. Open the link to choose your password, then sign in with your email.</p>
-        <details><summary>Forgot your password?</summary><p>Ask your administrator for a password reset link. Setup and reset links are shared directly; no email is sent automatically.</p></details>
+      <div className="p3-login-help"><h2>First time here?</h2><p>Ask your administrator for a setup link to choose your password.</p>
+        <details><summary>Forgot your password?<Icon name="chevronDown" size={18} /></summary><p>Ask your administrator for a password reset link. They’ll share it with you directly.</p></details>
       </div>
     </div>
   </div>;

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Pipo</title>
+  <g stroke="#16382f" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#ee6150" d="M40 27q10 4 16 8-1 10-14 13Z"/>
+    <path fill="#ff896e" d="M10 57.4V28c0-6.5 3.1-12 7.8-15.7L12 7.6q5-3.7 13.3-.1L25 3q9.7 0 14.1 6.1c6.8 3.2 10.4 8.3 10.4 17.4L44 34c0 16-10.3 26.5-25.2 26.5q-5.1-.1-8.8-3.1Z"/>
+    <path fill="#fff6de" stroke="none" d="M32.6 15.6c11.7 0 13.3 9.4 10.8 17.6l-1.7 6.3c-6.7 8-22.1 3.4-22.3-9.6-.2-8.4 5.1-14.3 13.2-14.3Z"/>
+    <path fill="#ffdc74" d="M46 19q13.9 3.7 13.5 19.9Q51.1 33.7 40 34q-.7-9.8 6-15Z"/>
+    <circle stroke="none" fill="#16382f" cx="32" cy="26" r="5.1"/>
+    <circle stroke="none" fill="white" cx="33.5" cy="24.3" r="1.55"/>
+    <path fill="#95e1bf" d="M5 58q1-27 24-17.8Q29 59 5 58Z"/>
+    <path fill="none" stroke-width="2.6" d="m6 57 11.6-9.2"/>
+  </g>
+</svg>

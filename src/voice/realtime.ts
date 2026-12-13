@@ -64,6 +64,11 @@ interface ReleaseTask { endpoint: string; run(): Promise<void> }
 // Shared across adapter instances so selecting another lesson also waits for
 // the preceding call to close. Tokens remain only in this in-memory queue.
 const pendingReleases = new Set<ReleaseTask>();
+const defaultEndpoint = '/api/realtime/session';
+/** Only an explicit start may retry a failed hangup. Wait before reserving a server segment. */
+export function waitForRealtimeReleases(endpoint = new URL(defaultEndpoint, location.origin).href) {
+  return Promise.all([...pendingReleases].filter(task => task.endpoint === endpoint).map(task => task.run()));
+}
 function releaseSession(endpoint: string, releaseToken: string, request: typeof fetch) {
   let pending: Promise<void> | null = null;
   const task: ReleaseTask = { endpoint, run() {
@@ -90,6 +95,7 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
   const listeners = new Set<(event: VoiceEvent) => void>();
   let active: Resources | null = null;
   let context: ExerciseContext | null = null;
+  const lesson = { sequence: 0, acceptedTranslation: null as string | null };
   let sequence = 0;
   const deps: RealtimeDependencies = {
     getUserMedia: () => navigator.mediaDevices.getUserMedia({ audio: true }),
@@ -143,7 +149,7 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
         const endpoint = new URL(optionsForEndpoint(), deps.origin);
         if (endpoint.origin !== deps.origin || endpoint.username || endpoint.password) throw new Error('A same-origin session endpoint is required.');
         resource.endpoint = endpoint.href;
-        await Promise.all([...pendingReleases].filter(task => task.endpoint === endpoint.href).map(task => task.run()));
+        await waitForRealtimeReleases(endpoint.href);
         if (!current(resource)) throw new DOMException('Session cancelled.', 'AbortError');
         const stream = await deps.getUserMedia();
         if (!current(resource)) { stream.getTracks().forEach(track => track.stop()); throw new DOMException('Session cancelled.', 'AbortError'); }
@@ -154,7 +160,7 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
         peer.ontrack = event => { if (current(resource) && event.streams[0]) audio.srcObject = event.streams[0]; };
         for (const track of stream.getTracks()) peer.addTrack(track, stream);
         const channel = peer.createDataChannel('oai-events'); resource.channel = channel;
-        resource.protocol = createRealtimeProtocol({ sessionId: resource.sessionId,
+        resource.protocol = createRealtimeProtocol({ sessionId: resource.sessionId, lesson,
           observeRequest(id, operation) { resource.telemetry?.start(id, operation); },
           send(message) { if (current(resource) && channel.readyState === 'open') channel.send(JSON.stringify(message)); },
           emit(event) {
@@ -207,6 +213,7 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
         const offer = await peer.createOffer();
         if (!current(resource)) throw new DOMException('Session cancelled.', 'AbortError');
         await peer.setLocalDescription(offer);
+        if (!current(resource)) throw new DOMException('Session cancelled.', 'AbortError');
         const response = await deps.fetch(endpoint.href, { method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ sdp: offer.sdp, ...(options.segment ? { segment: options.segment } : {}) }), credentials: 'same-origin',
           signal: AbortSignal.any([resource.controller.signal, AbortSignal.timeout(15000)]) });
@@ -247,7 +254,13 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
         throw error;
       }
     },
-    setContext(next) { context = next; if (active?.sessionId === next.sessionId) active.protocol?.setContext(next); },
+    setContext(next) {
+      if (!context || !sameExercise(context, next) || next.mode !== 'sentence' || next.stage === 'translation') {
+        lesson.acceptedTranslation = null;
+      }
+      context = next;
+      if (active?.sessionId === next.sessionId) active.protocol?.setContext(next);
+    },
     async submit(input) {
       // Spelling is deterministic local evidence, including before voice starts
       // and while a call is paused or unavailable.
@@ -278,6 +291,6 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
     },
     subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
   };
-  function optionsForEndpoint() { return options.sessionEndpoint ?? '/api/realtime/session'; }
+  function optionsForEndpoint() { return options.sessionEndpoint ?? defaultEndpoint; }
   return adapter;
 }

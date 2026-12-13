@@ -130,6 +130,11 @@
           "text": "Vous recevez le courrier ici ?",
           "tense": "fr-present",
           "explanation": "Presente del indicativo: el verbo concuerda con el sujeto. Puede expresar estados, hábitos o hechos actuales; no necesita una forma continua equivalente al inglés. Pregunta por entonación; el contexto mantiene el mismo sentido."
+        },
+        {
+          "text": "Recevez-vous le courrier ici ?",
+          "tense": "fr-present",
+          "explanation": "Recevez-vous invierte el verbo y el pronombre para preguntar por la recepción habitual del correo en este lugar."
         }
       ],
       "hintSeeds": [
@@ -156,6 +161,11 @@
           "text": "Savez-vous comment fonctionne cette procédure ?",
           "tense": "fr-present",
           "explanation": "Presente del indicativo: el verbo concuerda con el sujeto. Puede expresar estados, hábitos o hechos actuales; no necesita una forma continua equivalente al inglés. Traducción: ¿Usted sabe cómo funciona este procedimiento?"
+        },
+        {
+          "text": "Est-ce que vous savez comment fonctionne cette procédure ?",
+          "tense": "fr-present",
+          "explanation": "Est-ce que introduce la pregunta directa y deja vous delante de savez. Comment introduce la pregunta indirecta sobre el funcionamiento del procedimiento."
         }
       ],
       "hintSeeds": [
@@ -603,6 +613,11 @@
           "text": "Vous receviez beaucoup de clients le lundi ?",
           "tense": "fr-imparfait",
           "explanation": "Imparfait: radical de nous en presente sin -ons y terminaciones -ais, -ais, -ait, -ions, -iez, -aient; être usa ét-. Describe hábitos, estados o acciones en curso en el pasado. Pregunta por entonación; el contexto mantiene el mismo sentido."
+        },
+        {
+          "text": "Receviez-vous beaucoup de clients le lundi ?",
+          "tense": "fr-imparfait",
+          "explanation": "La terminación -iez de receviez expresa una costumbre pasada. El pronombre vous se une al verbo con guion en la pregunta."
         }
       ],
       "hintSeeds": [
@@ -842,6 +857,11 @@
           "text": "Vous allez recevoir le colis demain ?",
           "tense": "fr-futur-proche",
           "explanation": "Futur proche: aller en presente + infinitivo del verbo principal. La negación rodea al verbo aller. Una subordinada temporal puede llevar futuro simple aunque la acción principal use futur proche. Pregunta por entonación; el contexto mantiene el mismo sentido."
+        },
+        {
+          "text": "Allez-vous recevoir le colis demain ?",
+          "tense": "fr-futur-proche",
+          "explanation": "En allez-vous recevoir, el pronombre sigue a allez y recevoir queda en infinitivo. La entrega está prevista para mañana."
         }
       ],
       "hintSeeds": [
@@ -1029,6 +1049,11 @@
           "text": "Je connaîtrai les résultats la semaine prochaine.",
           "tense": "fr-futur-simple",
           "explanation": "Futur simple: radical de futuro + -ai, -as, -a, -ons, -ez, -ont. Después de quand/dès que con referencia futura, el francés usa futuro donde el español suele usar subjuntivo. Después de si condicional, usa presente. Traducción: Yo conoceré los resultados la semana que viene."
+        },
+        {
+          "text": "Je connaitrai les résultats la semaine prochaine.",
+          "tense": "fr-futur-simple",
+          "explanation": "Connaitrai es la grafía rectificada de connaîtrai. La terminación -ai expresa que quien habla sabrá los resultados la semana que viene."
         }
       ],
       "hintSeeds": [
@@ -1081,6 +1106,11 @@
           "text": "Prendrez-vous le train de huit heures ?",
           "tense": "fr-futur-simple",
           "explanation": "Futur simple: radical de futuro + -ai, -as, -a, -ons, -ez, -ont. Después de quand/dès que con referencia futura, el francés usa futuro donde el español suele usar subjuntivo. Después de si condicional, usa presente. Traducción: ¿Usted tomará el tren de las ocho?"
+        },
+        {
+          "text": "Est-ce que vous prendrez le train de huit heures ?",
+          "tense": "fr-futur-simple",
+          "explanation": "Est-ce que permite mantener el orden vous prendrez. La terminación -ez sobre el radical prendr- indica una acción futura."
         }
       ],
       "hintSeeds": [
@@ -1216,6 +1246,16 @@
           "text": "Je souhaiterais un café, s’il vous plaît.",
           "tense": "fr-conditionnel-present",
           "explanation": "Souhaiterais es otro condicional de cortesía; no se exige usar el mismo verbo del ejemplo."
+        },
+        {
+          "text": "Je voudrais un café, s’il vous plait.",
+          "tense": "fr-conditionnel-present",
+          "explanation": "Voudrais suaviza el pedido de un café. La expresión de cortesía s’il vous plait admite esta grafía sin circunflejo."
+        },
+        {
+          "text": "Je souhaiterais un café, s’il vous plait.",
+          "tense": "fr-conditionnel-present",
+          "explanation": "Souhaiterais expresa un deseo con cortesía. En s’il vous plait, la grafía rectificada plait también es válida."
         }
       ],
       "hintSeeds": [
@@ -1242,6 +1282,21 @@
           "text": "Pourriez-vous ouvrir la fenêtre, s’il vous plaît ?",
           "tense": "fr-conditionnel-present",
           "explanation": "Conditionnel présent: radical del futuro + terminaciones del imparfait. Expresa cortesía, deseo o hipótesis. En si + imparfait, la consecuencia lleva condicional; no se pone condicional inmediatamente después del si hipotético. Traducción: ¿Podría usted abrir la ventana, por favor?"
+        },
+        {
+          "text": "Est-ce que vous pourriez ouvrir la fenêtre, s’il vous plaît ?",
+          "tense": "fr-conditionnel-present",
+          "explanation": "Vous pourriez presenta la acción de abrir la ventana como una petición cortés. La pregunta empieza por est-ce que, sin inversión."
+        },
+        {
+          "text": "Pourriez-vous ouvrir la fenêtre, s’il vous plait ?",
+          "tense": "fr-conditionnel-present",
+          "explanation": "Pourriez-vous usa el condicional y la inversión para pedir un favor. En s’il vous plait, el verbo también puede escribirse sin circunflejo."
+        },
+        {
+          "text": "Est-ce que vous pourriez ouvrir la fenêtre, s’il vous plait ?",
+          "tense": "fr-conditionnel-present",
+          "explanation": "Vous pourriez presenta la acción de abrir la ventana como una petición cortés. La pregunta empieza por est-ce que, sin inversión. La grafía rectificada plait también es válida."
         }
       ],
       "hintSeeds": [
@@ -1268,6 +1323,11 @@
           "text": "Je voudrais connaître les conditions avant de décider.",
           "tense": "fr-conditionnel-present",
           "explanation": "Conditionnel présent: radical del futuro + terminaciones del imparfait. Expresa cortesía, deseo o hipótesis. En si + imparfait, la consecuencia lleva condicional; no se pone condicional inmediatamente después del si hipotético. Traducción: Yo querría conocer las condiciones antes de decidir."
+        },
+        {
+          "text": "Je voudrais connaitre les conditions avant de décider.",
+          "tense": "fr-conditionnel-present",
+          "explanation": "Voudrais expresa un deseo con cortesía y va seguido del infinitivo connaitre. Esta grafía sin circunflejo también es válida."
         }
       ],
       "hintSeeds": [
@@ -1320,6 +1380,11 @@
           "text": "Viendriez-vous avec nous ?",
           "tense": "fr-conditionnel-present",
           "explanation": "Conditionnel présent: radical del futuro + terminaciones del imparfait. Expresa cortesía, deseo o hipótesis. En si + imparfait, la consecuencia lleva condicional; no se pone condicional inmediatamente después del si hipotético. Traducción: ¿Usted vendría con nosotros?"
+        },
+        {
+          "text": "Est-ce que vous viendriez avec nous ?",
+          "tense": "fr-conditionnel-present",
+          "explanation": "La pregunta mantiene el orden vous viendriez después de est-ce que. El radical viendr- y la terminación -iez presentan la invitación como una posibilidad."
         }
       ],
       "hintSeeds": [
@@ -1611,6 +1676,16 @@
           "text": "Pourquoi est-ce que les enfants sont en train de pleurer maintenant ?",
           "tense": "fr-present",
           "explanation": "Sont en train de pleurer subraya que la acción está desarrollándose ahora; el verbo finito está en presente y conserva la misma pregunta."
+        },
+        {
+          "text": "Pourquoi est-ce que les enfants pleurent maintenant ?",
+          "tense": "fr-present",
+          "explanation": "Pourquoi pregunta por la causa. Después de est-ce que, les enfants precede a pleurent. El presente con maintenant describe lo que ocurre ahora."
+        },
+        {
+          "text": "Pourquoi les enfants sont-ils en train de pleurer maintenant ?",
+          "tense": "fr-present",
+          "explanation": "Sont-ils retoma el sujeto les enfants en la pregunta. La expresión en train de pleurer destaca que el llanto está en curso."
         }
       ],
       "hintSeeds": [
@@ -1642,6 +1717,16 @@
           "text": "Depuis quand est-ce que tes cousins vivent à Lyon ?",
           "tense": "fr-present",
           "explanation": "Vivent y habitent son alternativas naturales para residir aquí; depuis quand conserva el inicio de una situación que sigue vigente."
+        },
+        {
+          "text": "Depuis quand tes cousins vivent-ils à Lyon ?",
+          "tense": "fr-present",
+          "explanation": "Depuis quand pregunta por el inicio de una situación que continúa. Vivent está en presente y el pronombre ils retoma a tes cousins."
+        },
+        {
+          "text": "Depuis quand est-ce que tes cousins habitent à Lyon ?",
+          "tense": "fr-present",
+          "explanation": "Después de la expresión interrogativa, tes cousins habitent conserva el orden habitual. Desde el comienzo de la residencia hasta hoy, la situación sigue vigente."
         }
       ],
       "hintSeeds": [
@@ -1668,6 +1753,11 @@
           "text": "Comment ce programme réduit-il la consommation d’énergie quand le bâtiment est vide ?",
           "tense": "fr-present",
           "explanation": "Réduit y est están en presente: describen el funcionamiento habitual bajo una condición recurrente. La pregunta pide el mecanismo, no una predicción."
+        },
+        {
+          "text": "Comment est-ce que ce programme réduit la consommation d’énergie quand le bâtiment est vide ?",
+          "tense": "fr-present",
+          "explanation": "Comment est-ce que pregunta por el modo de reducir el consumo. Réduit describe lo que hace el programa y est vide indica en qué circunstancias."
         }
       ],
       "hintSeeds": [
@@ -1907,6 +1997,11 @@
           "text": "Quelles garanties le fournisseur a-t-il proposées pendant la négociation ?",
           "tense": "fr-passe-compose",
           "explanation": "A-t-il proposées está en passé composé. Proposées concuerda con quelles garanties, complemento directo femenino plural situado antes del auxiliar."
+        },
+        {
+          "text": "Quelles garanties est-ce que le fournisseur a proposées pendant la négociation ?",
+          "tense": "fr-passe-compose",
+          "explanation": "El auxiliar a está en presente. Proposées concuerda con garanties, objeto directo femenino plural que lo precede. La propuesta se hizo durante la negociación."
         }
       ],
       "hintSeeds": [
@@ -2146,6 +2241,11 @@
           "text": "Pourquoi l’équipe examinait-elle chaque demande manuellement alors que la plateforme fonctionnait déjà ?",
           "tense": "fr-imparfait",
           "explanation": "Examinait y fonctionnait describen dos situaciones simultáneas del pasado. Alors que introduce el contraste; no convierte la revisión habitual en un hecho único."
+        },
+        {
+          "text": "Pourquoi est-ce que l’équipe examinait chaque demande manuellement alors que la plateforme fonctionnait déjà ?",
+          "tense": "fr-imparfait",
+          "explanation": "Examinait presenta el procedimiento habitual del equipo y fonctionnait describe la situación simultánea de la plataforma. Déjà señala que ya funcionaba."
         }
       ],
       "hintSeeds": [
@@ -2359,6 +2459,11 @@
           "text": "À quelle heure les passagers du vol pour Rome vont-ils embarquer ?",
           "tense": "fr-futur-proche",
           "explanation": "Vont embarquer expresa la acción prevista; vont-ils forma la inversión con el sujeto plural. Se pregunta por la hora de embarque, no de llegada."
+        },
+        {
+          "text": "À quelle heure est-ce que les passagers du vol pour Rome vont embarquer ?",
+          "tense": "fr-futur-proche",
+          "explanation": "À quelle heure pide la hora del embarque. Vont concuerda con les passagers y va seguido del infinitivo embarquer para expresar el plan."
         }
       ],
       "hintSeeds": [
@@ -2572,6 +2677,16 @@
           "text": "Qui gardera le chat pendant que nous serons absents ?",
           "tense": "fr-futur-simple",
           "explanation": "Gardera expresa el cuidado futuro y serons absents conserva la ausencia futura; ambas proposiciones usan futur simple."
+        },
+        {
+          "text": "Qui gardera le chat pendant que nous serons absentes ?",
+          "tense": "fr-futur-simple",
+          "explanation": "Gardera se refiere al cuidado futuro del gato. Serons también está en futuro y absentes concuerda con un grupo de mujeres, una lectura posible de «estamos fuera»."
+        },
+        {
+          "text": "Qui gardera le chat pendant notre absence ?",
+          "tense": "fr-futur-simple",
+          "explanation": "Qui es el sujeto de gardera. La expresión pendant notre absence indica el período en que habrá que cuidar al gato sin precisar el género del grupo."
         }
       ],
       "hintSeeds": [
@@ -2624,6 +2739,11 @@
           "text": "Comment l’association financera-t-elle le projet si elle ne reçoit pas la subvention ?",
           "tense": "fr-futur-simple",
           "explanation": "Financera-t-elle forma la pregunta en futuro. La condición posible usa ne reçoit pas en presente después de si, no un futuro."
+        },
+        {
+          "text": "Comment est-ce que l’association financera le projet si elle ne reçoit pas la subvention ?",
+          "tense": "fr-futur-simple",
+          "explanation": "La pregunta usa financera para la medida futura. Después de si, ne reçoit pas indica la condición en presente."
         }
       ],
       "hintSeeds": [
@@ -2811,6 +2931,36 @@
           "text": "Pourrais-tu me passer le sel, s’il te plaît ?",
           "tense": "fr-conditionnel-present",
           "explanation": "Pourrais-tu más infinitivo formula una petición cortés equivalente; el condicional está en el modal pouvoir."
+        },
+        {
+          "text": "Me passerais-tu le sel, s’il te plaît ?",
+          "tense": "fr-conditionnel-present",
+          "explanation": "El pronombre me va delante de passerais y el sujeto tu se coloca después con guion. El condicional suaviza la petición."
+        },
+        {
+          "text": "Est-ce que tu me passerais le sel, s’il te plaît ?",
+          "tense": "fr-conditionnel-present",
+          "explanation": "Con est-ce que se conserva el orden tu me passerais. El condicional y s’il te plaît hacen de la pregunta una petición cortés."
+        },
+        {
+          "text": "Tu me passerais le sel, s’il te plait ?",
+          "tense": "fr-conditionnel-present",
+          "explanation": "Passerais suaviza la petición. El signo final indica que se trata de una pregunta. En s’il te plait se admite la grafía sin circunflejo."
+        },
+        {
+          "text": "Pourrais-tu me passer le sel, s’il te plait ?",
+          "tense": "fr-conditionnel-present",
+          "explanation": "Pourrais-tu con el infinitivo passer sirve para pedir un favor con cortesía. La grafía rectificada plait también es válida."
+        },
+        {
+          "text": "Me passerais-tu le sel, s’il te plait ?",
+          "tense": "fr-conditionnel-present",
+          "explanation": "El pronombre me va delante de passerais y el sujeto tu se coloca después con guion. El condicional suaviza la petición. La grafía rectificada plait también es válida."
+        },
+        {
+          "text": "Est-ce que tu me passerais le sel, s’il te plait ?",
+          "tense": "fr-conditionnel-present",
+          "explanation": "Con est-ce que se conserva el orden tu me passerais. El condicional y s’il te plait hacen de la pregunta una petición cortés. La grafía rectificada plait también es válida."
         }
       ],
       "hintSeeds": [
@@ -2837,6 +2987,11 @@
           "text": "Que feriez-vous si vous manquiez le dernier train ?",
           "tense": "fr-conditionnel-present",
           "explanation": "Feriez está en conditionnel présent y manquiez en imparfait después del si hipotético. La frase imagina una situación, no informa de un tren ya perdido."
+        },
+        {
+          "text": "Qu’est-ce que vous feriez si vous manquiez le dernier train ?",
+          "tense": "fr-conditionnel-present",
+          "explanation": "Feriez expresa la reacción imaginada que se pide. Manquiez está en imperfecto porque introduce con si la condición hipotética."
         }
       ],
       "hintSeeds": [
@@ -3081,6 +3236,36 @@
           "text": "Pourquoi est-ce qu’ils viennent de fermer la gare ?",
           "tense": "fr-passe-recent",
           "explanation": "Est-ce que evita la inversión y mantiene la acción recién acabada; el sujeto representa a las personas responsables del cierre."
+        },
+        {
+          "text": "Pourquoi est-ce qu’on vient de fermer la gare ?",
+          "tense": "fr-passe-recent",
+          "explanation": "On permite hablar de quienes han cerrado la estación sin identificarlos. Concuerda en singular con vient. Vient de fermer sitúa el cierre justo antes de hablar."
+        },
+        {
+          "text": "Pourquoi vient-on de fermer la gare ?",
+          "tense": "fr-passe-recent",
+          "explanation": "Vient-on invierte el verbo y el sujeto indefinido. La expresión de fermer completa la construcción que indica que el cierre acaba de ocurrir."
+        },
+        {
+          "text": "Pourquoi viennent-elles de fermer la gare ?",
+          "tense": "fr-passe-recent",
+          "explanation": "Elles designa un grupo de mujeres, compatible con el sujeto omitido. Viennent introduce de fermer y sitúa el cierre en el pasado inmediato."
+        },
+        {
+          "text": "Pourquoi est-ce qu’elles viennent de fermer la gare ?",
+          "tense": "fr-passe-recent",
+          "explanation": "El sujeto elles concuerda con viennent y ocupa su lugar habitual después de est-ce que. La pregunta pide el motivo del cierre reciente."
+        },
+        {
+          "text": "Pourquoi venez-vous de fermer la gare ?",
+          "tense": "fr-passe-recent",
+          "explanation": "Si la pregunta se dirige a ustedes, venez-vous invierte el verbo y el pronombre plural. La construcción con de fermer indica que el cierre es reciente."
+        },
+        {
+          "text": "Pourquoi est-ce que vous venez de fermer la gare ?",
+          "tense": "fr-passe-recent",
+          "explanation": "Aquí vous representa a las personas a quienes se pregunta por el cierre. Después de est-ce que se mantiene el orden vous venez de fermer."
         }
       ],
       "hintSeeds": [
@@ -3356,6 +3541,11 @@
           "text": "Quelles preuves la commission avait-elle réunies avant de publier ses conclusions ?",
           "tense": "fr-plus-que-parfait",
           "explanation": "Avait réunies es plus-que-parfait; réunies concuerda con quelles preuves, complemento directo antepuesto. La recopilación precede a la publicación pasada."
+        },
+        {
+          "text": "Quelles preuves est-ce que la commission avait réunies avant de publier ses conclusions ?",
+          "tense": "fr-plus-que-parfait",
+          "explanation": "El auxiliar avait está en imperfecto. Réunies concuerda con preuves, objeto directo que precede al verbo. Las pruebas ya se habían reunido antes de la publicación."
         }
       ],
       "hintSeeds": [
@@ -3569,6 +3759,11 @@
           "text": "Combien de demandes aurez-vous examinées d’ici la fin de la journée ?",
           "tense": "fr-futur-anterieur",
           "explanation": "Aurez-vous examinées pregunta por un total completado antes de un plazo futuro. Examinées concuerda con demandes, complemento directo situado delante."
+        },
+        {
+          "text": "Combien de demandes est-ce que vous aurez examinées d’ici la fin de la journée ?",
+          "tense": "fr-futur-anterieur",
+          "explanation": "El futuro aurez y el participio examinées expresan lo que se habrá completado al final de la jornada. Examinées concuerda con demandes, objeto directo anterior al verbo."
         }
       ],
       "hintSeeds": [
@@ -3606,6 +3801,843 @@
         "structure": "Explica el verbo conjugado, los auxiliares o infinitivos que realmente usaste y las concordancias pertinentes. Nombrar un tiempo no basta.",
         "meaning": "Conserva el significado de esta frase española: Cuando se inaugure el puente, los técnicos ya habrán verificado la resistencia de los materiales.",
         "usage": "Acepta paráfrasis gramaticales y formas naturales de pregunta que conserven el sentido. Los ejemplos no son una lista exhaustiva. Explica la construcción realmente usada en español; el filtro no obliga a rechazar otra lectura temporal compatible. En frases con varias proposiciones, distingue la acción principal de los tiempos de las subordinadas. Respeta el sujeto indicado y acepta las variantes de género compatibles cuando el español no lo especifica."
+      }
+    },
+    {
+      "id": "fr-sentence-passe-recent-bus",
+      "language": "fr",
+      "spanish": "El autobús acaba de llegar.",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 1
+      },
+      "alternatives": [
+        {
+          "text": "Le bus vient d’arriver.",
+          "tense": "fr-passe-recent",
+          "explanation": "Vient d’arriver indica una llegada muy reciente. La preposición de pierde la vocal delante de arriver."
+        },
+        {
+          "text": "L’autobus vient d’arriver.",
+          "tense": "fr-passe-recent",
+          "explanation": "L’autobus es otra forma de nombrar el vehículo. El singular vient y el infinitivo arriver expresan que la llegada acaba de producirse."
+        }
+      ],
+      "hintSeeds": [
+        "El autobús ya está aquí. ¿Cuánto tiempo ha pasado desde su llegada?",
+        "Busca una construcción que indique que el hecho ocurrió justo antes de hablar.",
+        "Revisa qué verbo lleva la marca de persona y cómo se enlaza con la acción reciente."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo la forma conjugada concuerda con el sujeto y cómo se indica que el hecho acaba de ocurrir. Si usaste un infinitivo, explica su relación con el verbo conjugado.",
+        "meaning": "La traducción debe conservar el sentido de «El autobús acaba de llegar».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-passe-recent-flight",
+      "language": "fr",
+      "spanish": "La aerolínea acaba de cancelar nuestro vuelo.",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 2
+      },
+      "alternatives": [
+        {
+          "text": "La compagnie aérienne vient d’annuler notre vol.",
+          "tense": "fr-passe-recent",
+          "explanation": "Vient concuerda con la compagnie aérienne. Vient d’annuler expresa que la cancelación acaba de producirse y notre identifica el vuelo."
+        },
+        {
+          "text": "La compagnie aérienne vient de supprimer notre vol.",
+          "tense": "fr-passe-recent",
+          "explanation": "Supprimer un vol también expresa su cancelación. Vient de sitúa la decisión justo antes de hablar."
+        }
+      ],
+      "hintSeeds": [
+        "La noticia es reciente y afecta al vuelo de quienes hablan.",
+        "Busca una construcción que indique que el hecho ocurrió justo antes de hablar.",
+        "Revisa qué verbo lleva la marca de persona y cómo se enlaza con la acción reciente."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo la forma conjugada concuerda con el sujeto y cómo se indica que el hecho acaba de ocurrir. Si usaste un infinitivo, explica su relación con el verbo conjugado.",
+        "meaning": "La traducción debe conservar el sentido de «La aerolínea acaba de cancelar nuestro vuelo».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-passe-recent-fossil",
+      "language": "fr",
+      "spanish": "Los paleontólogos acaban de descubrir un fósil en la cueva.",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 3
+      },
+      "alternatives": [
+        {
+          "text": "Les paléontologues viennent de découvrir un fossile dans la grotte.",
+          "tense": "fr-passe-recent",
+          "explanation": "Viennent concuerda en plural con les paléontologues. Découvrir va en infinitivo y el hallazgo se presenta como reciente."
+        },
+        {
+          "text": "Les paléontologues viennent de trouver un fossile dans la grotte.",
+          "tense": "fr-passe-recent",
+          "explanation": "Trouver un fossile expresa aquí el hallazgo. La forma plural viennent precede a de trouver y sitúa el hecho en el pasado inmediato."
+        }
+      ],
+      "hintSeeds": [
+        "Relaciona la noticia del hallazgo con el lugar donde ocurrió.",
+        "Busca una construcción que indique que el hecho ocurrió justo antes de hablar.",
+        "Revisa qué verbo lleva la marca de persona y cómo se enlaza con la acción reciente."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo la forma conjugada concuerda con el sujeto y cómo se indica que el hecho acaba de ocurrir. Si usaste un infinitivo, explica su relación con el verbo conjugado.",
+        "meaning": "La traducción debe conservar el sentido de «Los paleontólogos acaban de descubrir un fósil en la cueva».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-passe-recent-keys",
+      "language": "fr",
+      "spanish": "Acabo de darle las llaves a mi hermana.",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 1
+      },
+      "alternatives": [
+        {
+          "text": "Je viens de donner les clés à ma sœur.",
+          "tense": "fr-passe-recent",
+          "explanation": "Je viens de donner indica que la entrega acaba de ocurrir. À ma sœur identifica a la persona que recibió las llaves."
+        },
+        {
+          "text": "Je viens de donner les clefs à ma sœur.",
+          "tense": "fr-passe-recent",
+          "explanation": "Clés y clefs son dos grafías de la misma palabra. Viens de donner se refiere a lo que la persona acaba de entregar."
+        }
+      ],
+      "hintSeeds": [
+        "Distingue lo que se entregó de la persona que lo recibió.",
+        "Busca una construcción que indique que el hecho ocurrió justo antes de hablar.",
+        "Revisa qué verbo lleva la marca de persona y cómo se enlaza con la acción reciente."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo la forma conjugada concuerda con el sujeto y cómo se indica que el hecho acaba de ocurrir. Si usaste un infinitivo, explica su relación con el verbo conjugado.",
+        "meaning": "La traducción debe conservar el sentido de «Acabo de darle las llaves a mi hermana».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-passe-recent-package",
+      "language": "fr",
+      "spanish": "Acabamos de devolver el paquete sin abrirlo.",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 2
+      },
+      "alternatives": [
+        {
+          "text": "Nous venons de renvoyer le colis sans l’ouvrir.",
+          "tense": "fr-passe-recent",
+          "explanation": "Venons de renvoyer expresa una devolución reciente. En sans l’ouvrir, el pronombre l’ retoma le colis delante del infinitivo."
+        },
+        {
+          "text": "Nous venons de retourner le colis sans l’ouvrir.",
+          "tense": "fr-passe-recent",
+          "explanation": "Retourner le colis equivale aquí a devolverlo. Venons de indica que ocurrió hace muy poco y sans l’ouvrir precisa en qué condiciones."
+        }
+      ],
+      "hintSeeds": [
+        "El paquete ya se devolvió. Conserva también lo que se evitó hacer.",
+        "Busca una construcción que indique que el hecho ocurrió justo antes de hablar.",
+        "Revisa qué verbo lleva la marca de persona y cómo se enlaza con la acción reciente."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo la forma conjugada concuerda con el sujeto y cómo se indica que el hecho acaba de ocurrir. Si usaste un infinitivo, explica su relación con el verbo conjugado.",
+        "meaning": "La traducción debe conservar el sentido de «Acabamos de devolver el paquete sin abrirlo».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-passe-recent-patent",
+      "language": "fr",
+      "spanish": "La empresa acaba de registrar una marca, no una patente.",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 3
+      },
+      "alternatives": [
+        {
+          "text": "L’entreprise vient de déposer une marque, pas un brevet.",
+          "tense": "fr-passe-recent",
+          "explanation": "Vient de déposer presenta el registro como reciente. Pas un brevet corrige el objeto de la acción sin negar el registro de la marca."
+        },
+        {
+          "text": "La société vient de déposer une marque et non un brevet.",
+          "tense": "fr-passe-recent",
+          "explanation": "Vient de se refiere a la acción recién realizada por la empresa. Et non un brevet señala qué se excluye del registro."
+        }
+      ],
+      "hintSeeds": [
+        "Comprueba cuál de los dos objetos se registró y cuál queda excluido.",
+        "Busca una construcción que indique que el hecho ocurrió justo antes de hablar.",
+        "Revisa qué verbo lleva la marca de persona y cómo se enlaza con la acción reciente."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo la forma conjugada concuerda con el sujeto y cómo se indica que el hecho acaba de ocurrir. Si usaste un infinitivo, explica su relación con el verbo conjugado.",
+        "meaning": "La traducción debe conservar el sentido de «La empresa acaba de registrar una marca, no una patente».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-passe-recent-call",
+      "language": "fr",
+      "spanish": "¿A quién acabas de llamar?",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 1
+      },
+      "alternatives": [
+        {
+          "text": "Qui viens-tu d’appeler ?",
+          "tense": "fr-passe-recent",
+          "explanation": "Qui pregunta a quién se llamó. En viens-tu d’appeler se invierte el orden del verbo y el sujeto. La construcción venir de + infinitivo indica que la llamada es reciente."
+        },
+        {
+          "text": "Qui est-ce que tu viens d’appeler ?",
+          "tense": "fr-passe-recent",
+          "explanation": "Qui est-ce que pregunta por la persona llamada. Después se conserva el orden tu viens d’appeler para referirse a la llamada reciente."
+        }
+      ],
+      "hintSeeds": [
+        "La pregunta busca a la persona que recibió la llamada reciente.",
+        "Busca una construcción que indique que el hecho ocurrió justo antes de hablar.",
+        "Revisa qué verbo lleva la marca de persona y cómo se enlaza con la acción reciente."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo la forma conjugada concuerda con el sujeto y cómo se indica que el hecho acaba de ocurrir. Si usaste un infinitivo, explica su relación con el verbo conjugado.",
+        "meaning": "La traducción debe conservar el sentido de «¿A quién acabas de llamar?».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-passe-recent-announcement",
+      "language": "fr",
+      "spanish": "¿Qué acaba de anunciar la directora?",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 2
+      },
+      "alternatives": [
+        {
+          "text": "Que vient d’annoncer la directrice ?",
+          "tense": "fr-passe-recent",
+          "explanation": "Que pregunta por el contenido del anuncio. El sujeto la directrice sigue a vient d’annoncer en esta pregunta con inversión nominal."
+        },
+        {
+          "text": "Qu’est-ce que la directrice vient d’annoncer ?",
+          "tense": "fr-passe-recent",
+          "explanation": "Qu’est-ce que introduce la pregunta por el contenido. La directrice precede a vient d’annoncer, que sitúa el anuncio en el pasado inmediato."
+        }
+      ],
+      "hintSeeds": [
+        "Se conoce a la persona que hizo el anuncio. Falta su contenido.",
+        "Busca una construcción que indique que el hecho ocurrió justo antes de hablar.",
+        "Revisa qué verbo lleva la marca de persona y cómo se enlaza con la acción reciente."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo la forma conjugada concuerda con el sujeto y cómo se indica que el hecho acaba de ocurrir. Si usaste un infinitivo, explica su relación con el verbo conjugado.",
+        "meaning": "La traducción debe conservar el sentido de «¿Qué acaba de anunciar la directora?».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-passe-recent-sampling",
+      "language": "fr",
+      "spanish": "¿Dónde acaban de recoger los biólogos las muestras de agua?",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 3
+      },
+      "alternatives": [
+        {
+          "text": "Où les biologistes viennent-ils de prélever les échantillons d’eau ?",
+          "tense": "fr-passe-recent",
+          "explanation": "Où pregunta por el lugar. Ils retoma les biologistes en la inversión y viennent de prélever sitúa la recogida justo antes de hablar."
+        },
+        {
+          "text": "Où est-ce que les biologistes viennent de prélever les échantillons d’eau ?",
+          "tense": "fr-passe-recent",
+          "explanation": "Después de où est-ce que, el sujeto va delante de viennent. La construcción viennent de prélever presenta la toma de muestras como reciente."
+        }
+      ],
+      "hintSeeds": [
+        "Pide el lugar de la recogida reciente sin cambiar quién la realizó.",
+        "Busca una construcción que indique que el hecho ocurrió justo antes de hablar.",
+        "Revisa qué verbo lleva la marca de persona y cómo se enlaza con la acción reciente."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo la forma conjugada concuerda con el sujeto y cómo se indica que el hecho acaba de ocurrir. Si usaste un infinitivo, explica su relación con el verbo conjugado.",
+        "meaning": "La traducción debe conservar el sentido de «¿Dónde acaban de recoger los biólogos las muestras de agua?».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-plus-que-parfait-breakfast",
+      "language": "fr",
+      "spanish": "Ayer a las siete, yo ya había desayunado.",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 1
+      },
+      "alternatives": [
+        {
+          "text": "Hier à sept heures, j’avais déjà pris mon petit déjeuner.",
+          "tense": "fr-plus-que-parfait",
+          "explanation": "Avais está en imperfecto y pris es el participio de prendre. El desayuno ya había terminado a las siete de ayer."
+        },
+        {
+          "text": "J’avais déjà pris mon petit déjeuner hier à sept heures.",
+          "tense": "fr-plus-que-parfait",
+          "explanation": "Con la referencia horaria al final, avais déjà pris sigue presentando el desayuno como anterior a ese momento pasado."
+        }
+      ],
+      "hintSeeds": [
+        "Imagina el reloj a las siete de ayer. ¿En qué estado estaba la primera comida del día?",
+        "Sitúate en el momento pasado de referencia. ¿Qué había ocurrido hasta entonces?",
+        "Revisa si la concordancia depende del sujeto o de un objeto que aparece antes del verbo."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo se expresa la relación entre el hecho y el momento pasado de referencia. Si usaste un auxiliar, explica su forma y las concordancias del participio.",
+        "meaning": "La traducción debe conservar el sentido de «Ayer a las siete, yo ya había desayunado».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-plus-que-parfait-booking",
+      "language": "fr",
+      "spanish": "Antes del viaje, Clara ya había reservado los billetes.",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 2
+      },
+      "alternatives": [
+        {
+          "text": "Avant le voyage, Clara avait déjà réservé les billets.",
+          "tense": "fr-plus-que-parfait",
+          "explanation": "Avait réservé sitúa la reserva antes del viaje. Déjà se coloca entre el auxiliar y el participio."
+        },
+        {
+          "text": "Clara avait déjà réservé les billets avant le voyage.",
+          "tense": "fr-plus-que-parfait",
+          "explanation": "La referencia al viaje aparece al final. Avait y el participio réservé indican que la reserva ya estaba hecha."
+        }
+      ],
+      "hintSeeds": [
+        "Distingue el momento de la reserva del momento de viajar.",
+        "Sitúate en el momento pasado de referencia. ¿Qué había ocurrido hasta entonces?",
+        "Revisa si la concordancia depende del sujeto o de un objeto que aparece antes del verbo."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo se expresa la relación entre el hecho y el momento pasado de referencia. Si usaste un auxiliar, explica su forma y las concordancias del participio.",
+        "meaning": "La traducción debe conservar el sentido de «Antes del viaje, Clara ya había reservado los billetes».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-plus-que-parfait-drought",
+      "language": "fr",
+      "spanish": "Antes de la sequía, el embalse ya había perdido la mitad de su agua.",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 3
+      },
+      "alternatives": [
+        {
+          "text": "Avant la sécheresse, le réservoir avait déjà perdu la moitié de son eau.",
+          "tense": "fr-plus-que-parfait",
+          "explanation": "Avait perdu expresa una pérdida anterior a la sequía. La moitié de son eau indica qué proporción del agua se había perdido."
+        },
+        {
+          "text": "Le réservoir avait déjà perdu la moitié de son eau avant la sécheresse.",
+          "tense": "fr-plus-que-parfait",
+          "explanation": "Avant la sécheresse señala el punto de referencia al final. Avait déjà perdu presenta la pérdida como anterior a ese punto."
+        }
+      ],
+      "hintSeeds": [
+        "Conserva la proporción exacta y el momento que sirve de referencia.",
+        "Sitúate en el momento pasado de referencia. ¿Qué había ocurrido hasta entonces?",
+        "Revisa si la concordancia depende del sujeto o de un objeto que aparece antes del verbo."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo se expresa la relación entre el hecho y el momento pasado de referencia. Si usaste un auxiliar, explica su forma y las concordancias del participio.",
+        "meaning": "La traducción debe conservar el sentido de «Antes de la sequía, el embalse ya había perdido la mitad de su agua».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-plus-que-parfait-cat",
+      "language": "fr",
+      "spanish": "Hasta aquel día, mi gato nunca había salido de casa.",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 1
+      },
+      "alternatives": [
+        {
+          "text": "Jusqu’à ce jour-là, mon chat n’était jamais sorti de la maison.",
+          "tense": "fr-plus-que-parfait",
+          "explanation": "Sortir indica movimiento y se conjuga aquí con être. Jamais sigue a était y sorti concuerda con mon chat."
+        },
+        {
+          "text": "Mon chat n’était jamais sorti de la maison jusqu’à ce jour-là.",
+          "tense": "fr-plus-que-parfait",
+          "explanation": "N’était jamais sorti niega toda salida en el período anterior. Jusqu’à ce jour-là fija su límite en el pasado."
+        }
+      ],
+      "hintSeeds": [
+        "Sigue la experiencia del gato hasta el límite temporal que se indica.",
+        "Sitúate en el momento pasado de referencia. ¿Qué había ocurrido hasta entonces?",
+        "Revisa si la concordancia depende del sujeto o de un objeto que aparece antes del verbo."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo se expresa la relación entre el hecho y el momento pasado de referencia. Si usaste un auxiliar, explica su forma y las concordancias del participio.",
+        "meaning": "La traducción debe conservar el sentido de «Hasta aquel día, mi gato nunca había salido de casa».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-plus-que-parfait-invoice",
+      "language": "fr",
+      "spanish": "El viernes pasado, la tienda todavía no nos había enviado la factura.",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 2
+      },
+      "alternatives": [
+        {
+          "text": "Vendredi dernier, le magasin ne nous avait pas encore envoyé la facture.",
+          "tense": "fr-plus-que-parfait",
+          "explanation": "Nous señala a quién debía llegar la factura. Ne… pas encore rodea al auxiliar y muestra que el envío seguía pendiente el viernes."
+        },
+        {
+          "text": "Le magasin ne nous avait pas encore envoyé la facture vendredi dernier.",
+          "tense": "fr-plus-que-parfait",
+          "explanation": "Avait envoyé toma como referencia el viernes pasado. El pronombre nous va antes del auxiliar y pas encore expresa que faltaba el envío."
+        }
+      ],
+      "hintSeeds": [
+        "El viernes ya era pasado y el envío seguía pendiente. Identifica también a los destinatarios.",
+        "Sitúate en el momento pasado de referencia. ¿Qué había ocurrido hasta entonces?",
+        "Revisa si la concordancia depende del sujeto o de un objeto que aparece antes del verbo."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo se expresa la relación entre el hecho y el momento pasado de referencia. Si usaste un auxiliar, explica su forma y las concordancias del participio.",
+        "meaning": "La traducción debe conservar el sentido de «El viernes pasado, la tienda todavía no nos había enviado la factura».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-plus-que-parfait-samples",
+      "language": "fr",
+      "spanish": "Antes del traslado, las investigadoras no habían etiquetado las muestras.",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 3
+      },
+      "alternatives": [
+        {
+          "text": "Avant le transfert, les chercheuses n’avaient pas étiqueté les échantillons.",
+          "tense": "fr-plus-que-parfait",
+          "explanation": "N’avaient pas étiqueté niega una acción anterior al traslado. Étiqueté queda invariable porque el objeto directo aparece después."
+        },
+        {
+          "text": "Les chercheuses n’avaient pas étiqueté les échantillons avant le transfert.",
+          "tense": "fr-plus-que-parfait",
+          "explanation": "Avaient concuerda con les chercheuses y el participio étiqueté sigue a la negación. La falta de etiquetas se sitúa antes del traslado."
+        }
+      ],
+      "hintSeeds": [
+        "La preparación de las muestras seguía incompleta en el momento del traslado.",
+        "Sitúate en el momento pasado de referencia. ¿Qué había ocurrido hasta entonces?",
+        "Revisa si la concordancia depende del sujeto o de un objeto que aparece antes del verbo."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo se expresa la relación entre el hecho y el momento pasado de referencia. Si usaste un auxiliar, explica su forma y las concordancias del participio.",
+        "meaning": "La traducción debe conservar el sentido de «Antes del traslado, las investigadoras no habían etiquetado las muestras».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-plus-que-parfait-rain",
+      "language": "fr",
+      "spanish": "¿Por qué habías cerrado la ventana antes de la lluvia?",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 1
+      },
+      "alternatives": [
+        {
+          "text": "Pourquoi avais-tu fermé la fenêtre avant la pluie ?",
+          "tense": "fr-plus-que-parfait",
+          "explanation": "Avais-tu invierte el auxiliar y el pronombre. Con fermé expresa una acción anterior a la lluvia y pourquoi pide el motivo."
+        },
+        {
+          "text": "Pourquoi est-ce que tu avais fermé la fenêtre avant la pluie ?",
+          "tense": "fr-plus-que-parfait",
+          "explanation": "Pourquoi est-ce que permite mantener tu delante de avais. El cierre de la ventana ya se había producido antes de la lluvia."
+        }
+      ],
+      "hintSeeds": [
+        "Pregunta por la razón de una acción que ya había terminado cuando llegó la lluvia.",
+        "Sitúate en el momento pasado de referencia. ¿Qué había ocurrido hasta entonces?",
+        "Revisa si la concordancia depende del sujeto o de un objeto que aparece antes del verbo."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo se expresa la relación entre el hecho y el momento pasado de referencia. Si usaste un auxiliar, explica su forma y las concordancias del participio.",
+        "meaning": "La traducción debe conservar el sentido de «¿Por qué habías cerrado la ventana antes de la lluvia?».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-plus-que-parfait-flowers",
+      "language": "fr",
+      "spanish": "¿Cuántas flores había vendido la florista antes del mediodía?",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 2
+      },
+      "alternatives": [
+        {
+          "text": "Combien de fleurs la fleuriste avait-elle vendues avant midi ?",
+          "tense": "fr-plus-que-parfait",
+          "explanation": "La pregunta invierte avait y elle. Vendues concuerda con fleurs, el objeto directo femenino plural que aparece antes del participio."
+        },
+        {
+          "text": "Combien de fleurs est-ce que la fleuriste avait vendues avant midi ?",
+          "tense": "fr-plus-que-parfait",
+          "explanation": "Después de est-ce que se mantiene el orden del sujeto y el auxiliar. Vendues lleva -es porque fleurs aparece antes de avait vendues."
+        }
+      ],
+      "hintSeeds": [
+        "Conserva la cantidad que se pregunta y el límite de tiempo de las ventas.",
+        "Sitúate en el momento pasado de referencia. ¿Qué había ocurrido hasta entonces?",
+        "Revisa si la concordancia depende del sujeto o de un objeto que aparece antes del verbo."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo se expresa la relación entre el hecho y el momento pasado de referencia. Si usaste un auxiliar, explica su forma y las concordancias del participio.",
+        "meaning": "La traducción debe conservar el sentido de «¿Cuántas flores había vendido la florista antes del mediodía?».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-plus-que-parfait-deposits",
+      "language": "fr",
+      "spanish": "¿Qué minerales habían identificado los geólogos antes de la excavación?",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 3
+      },
+      "alternatives": [
+        {
+          "text": "Quels minéraux les géologues avaient-ils identifiés avant les fouilles ?",
+          "tense": "fr-plus-que-parfait",
+          "explanation": "Avaient-ils identifiés se refiere a los hallazgos previos a la excavación. Identifiés concuerda con minéraux, objeto directo anterior al verbo."
+        },
+        {
+          "text": "Quels minéraux est-ce que les géologues avaient identifiés avant les fouilles ?",
+          "tense": "fr-plus-que-parfait",
+          "explanation": "Est-ce que mantiene el sujeto antes del auxiliar. El participio identifiés concuerda con quels minéraux y la identificación es anterior a las excavaciones."
+        }
+      ],
+      "hintSeeds": [
+        "Pregunta qué elementos se habían reconocido antes de empezar a excavar.",
+        "Sitúate en el momento pasado de referencia. ¿Qué había ocurrido hasta entonces?",
+        "Revisa si la concordancia depende del sujeto o de un objeto que aparece antes del verbo."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo se expresa la relación entre el hecho y el momento pasado de referencia. Si usaste un auxiliar, explica su forma y las concordancias del participio.",
+        "meaning": "La traducción debe conservar el sentido de «¿Qué minerales habían identificado los geólogos antes de la excavación?».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-futur-anterieur-departure",
+      "language": "fr",
+      "spanish": "A las ocho de esta noche, Ana ya se habrá ido.",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 1
+      },
+      "alternatives": [
+        {
+          "text": "Ce soir à huit heures, Ana sera déjà partie.",
+          "tense": "fr-futur-anterieur",
+          "explanation": "Sera es el futuro de être. Partie concuerda con Ana y expresa que la salida ya se habrá producido a esa hora."
+        },
+        {
+          "text": "Ana sera déjà partie ce soir à huit heures.",
+          "tense": "fr-futur-anterieur",
+          "explanation": "Con la hora al final, sera déjà partie conserva la idea de una salida anterior a ese momento futuro. Partie lleva -e por Ana."
+        }
+      ],
+      "hintSeeds": [
+        "Ubícate en la hora indicada de esta noche. ¿Seguirá Ana allí?",
+        "Piensa en lo que estará hecho o seguirá pendiente cuando llegue el momento indicado.",
+        "Comprueba dónde se marca el futuro y qué palabras de la frase exigen concordancia."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo se relaciona el resultado con el momento futuro de referencia. Si usaste un auxiliar, explica su forma y las concordancias del participio.",
+        "meaning": "La traducción debe conservar el sentido de «A las ocho de esta noche, Ana ya se habrá ido».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-futur-anterieur-delivery",
+      "language": "fr",
+      "spanish": "Para el jueves, el mensajero habrá entregado el paquete.",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 2
+      },
+      "alternatives": [
+        {
+          "text": "D’ici jeudi, le coursier aura livré le colis.",
+          "tense": "fr-futur-anterieur",
+          "explanation": "Aura es el futuro de avoir y livré es el participio de livrer. La entrega estará hecha al llegar el jueves."
+        },
+        {
+          "text": "Le coursier aura livré le colis d’ici jeudi.",
+          "tense": "fr-futur-anterieur",
+          "explanation": "Aura livré presenta la entrega como terminada para el plazo futuro que indica d’ici jeudi."
+        }
+      ],
+      "hintSeeds": [
+        "El jueves funciona como fecha límite para la entrega.",
+        "Piensa en lo que estará hecho o seguirá pendiente cuando llegue el momento indicado.",
+        "Comprueba dónde se marca el futuro y qué palabras de la frase exigen concordancia."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo se relaciona el resultado con el momento futuro de referencia. Si usaste un auxiliar, explica su forma y las concordancias del participio.",
+        "meaning": "La traducción debe conservar el sentido de «Para el jueves, el mensajero habrá entregado el paquete».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-futur-anterieur-restoration",
+      "language": "fr",
+      "spanish": "Para junio, los restauradores habrán limpiado los frescos de la capilla.",
+      "difficulty": {
+        "grammar": 1,
+        "vocabulary": 3
+      },
+      "alternatives": [
+        {
+          "text": "D’ici juin, les restaurateurs auront nettoyé les fresques de la chapelle.",
+          "tense": "fr-futur-anterieur",
+          "explanation": "Auront concuerda con les restaurateurs. El participio nettoyé indica la tarea que habrá quedado terminada para junio."
+        },
+        {
+          "text": "Les restaurateurs auront nettoyé les fresques de la chapelle d’ici juin.",
+          "tense": "fr-futur-anterieur",
+          "explanation": "Auront nettoyé expresa el resultado previsto para junio. El objeto les fresques sigue al participio, que queda invariable."
+        }
+      ],
+      "hintSeeds": [
+        "Piensa en el resultado que se espera ver en la capilla al llegar junio.",
+        "Piensa en lo que estará hecho o seguirá pendiente cuando llegue el momento indicado.",
+        "Comprueba dónde se marca el futuro y qué palabras de la frase exigen concordancia."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo se relaciona el resultado con el momento futuro de referencia. Si usaste un auxiliar, explica su forma y las concordancias del participio.",
+        "meaning": "La traducción debe conservar el sentido de «Para junio, los restauradores habrán limpiado los frescos de la capilla».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-futur-anterieur-home",
+      "language": "fr",
+      "spanish": "Mañana a las cinco, mis hijas todavía no habrán vuelto a casa.",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 1
+      },
+      "alternatives": [
+        {
+          "text": "Demain à cinq heures, mes filles ne seront pas encore rentrées à la maison.",
+          "tense": "fr-futur-anterieur",
+          "explanation": "Rentrées concuerda con mes filles porque el auxiliar es être. Ne seront pas encore rentrées indica que el regreso seguirá pendiente."
+        },
+        {
+          "text": "Mes filles ne seront pas encore rentrées à la maison demain à cinq heures.",
+          "tense": "fr-futur-anterieur",
+          "explanation": "Seront está en futuro y rentrées lleva la marca de femenino plural. Pas encore sitúa el regreso después de la hora indicada."
+        }
+      ],
+      "hintSeeds": [
+        "Imagina que son las cinco de mañana. El regreso de las hijas seguirá pendiente.",
+        "Piensa en lo que estará hecho o seguirá pendiente cuando llegue el momento indicado.",
+        "Comprueba dónde se marca el futuro y qué palabras de la frase exigen concordancia."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo se relaciona el resultado con el momento futuro de referencia. Si usaste un auxiliar, explica su forma y las concordancias del participio.",
+        "meaning": "La traducción debe conservar el sentido de «Mañana a las cinco, mis hijas todavía no habrán vuelto a casa».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-futur-anterieur-heating",
+      "language": "fr",
+      "spanish": "Para este fin de semana, el técnico aún no habrá reparado la calefacción.",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 2
+      },
+      "alternatives": [
+        {
+          "text": "D’ici ce week-end, le technicien n’aura pas encore réparé le chauffage.",
+          "tense": "fr-futur-anterieur",
+          "explanation": "N’aura pas encore réparé describe el resultado que seguirá pendiente al llegar el fin de semana. La negación rodea al auxiliar aura."
+        },
+        {
+          "text": "Le technicien n’aura pas encore réparé le chauffage d’ici ce week-end.",
+          "tense": "fr-futur-anterieur",
+          "explanation": "Aura y réparé sitúan la reparación respecto de un límite futuro. Pas encore indica que en ese momento todavía faltará terminarla."
+        }
+      ],
+      "hintSeeds": [
+        "Conserva la idea de que el arreglo seguirá pendiente en la fecha señalada.",
+        "Piensa en lo que estará hecho o seguirá pendiente cuando llegue el momento indicado.",
+        "Comprueba dónde se marca el futuro y qué palabras de la frase exigen concordancia."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo se relaciona el resultado con el momento futuro de referencia. Si usaste un auxiliar, explica su forma y las concordancias del participio.",
+        "meaning": "La traducción debe conservar el sentido de «Para este fin de semana, el técnico aún no habrá reparado la calefacción».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-futur-anterieur-emissions",
+      "language": "fr",
+      "spanish": "Para 2035, la región aún no habrá alcanzado la neutralidad de carbono.",
+      "difficulty": {
+        "grammar": 2,
+        "vocabulary": 3
+      },
+      "alternatives": [
+        {
+          "text": "D’ici 2035, la région n’aura pas encore atteint la neutralité carbone.",
+          "tense": "fr-futur-anterieur",
+          "explanation": "Aura y el participio irregular atteint expresan el resultado evaluado en 2035. Ne… pas encore indica que la meta seguirá sin cumplirse."
+        },
+        {
+          "text": "La région n’aura pas encore atteint la neutralité carbone d’ici 2035.",
+          "tense": "fr-futur-anterieur",
+          "explanation": "La referencia a 2035 va al final. N’aura pas encore atteint indica que se espera alcanzar la meta después de esa fecha."
+        }
+      ],
+      "hintSeeds": [
+        "Relaciona la meta ambiental con el año en que todavía seguirá pendiente.",
+        "Piensa en lo que estará hecho o seguirá pendiente cuando llegue el momento indicado.",
+        "Comprueba dónde se marca el futuro y qué palabras de la frase exigen concordancia."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo se relaciona el resultado con el momento futuro de referencia. Si usaste un auxiliar, explica su forma y las concordancias del participio.",
+        "meaning": "La traducción debe conservar el sentido de «Para 2035, la región aún no habrá alcanzado la neutralidad de carbono».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-futur-anterieur-dinner",
+      "language": "fr",
+      "spanish": "¿Cuántas páginas habrás leído para la hora de cenar?",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 1
+      },
+      "alternatives": [
+        {
+          "text": "Combien de pages auras-tu lues d’ici l’heure du dîner ?",
+          "tense": "fr-futur-anterieur",
+          "explanation": "Auras-tu invierte el auxiliar en futuro y el sujeto. Lues concuerda con pages, el objeto directo anterior al participio."
+        },
+        {
+          "text": "Combien de pages est-ce que tu auras lues d’ici l’heure du dîner ?",
+          "tense": "fr-futur-anterieur",
+          "explanation": "Est-ce que permite mantener tu auras en ese orden. Lues lleva -es porque pages, femenino plural, aparece antes del participio."
+        }
+      ],
+      "hintSeeds": [
+        "Se pide el total que llevarás leído cuando llegue la hora de la cena.",
+        "Piensa en lo que estará hecho o seguirá pendiente cuando llegue el momento indicado.",
+        "Comprueba dónde se marca el futuro y qué palabras de la frase exigen concordancia."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo se relaciona el resultado con el momento futuro de referencia. Si usaste un auxiliar, explica su forma y las concordancias del participio.",
+        "meaning": "La traducción debe conservar el sentido de «¿Cuántas páginas habrás leído para la hora de cenar?».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-futur-anterieur-route",
+      "language": "fr",
+      "spanish": "¿Qué distancia habremos recorrido para el final de la etapa?",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 2
+      },
+      "alternatives": [
+        {
+          "text": "Quelle distance aurons-nous parcourue d’ici la fin de l’étape ?",
+          "tense": "fr-futur-anterieur",
+          "explanation": "Aurons-nous pregunta por el resultado previsto. Parcourue concuerda con distance, objeto directo femenino singular colocado antes del verbo."
+        },
+        {
+          "text": "Quelle distance est-ce que nous aurons parcourue d’ici la fin de l’étape ?",
+          "tense": "fr-futur-anterieur",
+          "explanation": "Después de est-ce que, el sujeto nous va antes del auxiliar aurons. Parcourue concuerda con distance, objeto directo que precede al verbo."
+        }
+      ],
+      "hintSeeds": [
+        "Calcula la distancia acumulada en el momento futuro que señala la pregunta.",
+        "Piensa en lo que estará hecho o seguirá pendiente cuando llegue el momento indicado.",
+        "Comprueba dónde se marca el futuro y qué palabras de la frase exigen concordancia."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo se relaciona el resultado con el momento futuro de referencia. Si usaste un auxiliar, explica su forma y las concordancias del participio.",
+        "meaning": "La traducción debe conservar el sentido de «¿Qué distancia habremos recorrido para el final de la etapa?».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
+      }
+    },
+    {
+      "id": "fr-sentence-futur-anterieur-archives",
+      "language": "fr",
+      "spanish": "¿Cuántos manuscritos habrá digitalizado la biblioteca para finales de año?",
+      "difficulty": {
+        "grammar": 3,
+        "vocabulary": 3
+      },
+      "alternatives": [
+        {
+          "text": "Combien de manuscrits la bibliothèque aura-t-elle numérisés d’ici la fin de l’année ?",
+          "tense": "fr-futur-anterieur",
+          "explanation": "En aura-t-elle, la t facilita la pronunciación entre el auxiliar y el pronombre. Numérisés concuerda con manuscrits, objeto directo anterior."
+        },
+        {
+          "text": "Combien de manuscrits est-ce que la bibliothèque aura numérisés d’ici la fin de l’année ?",
+          "tense": "fr-futur-anterieur",
+          "explanation": "El futuro aura y el participio numérisés presentan la digitalización como terminada al llegar el plazo. Numérisés lleva -s por el objeto directo anterior manuscrits."
+        }
+      ],
+      "hintSeeds": [
+        "La cantidad que se pide corresponde al trabajo terminado cuando acabe el año.",
+        "Piensa en lo que estará hecho o seguirá pendiente cuando llegue el momento indicado.",
+        "Comprueba dónde se marca el futuro y qué palabras de la frase exigen concordancia."
+      ],
+      "explanationRubric": {
+        "structure": "Explica cómo se relaciona el resultado con el momento futuro de referencia. Si usaste un auxiliar, explica su forma y las concordancias del participio.",
+        "meaning": "La traducción debe conservar el sentido de «¿Cuántos manuscritos habrá digitalizado la biblioteca para finales de año?».",
+        "usage": "Acepta paráfrasis y variantes de género compatibles con el sentido. Pide una explicación en español de la construcción elegida, incluso si difiere del ejemplo."
       }
     }
   ]

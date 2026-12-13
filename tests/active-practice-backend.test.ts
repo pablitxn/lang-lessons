@@ -66,6 +66,44 @@ async function fixture(includeLanguage = true) {
   };
 }
 
+test('one entry transaction issues one written stream across concurrent replays and a new stream per visit', isolated, async () => {
+  const f = await fixture();
+  try {
+    const handler = createLearningHttpHandler({
+      origin, allowRequest: async () => true, auth: { identity: async () => alice },
+      activePractice: f.active, usage: () => createUsageRepository(f.pool, alice, policy),
+    } as unknown as LearningHttpServices);
+    async function enter(operationId: string) {
+      const response = await handler(new Request(origin + '/api/learning/session/enter', {
+        method: 'POST', headers: { origin, 'content-type': 'application/json', 'x-learning-written-stream': 'open' },
+        body: JSON.stringify({ mode: 'sentence', language: 'fr', operationId }),
+      }), '127.0.0.1');
+      assert.equal(response?.status, 200);
+      return response.json();
+    }
+    const [first, retry] = await Promise.all([enter('visit'), enter('visit')]);
+    assert.deepEqual(retry, first);
+    assert.ok(first.writtenStreamId);
+    assert.equal(first.session.language, 'fr');
+    const next = await enter('return');
+    assert.deepEqual(first.session, next.session);
+    assert.notEqual(first.writtenStreamId, next.writtenStreamId);
+    const streams = await f.pool.query('SELECT id FROM learning_time_streams WHERE session_id=$1', [first.session.sessionId]);
+    assert.deepEqual(new Set(streams.rows.map(row => row.id)), new Set([first.writtenStreamId, next.writtenStreamId]));
+    assert.equal((await f.pool.query('SELECT * FROM learning_time_intervals')).rowCount, 0);
+    const receipt = await createUsageRepository(f.pool, alice, policy).written({
+      schemaVersion: 1, sessionId: first.session.sessionId, streamId: first.writtenStreamId, eventId: 'visible', sequence: 1, kind: 'visible',
+    });
+    assert.equal(receipt.status, 'recorded');
+    const input = { mode: 'sentence', language: 'fr', operationId: 'visit' };
+    await assert.rejects(f.active.enter(alice, input), /conflict/);
+    await assert.rejects(f.active.enter({ userId: 'professor' }, input, true), /forbidden/);
+    await f.enter('verb-image');
+    await assert.rejects(f.active.enter(alice, input, true), /conflict/);
+    assert.equal((await f.pool.query('SELECT * FROM learning_time_streams')).rowCount, 2);
+  } finally { await f.cleanup(); }
+});
+
 test('concurrent and repeated direct entries select one canonical session and stale replay cannot switch modes', isolated, async () => {
   const f = await fixture();
   try {

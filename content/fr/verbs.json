@@ -27,7 +27,7 @@
             "été"
           ],
           "ipa": "/e.te/",
-          "spanishSoundGuide": "«eté», dos vocales e cerradas."
+          "spanishSoundGuide": "Dos sílabas con e cerrada y una t entre las dos vocales."
         }
       },
       "spanishMeanings": [
@@ -144,7 +144,7 @@
             "eu"
           ],
           "ipa": "/y/",
-          "spanishSoundGuide": "No es «eu»: /y/ se hace con lengua de i y labios de u."
+          "spanishSoundGuide": "Una sola vocal, con la lengua en posición de i y los labios de u."
         }
       },
       "spanishMeanings": [
@@ -269,7 +269,7 @@
       ],
       "image": {
         "src": "/images/verbs/come-10287718.jpg",
-        "alt": "Una niña se acerca a una mujer sentada junto a una moto en la calle. Imagina el trayecto hacia un lugar: ir de un lugar a otro. La dirección depende del contexto.",
+        "alt": "Una niña se acerca a una mujer sentada en una moto en la calle. Imagina que ves la escena desde lejos. Piensa en ir de aquí hasta allí.",
         "attribution": "Photo: Abdulla Hafeez / Pexels"
       },
       "examples": {
@@ -369,7 +369,7 @@
             "fais"
           ],
           "ipa": "/fɛ/",
-          "spanishSoundGuide": "«fe», e abierta; ni s ni t se oyen."
+          "spanishSoundGuide": "«Fe», con e abierta y sin consonante final audible."
         },
         "participle": {
           "accepted": [
@@ -596,17 +596,18 @@
         },
         "present": {
           "accepted": [
-            "peux"
+            "peux",
+            "puis"
           ],
-          "ipa": "/pø/",
-          "spanishSoundGuide": "/pø/: e con labios redondeados; la x no suena."
+          "ipa": "/pø/ · /pɥi/",
+          "spanishSoundGuide": "1. Una p y una e con los labios redondeados. 2. «Püi», con los labios redondeados al inicio y una i al final, en una sola sílaba."
         },
         "participle": {
           "accepted": [
             "pu"
           ],
           "ipa": "/py/",
-          "spanishSoundGuide": "/py/: lengua de i y labios de u; no «pu» española."
+          "spanishSoundGuide": "Tras la p, coloca la lengua en posición de i y los labios de u."
         }
       },
       "spanishMeanings": [
@@ -658,6 +659,7 @@
       "notes": [
         "Escribe el infinitivo, la forma de presente para je/j’ sin pronombre y el participio pasado en masculino singular. No son tres tiempos equivalentes al inglés.",
         "El participio no es un tiempo: para el passé composé usa avoir en presente + participio. Con objeto directo después del verbo no hay concordancia con el sujeto; si el objeto directo va antes, revisa la concordancia.",
+        "«Je peux» es la forma habitual. «Je puis» es muy formal. En preguntas con inversión se usa «puis-je», como en «Puis-je entrer ?» (¿Puedo entrar?).",
         "Presente: Je peux venir. → Puedo venir.",
         "La guía sonora aproxima el francés desde el español; no reemplaza escuchar ni es una lista de acentos permitidos."
       ],
@@ -1169,7 +1171,7 @@
             "venir"
           ],
           "ipa": "/və.niʁ/",
-          "spanishSoundGuide": "«venir», con e central breve y r francesa."
+          "spanishSoundGuide": "Empieza con v labiodental y una e central breve. Termina en «nir» con r francesa."
         },
         "present": {
           "accepted": [
@@ -1191,7 +1193,7 @@
       ],
       "image": {
         "src": "/images/verbs/come-4871792.jpg",
-        "alt": "Una niña corre hacia una persona que la espera con los brazos abiertos. La niña se acerca a la persona de referencia: venir hacia aquí. La dirección depende de quién habla.",
+        "alt": "Una niña corre hacia una persona que la espera con los brazos abiertos. Imagina que eres quien espera a la niña. Ella viene hacia ti.",
         "attribution": "Photo: Gustavo Fring / Pexels"
       },
       "examples": {
@@ -1284,7 +1286,7 @@
             "tenir"
           ],
           "ipa": "/tə.niʁ/",
-          "spanishSoundGuide": "«tenir», e central breve."
+          "spanishSoundGuide": "Empieza con t y una e central breve. Termina en «nir» con r francesa."
         },
         "present": {
           "accepted": [
@@ -1307,7 +1309,7 @@
       ],
       "image": {
         "src": "/images/verbs/bet-8191083.jpg",
-        "alt": "Unas manos sostienen cartas junto a fichas de juego. Piensa en mantener las cartas o fichas en las manos: sostener. La foto puede mostrar también el movimiento de colocarlas.",
+        "alt": "Unas manos sostienen cartas junto a fichas de juego. Piensa en sostener las cartas en la mano durante la partida.",
         "attribution": "Photo: cottonbro studio / Pexels"
       },
       "examples": {
@@ -1423,7 +1425,7 @@
       ],
       "image": {
         "src": "/images/verbs/choose-9475666.jpg",
-        "alt": "Una mujer observa una fruta que sostiene junto a un expositor con distintas frutas. Imagina coger uno de los objetos mostrados: tomarlo con la mano. No se evalúa cuál prefiere la persona.",
+        "alt": "Una mujer observa una fruta que sostiene junto a un expositor con distintas frutas. Imagina el momento en que la mujer toma la fruta del expositor.",
         "attribution": "Photo: Greta Hoffman / Pexels"
       },
       "examples": {
@@ -2325,7 +2327,7 @@
             "partir"
           ],
           "ipa": "/paʁ.tiʁ/",
-          "spanishSoundGuide": "«partir», r francesa."
+          "spanishSoundGuide": "La primera sílaba lleva una a y termina en r francesa. En la segunda, pronunciá una i y otra r francesa."
         },
         "present": {
           "accepted": [
@@ -2339,7 +2341,7 @@
             "parti"
           ],
           "ipa": "/paʁ.ti/",
-          "spanishSoundGuide": "«parti»."
+          "spanishSoundGuide": "La primera sílaba lleva una a y termina en r francesa. En la segunda, la t da paso a una i sin r al final."
         }
       },
       "spanishMeanings": [
@@ -2348,7 +2350,7 @@
       ],
       "image": {
         "src": "/images/verbs/begin-12585940.jpg",
-        "alt": "Una atleta apoya las manos en la pista y prepara los pies en los bloques de salida. La atleta está a punto de dejar la salida: partir. La foto muestra la preparación, no la salida completa.",
+        "alt": "Una atleta apoya las manos en la pista y prepara los pies en los bloques de salida. Imagina el momento en que la atleta deja la línea de salida. Piensa en la partida, más que en la velocidad.",
         "attribution": "Photo: BOOM 💥 Photography / Pexels"
       },
       "examples": {
@@ -2441,7 +2443,7 @@
             "sortir"
           ],
           "ipa": "/sɔʁ.tiʁ/",
-          "spanishSoundGuide": "«sortir», o abierta."
+          "spanishSoundGuide": "La primera sílaba lleva una o abierta y termina en r francesa. En la segunda, pronunciá una i y otra r francesa."
         },
         "present": {
           "accepted": [
@@ -2455,7 +2457,7 @@
             "sorti"
           ],
           "ipa": "/sɔʁ.ti/",
-          "spanishSoundGuide": "«sorti»."
+          "spanishSoundGuide": "La primera sílaba lleva una o abierta y termina en r francesa. En la segunda, la t da paso a una i sin r al final."
         }
       },
       "spanishMeanings": [
@@ -2558,7 +2560,7 @@
             "dormir"
           ],
           "ipa": "/dɔʁ.miʁ/",
-          "spanishSoundGuide": "«dormir», o abierta y r francesa."
+          "spanishSoundGuide": "La primera sílaba lleva una o abierta y termina en r francesa. En la segunda, pronunciá una i y otra r francesa."
         },
         "present": {
           "accepted": [
@@ -2572,7 +2574,7 @@
             "dormi"
           ],
           "ipa": "/dɔʁ.mi/",
-          "spanishSoundGuide": "«dormi»."
+          "spanishSoundGuide": "La primera sílaba lleva una o abierta y termina en r francesa. En la segunda, la m da paso a una i sin r al final."
         }
       },
       "spanishMeanings": [
@@ -2580,7 +2582,7 @@
       ],
       "image": {
         "src": "/images/verbs/dream-9787922.jpg",
-        "alt": "Una mujer duerme bajo las sábanas de una cama. La persona está acostada en la cama con los ojos cerrados: dormir. No se puede saber qué sueña.",
+        "alt": "Una mujer duerme bajo las sábanas de una cama. Piensa en lo que hace esta persona acostada, con los ojos cerrados, cuando ya ha conciliado el sueño.",
         "attribution": "Photo: Marcus Aurelius / Pexels"
       },
       "examples": {
