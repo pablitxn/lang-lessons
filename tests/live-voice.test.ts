@@ -92,7 +92,7 @@ test('Live readiness requires session.started, disconnect aborts the assessment 
   const peer = { createDataChannel: () => channel, addTrack() {}, close() {}, createOffer: () => ({ sdp: 'v=0' }),
     setLocalDescription() {}, setRemoteDescription() { channel.onopen(); opened(); } };
   let stops = 0, releases = 0, aborted = false;
-  const track = { stop() { stops++; }, enabled: true };
+  const track = Object.assign(new EventTarget(), { stop() { stops++; }, enabled: true });
   const adapter = createRealtimeVoiceAdapter({ dependencies: {
     getUserMedia: async () => ({ getTracks: () => [track], getAudioTracks: () => [track] }) as unknown as MediaStream,
     createPeer: () => peer as unknown as RTCPeerConnection, createAudio: () => ({ pause() {} } as HTMLAudioElement),

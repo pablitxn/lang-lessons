@@ -150,11 +150,11 @@ export function createAssessmentController(options: AssessmentControllerOptions)
   function allowedNow(obligation: Obligation) {
     return applicable(obligation) && (context.mode !== 'sentence' || obligation === 'translation' || context.stage !== 'translation');
   }
-  function failPending(message: string) {
+  function settlePending(message: string | null) {
     providerPending = 0; transcriptionsPending = 0;
     evidence = { ...evidence };
     for (const [key, record] of Object.entries(evidence)) if (record.status === 'processing') {
-      evidence[key as Obligation] = { ref: record.ref, status: 'uncertain', feedback: message };
+      evidence[key as Obligation] = { ref: record.ref, status: 'uncertain', ...(message !== null && { feedback: message }) };
     }
     invalidateHint(); systemError = message;
   }
@@ -241,7 +241,12 @@ export function createAssessmentController(options: AssessmentControllerOptions)
         case 'state':
           if (event.state === 'error' || event.state === 'reconnecting'
             || event.state === 'offline' && (pendingHint !== null || providerPending > 0 || transcriptionsPending > 0
-              || Object.values(evidence).some(record => record.status === 'processing'))) failPending('Voice is unavailable. Please retry when connected.');
+              || Object.values(evidence).some(record => record.status === 'processing'))) {
+            // A spoken command owns a pending attempt, but ending the call
+            // intentionally is not a service error or a graded response.
+            const intentional = event.state === 'offline' && interaction.intent !== 'practice';
+            settlePending(intentional ? null : 'Voice is unavailable. Please retry when connected.');
+          }
           if (event.state === 'ready') systemError = null;
           controller.setInteraction({ connection: event.state,
             ...(event.state === 'offline' || event.state === 'error' || event.state === 'reconnecting'
@@ -250,7 +255,7 @@ export function createAssessmentController(options: AssessmentControllerOptions)
           if (event.intent === 'question' || event.intent === 'question-resolved') controller.setInteraction({ questionPending: event.intent === 'question' });
           else controller.setInteraction({ intent: event.intent });
           break;
-        case 'error': failPending(event.message); controller.setInteraction({ connection: 'error', learnerSpeaking: false, assistantSpeaking: false }); break;
+        case 'error': settlePending(event.message); controller.setInteraction({ connection: 'error', learnerSpeaking: false, assistantSpeaking: false }); break;
         case 'microphone': controller.activity(); break;
         case 'presentation-hold': controller.setPresentationHold(event.id, event.held); break;
         case 'response-pending':
