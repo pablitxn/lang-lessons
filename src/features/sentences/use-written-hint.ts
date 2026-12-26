@@ -5,7 +5,17 @@ import type { WrittenComparisonResult } from './written-comparison';
 export interface WrittenHintState { key: string; status: 'loading' | 'ready' | 'unavailable'; text: string; review?: WrittenTranslationReview; retry?: () => void }
 
 /** Only fixed messages are displayed; provider and broker error text stays untrusted. */
-export function sentenceHintFailureMessage(status: number, reason?: unknown): string {
+export function sentenceHintFailureMessage(status: number, reason?: unknown, language: LearningLanguage = 'en'): string {
+  if (language === 'fr') {
+    if (status === 401 || status === 403) return 'Cet exercice n’est plus actif. Rouvre la leçon pour demander un indice.';
+    if (status === 429) return 'Trop de demandes d’indices. Attends une minute et réessaie.';
+    if (status === 408 || status === 504) return 'Le délai de réponse est dépassé. Tu peux réessayer.';
+    if (status === 503 && reason === 'not-configured') return 'Le service d’indices doit être configuré. Préviens la personne qui gère l’application.';
+    if (status === 502 && reason === 'invalid-response') return 'Impossible de générer un indice valide. Tu peux réessayer.';
+    if ([400, 405, 413, 415].includes(status)) return 'Impossible de demander un indice pour ce texte. Vérifie ta phrase et réessaie.';
+    if (status === 0) return 'Impossible de joindre le service d’indices. Vérifie ta connexion et réessaie.';
+    return 'Le service d’indices est indisponible pour le moment. Tu peux réessayer.';
+  }
   if (status === 401 || status === 403) return 'Esta práctica ya no está activa. Volvé a abrir Sentence para pedir una pista.';
   if (status === 429) return 'Hay muchas solicitudes de pistas. Esperá un minuto y volvé a intentarlo.';
   if (status === 408 || status === 504) return 'La pista tardó demasiado. Podés volver a intentarlo.';
@@ -51,12 +61,12 @@ export function useWrittenHint(sentenceId: string | undefined, result: WrittenCo
   useEffect(() => {
     if (!key || !sentenceId) { setState(undefined); return; }
     const cached = cache.current.get(key);
-    if (cached) { setState({ key, attempt, status: 'ready', text: reviewHint(cached), review: cached }); return; }
+    if (cached) { setState({ key, attempt, status: 'ready', text: reviewHint(cached, language), review: cached }); return; }
     const controller = new AbortController();
     const deadline = AbortSignal.timeout(16000);
     const signal = AbortSignal.any([controller.signal, deadline]);
     void (async () => {
-      let failure = sentenceHintFailureMessage(0);
+      let failure = sentenceHintFailureMessage(0, undefined, language);
       try {
         const response = await fetch('/api/realtime/sentence-hint', {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
@@ -69,10 +79,10 @@ export function useWrittenHint(sentenceId: string | undefined, result: WrittenCo
             const error = await boundedJson(response, signal);
             if (error && typeof error === 'object' && 'reason' in error) reason = error.reason;
           } catch { /* Status alone still identifies authorization, rate and timeout failures. */ }
-          failure = sentenceHintFailureMessage(response.status, reason);
+          failure = sentenceHintFailureMessage(response.status, reason, language);
           throw new Error('Hint unavailable');
         }
-        failure = sentenceHintFailureMessage(502, 'invalid-response');
+        failure = sentenceHintFailureMessage(502, 'invalid-response', language);
         const data = await boundedJson(response, signal);
         const review = parseWrittenTranslationReview(data, draft, language);
         if (!review) throw new Error('Invalid review');
@@ -80,9 +90,9 @@ export function useWrittenHint(sentenceId: string | undefined, result: WrittenCo
         deadline.throwIfAborted();
         cache.current.set(key, review);
         if (cache.current.size > 20) cache.current.delete(cache.current.keys().next().value!);
-        setState({ key, attempt, status: 'ready', text: reviewHint(review), review });
+        setState({ key, attempt, status: 'ready', text: reviewHint(review, language), review });
       } catch {
-        if (!controller.signal.aborted) setState({ key, attempt, status: 'unavailable', text: deadline.aborted ? sentenceHintFailureMessage(504) : failure });
+        if (!controller.signal.aborted) setState({ key, attempt, status: 'unavailable', text: deadline.aborted ? sentenceHintFailureMessage(504, undefined, language) : failure });
       }
     })();
     return () => controller.abort();
@@ -93,7 +103,12 @@ export function useWrittenHint(sentenceId: string | undefined, result: WrittenCo
   return state.status === 'unavailable' ? { ...state, retry: () => setAttempt(attempt + 1) } : state;
 }
 
-function reviewHint(review: WrittenTranslationReview): string {
-  return review.status === 'accepted' ? 'Tu traducción es válida. Ahora podés identificar su tiempo verbal.'
+export function acceptedTranslationHint(language: LearningLanguage) {
+  return language === 'fr' ? 'Ta traduction est correcte. Identifie maintenant le temps du verbe.'
+    : 'Tu traducción es válida. Ahora podés identificar su tiempo verbal.';
+}
+
+function reviewHint(review: WrittenTranslationReview, language: LearningLanguage): string {
+  return review.status === 'accepted' ? acceptedTranslationHint(language)
     : review.status === 'needs-revision' ? review.issues[0]!.hint : review.hint;
 }

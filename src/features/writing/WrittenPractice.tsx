@@ -41,7 +41,7 @@ function WrittenPracticeForm(props: WrittenPracticeProps) {
   const [composing, setComposing] = useState(false);
   const composition = useRef(false);
   const field = useRef<HTMLTextAreaElement>(null);
-  const { state, reset, submit } = useWrittenCoaching(props.endpoint, { identity, ...props.context });
+  const { state, reset, submit } = useWrittenCoaching(props.endpoint, { identity, ...props.context }, language);
   const pending = state.status === 'pending';
   const checked = state.status === 'ready' && state.draft === draft;
   const canSubmit = Boolean(draft.trim()) && draft.length <= MAX_WRITTEN_COACHING_LENGTH && !pending && !checked && !composing;
@@ -52,7 +52,7 @@ function WrittenPracticeForm(props: WrittenPracticeProps) {
     void submit(draft);
   }
 
-  return <section className={`writing-practice verb-sentence-practice${props.className ? ` ${props.className}` : ''}`} lang="es" aria-label={title}>
+  return <section className={`writing-practice verb-sentence-practice${props.className ? ` ${props.className}` : ''}`} lang={language === 'fr' ? 'fr' : 'es'} aria-label={title}>
     <button type="button" className="writing-practice-toggle verb-practice-toggle" aria-expanded={open} aria-controls={open ? `${id}-body` : undefined}
       onClick={() => { if (open) reset(); setOpen(previous => !previous); }}>
       <span className="writing-practice-icon verb-practice-icon" aria-hidden="true"><Icon name="pencil" size={19} /></span>
@@ -78,9 +78,9 @@ function WrittenPracticeForm(props: WrittenPracticeProps) {
             }
           }} />
         <div className="writing-practice-actions verb-practice-actions">
-          <CharacterCount count={draft.length} maxLength={MAX_WRITTEN_COACHING_LENGTH} />
+          <CharacterCount language={language} count={draft.length} maxLength={MAX_WRITTEN_COACHING_LENGTH} />
           <button type="submit" className="writing-practice-submit verb-practice-submit" disabled={!canSubmit}>
-            {pending ? 'Corrigiendo…' : 'Corregir'}
+            {language === 'fr' ? pending ? 'Correction…' : 'Corriger' : pending ? 'Corrigiendo…' : 'Corregir'}
           </button>
         </div>
       </form>

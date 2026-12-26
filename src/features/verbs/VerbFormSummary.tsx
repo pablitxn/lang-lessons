@@ -2,18 +2,18 @@ import { getFormGuidance, getVerbForms, type FrenchVerbEntry, type PracticeVerbF
 import { frenchPresent } from '../../content/french-present';
 
 export function FrenchVerbNotes({ verb }: { verb: FrenchVerbEntry }) {
-  return <details className="verb-conjugation" lang="es">
-    <summary>Conjugación y notas</summary>
-    <p><strong>Presente</strong> <span lang="fr">{frenchPresent(verb)}</span></p>
-    <p><strong>Auxiliar del passé composé</strong> <span lang="fr">{verb.auxiliary}</span></p>
-    <ul>{verb.notes.map(note => <li key={note}>{note}</li>)}</ul>
+  return <details className="verb-conjugation" lang="fr">
+    <summary>Conjugaison et remarques</summary>
+    <p><strong>Présent</strong> <span lang="fr">{frenchPresent(verb)}</span></p>
+    <p><strong>Auxiliaire du passé composé</strong> <span lang="fr">{verb.auxiliary}</span></p>
+    <ul lang="es">{verb.notes.map(note => <li key={note}>{note}</li>)}</ul>
   </details>;
 }
 
 /** A compact reference of the forms the learner has just completed. */
 export function VerbFormSummary({ verb }: { verb: VerbEntry }) {
-  const labels: Record<PracticeVerbForm, string> = { base: 'Base', past: 'Past', participle: verb.language === 'fr' ? 'Participio' : 'Participle', infinitive: 'Infinitivo', present: 'Presente · je' };
-  return <dl className="dictionary-forms" aria-label={verb.language === 'fr' ? 'Formas del verbo' : 'Verb forms'}>
+  const labels: Record<PracticeVerbForm, string> = { base: 'Base', past: 'Past', participle: verb.language === 'fr' ? 'Participe passé' : 'Participle', infinitive: 'Infinitif', present: 'Présent · je' };
+  return <dl className="dictionary-forms" aria-label={verb.language === 'fr' ? 'Formes du verbe' : 'Verb forms'}>
     {getVerbForms(verb).map(form => <div key={form}>
       <dt>{labels[form]}</dt>
       <dd lang={verb.language ?? 'en'}>{getFormGuidance(verb, form)?.accepted.join(' / ')}</dd>

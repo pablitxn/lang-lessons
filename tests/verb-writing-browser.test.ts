@@ -167,7 +167,8 @@ test('optional verb writing renders accessible feedback and rejects stale reques
       await page.getByRole('button', { name: 'Mount practice', exact: true }).click(); await toggle.click(); assert.equal(await field.inputValue(), '');
 
       await page.getByRole('button', { name: 'Switch language', exact: true }).click();
-      await toggle.click(); const frenchField = page.getByRole('textbox');
+      await page.getByRole('button', { name: 'Écris d’autres exemples', exact: true }).click();
+      const frenchField = page.getByRole('textbox');
       assert.equal(await frenchField.getAttribute('lang'), 'fr'); assert.equal(await frenchField.getAttribute('placeholder'), 'Écris ta propre phrase…');
       await frenchField.fill('Je suis chez moi.'); body = correct; await submit.click(); await result.waitFor();
       assert.equal(requests.at(-1).verbId.startsWith('fr-'), true);

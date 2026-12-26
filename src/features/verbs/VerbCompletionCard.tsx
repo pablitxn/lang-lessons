@@ -15,14 +15,14 @@ export interface VerbCompletionCardProps {
 
 /** Shared completion presentation for both verb modes, mounted only after written acceptance. */
 export function VerbCompletionCard({ identity, verb, entry, mode, onNext }: VerbCompletionCardProps) {
-  const text = (english: string, spanish: string) => verb.language === 'fr' ? spanish : english;
+  const text = (english: string, french: string) => verb.language === 'fr' ? french : english;
   return <section className="picture-dictionary verb-completion" aria-label={mode === 'verb-image'
-    ? text('Completed picture dictionary', 'Diccionario de la imagen completada') : text('Completed verb dictionary', 'Diccionario del verbo completado')}>
+    ? text('Completed picture dictionary', 'Dictionnaire de l’image') : text('Completed verb dictionary', 'Dictionnaire du verbe')}>
     <VerbDictionaryEntry entry={entry} verb={verb} />
     {verb.language === 'fr' && <FrenchVerbNotes key={identity.exerciseId} verb={verb} />}
     <VerbSentencePractice identity={identity} verb={verb} />
     <footer className="dictionary-footer">
-      <button type="button" className="ll-button dictionary-next" onClick={onNext}>{mode === 'verb-image' ? text('Next picture', 'Siguiente imagen') : text('Next verb', 'Siguiente verbo')}
+      <button type="button" className="ll-button dictionary-next" onClick={onNext}>{mode === 'verb-image' ? text('Next picture', 'Image suivante') : text('Next verb', 'Verbe suivant')}
         <Icon name="arrowRight" size={18} />
       </button>
     </footer>

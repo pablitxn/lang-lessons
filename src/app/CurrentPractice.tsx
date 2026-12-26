@@ -3,7 +3,7 @@ import { FRENCH_VERB_FORMS, VERB_FORMS, type ActivePractice, type LearningLangua
 import { Icon } from '../ui/Icon';
 import { LoadingStatus } from '../ui/LoadingStatus';
 import { Notice } from '../ui/Notice';
-import { MODES, modeHref, spanishLessons } from './routes';
+import { MODES, modeHref, frenchLessons } from './routes';
 import { networkHints } from './lesson-assets';
 import type { WrittenPracticeSnapshot } from '../features/progress/written-snapshot';
 
@@ -41,7 +41,7 @@ export function CurrentPractice({ userId, language, current }: {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result>('loading');
   const french = language === 'fr';
-  const text = (en: string, es: string) => french ? es : en;
+  const text = (en: string, fr: string) => french ? fr : en;
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -62,15 +62,15 @@ export function CurrentPractice({ userId, language, current }: {
     }, () => { if (!signal.aborted) setResult('error'); });
     return () => controller.abort();
   }, [current, attempt, language, userId]);
-  if (result === 'loading') return <LoadingStatus>{text('Checking your practice…', 'Consultando tu práctica…')}</LoadingStatus>;
+  if (result === 'loading') return <LoadingStatus>{text('Checking your practice…', 'Chargement de ta progression…')}</LoadingStatus>;
   if (result === 'error') return <Notice tone="error" className="practice-summary" actions={
     <button type="button" className="quiet-button" onClick={() => { setResult('loading'); setAttempt(value => value + 1); }}>
-      {text('Try again', 'Reintentar')}
+      {text('Try again', 'Réessayer')}
     </button>}>{text('We couldn’t check your last lesson. Check your connection and try again.',
-      'No pudimos consultar tu última clase. Revisá tu conexión y volvé a intentarlo.')}</Notice>;
+      'Impossible de retrouver ta dernière leçon. Vérifie ta connexion et réessaie.')}</Notice>;
   if (result === 'other-language') return <Notice className="practice-summary">
     {text('Your latest lesson is in French. Choose French in Preferences under Learning to continue it.',
-      'Tu última clase es de inglés. Para retomarla, elegí inglés en Preferencias, en la sección Aprendizaje.')}
+      'Ta dernière leçon était en anglais. Pour la reprendre, choisis Anglais dans la section Apprentissage des préférences.')}
   </Notice>;
   const mode = result === 'empty' ? 'verb-image' : result.mode;
   const item = MODES.find(candidate => candidate.id === mode)!;
@@ -78,21 +78,21 @@ export function CurrentPractice({ userId, language, current }: {
   return <div className="practice-summary" data-mode={mode}>
     <Icon name="progress" size={42} />
     {result === 'empty' ? <>
-      <h4>{text('Ready for your first lesson?', '¿Empezamos con la primera clase?')}</h4>
+      <h4>{text('Ready for your first lesson?', 'On commence la première leçon ?')}</h4>
       <p>{text('Try a picture exercise. Your latest lesson will appear here so you can pick up where you left off.',
-        'Probá un ejercicio con imágenes. Acá vas a ver tu última clase para retomarla cuando quieras.')}</p>
+        'Essaie un exercice en images. Ta dernière leçon apparaîtra ici pour que tu puisses la reprendre à tout moment.')}</p>
     </> : <>
-      <span className="eyebrow">{text('Latest lesson', 'Última clase')}</span>
-      <h4>{french ? spanishLessons[mode].title : item.title}</h4>
-      {filled === null ? <p>{text('No draft is available on this device.', 'No hay un borrador disponible en este dispositivo.')}</p> : <>
+      <span className="eyebrow">{text('Latest lesson', 'Dernière leçon')}</span>
+      <h4>{french ? frenchLessons[mode].title : item.title}</h4>
+      {filled === null ? <p>{text('No draft is available on this device.', 'Aucun brouillon sur cet appareil.')}</p> : <>
         <div className="practice-fields" aria-hidden="true">{Array.from({ length: result.total }, (_, index) =>
           <span key={index} data-filled={index < filled} />)}</div>
-        <p>{french ? `${filled} de ${result.total} campos completados en este dispositivo.`
+        <p>{french ? `Champs remplis sur cet appareil : ${filled} sur ${result.total}.`
           : `${filled} of ${result.total} fields filled on this device.`}</p>
       </>}
-      {result.callOpen && <Notice tone="warning">{text('Check your previous call in the lesson.', 'Revisá el estado de tu llamada anterior dentro de la clase.')}</Notice>}
+      {result.callOpen && <Notice tone="warning">{text('Check your previous call in the lesson.', 'Vérifie l’état de ton dernier appel dans la leçon.')}</Notice>}
     </>}
-    <a href={modeHref(mode)}>{result === 'empty' ? text('Start picture practice', 'Empezar con imágenes') : text('Continue lesson', 'Retomar clase')}
+    <a href={modeHref(mode)}>{result === 'empty' ? text('Start picture practice', 'Commencer avec les images') : text('Continue lesson', 'Reprendre la leçon')}
       <Icon name="arrowRight" size={18} />
     </a>
   </div>;

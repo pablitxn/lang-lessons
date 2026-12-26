@@ -19,8 +19,8 @@ export function useExerciseNavigation() {
   return { previousButton, nextButton, pending, move };
 }
 
-export function PracticeLayout({ children, controls, exerciseId, navigation }: {
-  children: ReactNode; controls?: ReactNode; exerciseId?: string; navigation?: ReturnType<typeof useExerciseNavigation>;
+export function PracticeLayout({ children, controls, exerciseId, navigation, language = 'en' }: {
+  language?: LearningLanguage; children: ReactNode; controls?: ReactNode; exerciseId?: string; navigation?: ReturnType<typeof useExerciseNavigation>;
 }) {
   const showTools = useContext(LessonToolsVisible);
   const sounds = useInterfaceSounds();
@@ -52,7 +52,7 @@ export function PracticeLayout({ children, controls, exerciseId, navigation }: {
   }, [exerciseId, pending, previousButton, nextButton, sounds]);
   return <div className="ll-mobile">
     <div className="ll-exercise" ref={exercise}>{children}</div>
-    {showTools && controls && <footer className="ll-dock" aria-label="Lesson tools">{controls}</footer>}
+    {showTools && controls && <footer className="ll-dock" aria-label={language === 'fr' ? 'Outils de la leçon' : 'Lesson tools'}>{controls}</footer>}
   </div>;
 }
 
@@ -80,21 +80,21 @@ const statusIcons = {
 } as const;
 
 export function ObligationProgress({ mode, identity, evidence, language = 'en' }: { mode: LessonMode; identity: ExerciseIdentity; evidence: EvidenceLedger; language?: LearningLanguage }) {
-  const text = (en: string, es: string) => language === 'fr' ? es : en;
-  const statuses = language === 'fr' ? { 'not-attempted': 'Pendiente', processing: 'Comprobando', uncertain: 'Necesita aclaración', incorrect: 'Intentá de nuevo', accepted: 'Hecho' } : STATUS_TEXT;
+  const text = (en: string, fr: string) => language === 'fr' ? fr : en;
+  const statuses = language === 'fr' ? { 'not-attempted': 'À faire', processing: 'Vérification en cours', uncertain: 'À préciser', incorrect: 'Réessaie', accepted: 'Validé' } : STATUS_TEXT;
   const items = progressItems(mode, identity, evidence, language);
   const accepted = items.filter(item => item.status === 'accepted').length;
-  const groups = mode === 'sentence' ? [{ title: text('Translation and explanation', 'Traducción y explicación'), items }]
+  const groups = mode === 'sentence' ? [{ title: text('Translation and explanation', 'Traduction et explication'), items }]
     : [
-      { title: text('Meaning', 'Significado'), items: items.filter(item => item.obligation === 'meaning') },
-      { title: text('Pronunciation', 'Pronunciación'), items: items.filter(item => item.obligation.startsWith('pronunciation:')) },
-      { title: text('Original sentences', 'Oraciones propias'), items: items.filter(item => item.obligation.startsWith('sentence:')) },
-      { title: text('Spelling', 'Escritura'), items: items.filter(item => item.obligation.startsWith('spelling:')) },
+      { title: text('Meaning', 'Sens'), items: items.filter(item => item.obligation === 'meaning') },
+      { title: text('Pronunciation', 'Prononciation'), items: items.filter(item => item.obligation.startsWith('pronunciation:')) },
+      { title: text('Original sentences', 'Tes phrases'), items: items.filter(item => item.obligation.startsWith('sentence:')) },
+      { title: text('Spelling', 'Orthographe'), items: items.filter(item => item.obligation.startsWith('spelling:')) },
     ];
-  return <section className="ll-progress" aria-label="Your progress">
-    <h3>{text('Your progress', 'Tu progreso')}</h3>
-    <p className="ll-progress-count">{accepted} <span>{text('of', 'de')} {items.length} {text('requirements accepted', 'requisitos aceptados')}</span></p>
-    <progress value={accepted} max={items.length} aria-label="Accepted requirements" />
+  return <section className="ll-progress" aria-label={text('Your progress', 'Ta progression')}>
+    <h3>{text('Your progress', 'Ta progression')}</h3>
+    <p className="ll-progress-count">{accepted} <span>{text('of', 'sur')} {items.length} {text('requirements accepted', 'objectifs atteints')}</span></p>
+    <progress value={accepted} max={items.length} aria-label={text('Accepted requirements', 'Objectifs atteints')} />
     {groups.map(group => <details key={group.title} className="ll-obligations"><summary>{group.title}
       <span>{group.items.filter(item => item.status === 'accepted').length} / {group.items.length}</span></summary>
       <ul>{group.items.map(item => <li key={item.obligation}>
@@ -179,16 +179,16 @@ export function ProgressDialog({ mode, identity, evidence, onHoldChange, control
   mode: LessonMode; identity: ExerciseIdentity; evidence: EvidenceLedger; language?: LearningLanguage;
   onHoldChange: LessonDialogProps['onHoldChange']; controls?: ReactNode; children?: ReactNode;
 }) {
-  return <LessonDialog title={language === 'fr' ? 'Progreso de la clase' : 'Lesson progress'} triggerLabel={language === 'fr' ? 'Tu progreso' : 'Your progress'} triggerText={language === 'fr' ? 'Progreso' : 'Progress'} triggerIcon="progress"
-    closeLabel={language === 'fr' ? 'Cerrar progreso' : 'Close progress'} onHoldChange={onHoldChange} controls={controls}>
+  return <LessonDialog title={language === 'fr' ? 'Progression dans la leçon' : 'Lesson progress'} triggerLabel={language === 'fr' ? 'Ta progression' : 'Your progress'} triggerText={language === 'fr' ? 'Progression' : 'Progress'} triggerIcon="progress"
+    closeLabel={language === 'fr' ? 'Fermer la progression' : 'Close progress'} onHoldChange={onHoldChange} controls={controls}>
     {children}
     <ObligationProgress language={language} mode={mode} identity={identity} evidence={evidence} />
   </LessonDialog>;
 }
 
 export function ReferenceTable({ title, caption, columns, rows, onHoldChange, controls, language = 'en' }: ReferenceTableProps) {
-  return <LessonDialog title={title} triggerLabel={language === 'fr' ? 'Tabla de referencia' : 'Reference table'} triggerText={language === 'fr' ? 'Referencia' : 'Reference'} triggerIcon="reference"
-    closeLabel={language === 'fr' ? 'Cerrar tabla' : 'Close table'} onHoldChange={onHoldChange} controls={controls}>
+  return <LessonDialog title={title} triggerLabel={language === 'fr' ? 'Tableau de référence' : 'Reference table'} triggerText={language === 'fr' ? 'Référence' : 'Reference'} triggerIcon="reference"
+    closeLabel={language === 'fr' ? 'Fermer le tableau' : 'Close table'} onHoldChange={onHoldChange} controls={controls}>
       <div className="ll-table-scroll" role="region" aria-label={caption} tabIndex={0}>
         <table><caption>{caption}</caption><thead><tr>{columns.map((column, index) => <th scope="col" key={index}>{column}</th>)}</tr></thead>
           <tbody>{rows.map((row, index) => <tr key={index}>{row.map((cell, column) => column === 0
@@ -198,12 +198,12 @@ export function ReferenceTable({ title, caption, columns, rows, onHoldChange, co
 }
 
 export function SentencePrompt({ stage, onHint, onNext, showHint = true, language = 'en' }: { stage: SentenceStage; onHint: () => void; onNext: () => void; showHint?: boolean; language?: LearningLanguage }) {
-  const text = (en: string, es: string) => language === 'fr' ? es : en;
+  const text = (en: string, fr: string) => language === 'fr' ? fr : en;
   if (stage === 'translation' && !showHint) return null;
-  return <section className="ll-sentence-stage" aria-label={text('Current sentence stage', 'Etapa de la frase')}>
+  return <section className="ll-sentence-stage" aria-label={text('Current sentence stage', 'Étape de l’exercice')}>
     {stage !== 'translation' && <p role="status">{stage === 'explanation'
-      ? text('Translation accepted. Name the tense and explain its structure, meaning, and why it fits.', 'Traducción aceptada. Nombrá el tiempo y explicá su estructura, significado y por qué corresponde.') : text('Translation and explanation accepted.', 'Traducción y explicación aceptadas.')}</p>}
-    {stage === 'complete' ? <button type="button" className="ll-button ll-primary ll-next" aria-label={text('Next exercise', 'Siguiente ejercicio')} title={text('Next exercise', 'Siguiente ejercicio')} onClick={onNext}><Icon name="arrowRight" /></button>
-      : showHint && <button type="button" className="ll-button" onClick={onHint}>{text('Ask voice coach for a hint', 'Pedir una pista al tutor')}</button>}
+      ? text('Translation accepted. Name the tense and explain its structure, meaning, and why it fits.', 'Traduction validée. Nomme le temps employé, explique sa formation, son sens et pourquoi il convient ici.') : text('Translation and explanation accepted.', 'Traduction et explication validées.')}</p>}
+    {stage === 'complete' ? <button type="button" className="ll-button ll-primary ll-next" aria-label={text('Next exercise', 'Exercice suivant')} title={text('Next exercise', 'Exercice suivant')} onClick={onNext}><Icon name="arrowRight" /></button>
+      : showHint && <button type="button" className="ll-button" onClick={onHint}>{text('Ask voice coach for a hint', 'Demander un indice au tuteur')}</button>}
   </section>;
 }

@@ -24,6 +24,7 @@ export interface LessonArticle {
 export interface Term {
   id: string;
   title: string;
+  spanishTitle?: string;
   definition: string;
   example: string;
   focus: string;

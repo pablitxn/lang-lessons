@@ -8,8 +8,9 @@ const origin = process.env.ACCOUNT_SMOKE_ORIGIN || 'http://127.0.0.1:5174';
 assert.equal(new URL(origin).hostname, '127.0.0.1');
 const alias = new URL(origin); alias.hostname = 'localhost';
 const aliasOrigin = alias.origin;
-assert.ok(process.env.ACCOUNT_SMOKE_CREDENTIALS, 'Supply an explicit private local account fixture');
-const accounts = JSON.parse(fs.readFileSync(process.env.ACCOUNT_SMOKE_CREDENTIALS, 'utf8'));
+const localStudent = process.argv.includes('--local-student');
+if (!localStudent) assert.ok(process.env.ACCOUNT_SMOKE_CREDENTIALS, 'Supply an explicit private local account fixture');
+const accounts = localStudent ? null : JSON.parse(fs.readFileSync(process.env.ACCOUNT_SMOKE_CREDENTIALS, 'utf8'));
 const screenshotDirectory = process.env.ACCOUNT_SMOKE_SCREENSHOTS;
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium', headless: true });
@@ -47,11 +48,37 @@ const screenshotDirectory = process.env.ACCOUNT_SMOKE_SCREENSHOTS;
       assert.equal((await context.request.get(origin + '/api/me')).status(), 401);
     };
     const signOut = async () => {
-      await page.getByRole('button', { name: 'Preferences', exact: true }).click();
-      const preferences = page.getByRole('dialog', { name: 'Preferences', exact: true });
-      await preferences.getByRole('heading', { name: 'Profile', exact: true }).waitFor();
-      await preferences.getByRole('button', { name: 'Sign out', exact: true }).click();
+      const french = await page.locator('html').getAttribute('lang') === 'fr';
+      const name = french ? 'Préférences' : 'Preferences';
+      await page.getByRole('button', { name, exact: true }).click();
+      const preferences = page.getByRole('dialog', { name, exact: true });
+      await preferences.getByRole('heading', { name: french ? 'Profil' : 'Profile', exact: true }).waitFor();
+      await preferences.getByRole('button', { name: french ? 'Se déconnecter' : 'Sign out', exact: true }).click();
     };
+    if (localStudent) {
+      const attempts = [];
+      page.on('request', request => {
+        if (new URL(request.url()).pathname === '/api/auth/local-student') attempts.push(request.postData() === '{}');
+      });
+      await page.goto(origin + '/?manualLogin');
+      await page.getByRole('heading', { name: 'Welcome back.' }).waitFor();
+      assert.deepEqual(attempts, []);
+      await page.goto(origin);
+      const catalog = page.getByRole('heading', { name: /^(Choose a lesson|Choisis une leçon)$/u });
+      await catalog.waitFor({ timeout: 8000 });
+      assert.deepEqual(attempts, [true]);
+      assert.equal((await (await context.request.get(origin + '/api/me')).json()).role, 'student');
+      const cookies = await context.cookies(origin);
+      assert.ok(cookies.some(cookie => cookie.httpOnly));
+      await page.reload();
+      await catalog.waitFor();
+      assert.ok(JSON.stringify(await context.cookies(origin)) === JSON.stringify(cookies), 'Reload reuses the session');
+      await signOut(); await signedOut();
+      assert.deepEqual(attempts, [true, true]);
+      assert.equal(providerRequests, 0); assert.deepEqual(external, []); assert.deepEqual(errors, []);
+      console.log('PASS: manual entry, automatic local student sign-in, session reuse and explicit sign-out across reload.');
+      return;
+    }
     const documentHeaders = { 'sec-fetch-dest': 'document', 'sec-fetch-mode': 'navigate' };
     const redirect = await context.request.get(aliasOrigin + '/account/credentials?fixture=1', {
       headers: documentHeaders, maxRedirects: 0,
@@ -78,8 +105,8 @@ const screenshotDirectory = process.env.ACCOUNT_SMOKE_SCREENSHOTS;
     assert.equal(new URL(page.url()).pathname, '/account/credentials');
     assert.equal(new URL(page.url()).hash, '', 'Redemption captures and clears the inherited fragment');
     assert.equal(await page.getByText('This link is missing or invalid.', { exact: false }).count(), 0);
-    await page.goto(aliasOrigin + '/?entry=localhost#local-navigation');
-    assert.equal(page.url(), origin + '/?entry=localhost#local-navigation');
+    await page.goto(aliasOrigin + '/?entry=localhost&manualLogin#local-navigation');
+    assert.equal(page.url(), origin + '/?entry=localhost&manualLogin#local-navigation');
     await page.getByRole('heading', { name: 'Welcome back.' }).waitFor();
     await reflow(); await screenshot('login-desktop.png');
     await page.setViewportSize({ width: 390, height: 844 }); await screenshot('login-mobile.png');
@@ -93,7 +120,7 @@ const screenshotDirectory = process.env.ACCOUNT_SMOKE_SCREENSHOTS;
     await reflow(); await screenshot('admin-desktop.png');
     await page.setViewportSize({ width: 390, height: 844 }); await screenshot('admin-mobile.png');
     await signOut(); await signedOut();
-    await page.goto(aliasOrigin);
+    await page.goto(aliasOrigin + '/?manualLogin');
     assert.equal(new URL(page.url()).origin, origin);
     await login(accounts.student);
     await page.getByRole('heading', { name: 'Choose a lesson' }).waitFor();

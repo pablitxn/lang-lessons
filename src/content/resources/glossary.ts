@@ -118,7 +118,7 @@ export const glossary = {
   ],
   fr: [
     {
-      id: 'fr-subject', title: 'Pronombre sujeto',
+      id: 'fr-subject', title: 'Pronom sujet', spanishTitle: 'Pronombre sujeto',
       definition: 'Indica de quién se habla y determina la forma del verbo. En francés normalmente lo expresás aunque en español puedas omitirlo.',
       example: 'On prend le train demain.', focus: 'On',
       translation: 'Mañana tomamos el tren.',
@@ -126,7 +126,7 @@ export const glossary = {
       related: ['fr-present', 'fr-imparfait'],
     },
     {
-      id: 'fr-infinitive', title: 'Infinitivo',
+      id: 'fr-infinitive', title: 'Infinitif', spanishTitle: 'Infinitivo',
       definition: 'Es la forma que aparece en el diccionario, sin marcas de persona. En una combinación de verbos, puede mantenerse igual aunque cambie el sujeto.',
       example: 'Nous allons ouvrir la fenêtre.', focus: 'ouvrir',
       translation: 'Vamos a abrir la ventana.',
@@ -134,7 +134,7 @@ export const glossary = {
       related: ['fr-futur-proche', 'fr-passe-recent'],
     },
     {
-      id: 'fr-stem', title: 'Raíz verbal',
+      id: 'fr-stem', title: 'Radical du verbe', spanishTitle: 'Raíz verbal',
       definition: 'Es la parte del verbo a la que agregás la terminación. Algunos verbos tienen una raíz especial para el futuro y el condicional.',
       example: 'Nous viendrons en avril.', focus: 'viendr',
       translation: 'Vendremos en abril.',
@@ -142,7 +142,7 @@ export const glossary = {
       related: ['fr-futur-simple', 'fr-conditionnel-present'],
     },
     {
-      id: 'fr-ending', title: 'Terminación verbal',
+      id: 'fr-ending', title: 'Terminaison du verbe', spanishTitle: 'Terminación verbal',
       definition: 'Es la parte final de una forma conjugada. Puede indicar la persona, el número, el tiempo y el modo.',
       example: 'Vous lisiez chaque soir.', focus: 'iez',
       translation: 'Ustedes leían todas las noches.',
@@ -150,7 +150,7 @@ export const glossary = {
       related: ['fr-imparfait', 'fr-conditionnel-present'],
     },
     {
-      id: 'fr-auxiliary', title: 'Verbo auxiliar',
+      id: 'fr-auxiliary', title: 'Verbe auxiliaire', spanishTitle: 'Verbo auxiliar',
       definition: 'En los tiempos compuestos, *avoir* o *être* se conjuga y acompaña al participio. El tiempo del auxiliar cambia el punto desde el que se mira la acción.',
       example: 'Le train était déjà parti.', focus: 'était',
       translation: 'El tren ya había salido.',
@@ -158,7 +158,7 @@ export const glossary = {
       related: ['fr-passe-compose', 'fr-plus-que-parfait'],
     },
     {
-      id: 'fr-past-participle', title: 'Participio pasado',
+      id: 'fr-past-participle', title: 'Participe passé', spanishTitle: 'Participio pasado',
       definition: 'Es la forma que acompaña al auxiliar en un tiempo compuesto. A veces cambia para marcar género o número.',
       example: 'Ils auront fini avant midi.', focus: 'fini',
       translation: 'Habrán terminado antes del mediodía.',
@@ -166,7 +166,7 @@ export const glossary = {
       related: ['fr-futur-anterieur', 'fr-passe-compose'],
     },
     {
-      id: 'fr-agreement', title: 'Concordancia del participio',
+      id: 'fr-agreement', title: 'Accord du participe passé', spanishTitle: 'Concordancia del participio',
       definition: 'Con verbos como *aller*, *venir* o *partir*, que forman el pasado compuesto con *être*, el participio concuerda en género y número con el sujeto.',
       example: 'Mes sœurs sont parties hier.', focus: 'parties',
       translation: 'Mis hermanas se fueron ayer.',
@@ -174,7 +174,7 @@ export const glossary = {
       related: ['fr-passe-compose', 'fr-futur-anterieur'],
     },
     {
-      id: 'fr-direct-object', title: 'Complemento directo',
+      id: 'fr-direct-object', title: 'Complément d’objet direct', spanishTitle: 'Complemento directo',
       definition: 'Completa el verbo sin una preposición como *à* o *de*. Con *avoir*, un complemento directo colocado antes del verbo puede cambiar la escritura del participio.',
       example: 'Voici les clés que j’ai trouvées.', focus: 'trouvées',
       translation: 'Acá están las llaves que encontré.',
@@ -182,7 +182,7 @@ export const glossary = {
       related: ['fr-passe-compose', 'fr-plus-que-parfait'],
     },
     {
-      id: 'fr-negation', title: 'Negación con ne y pas',
+      id: 'fr-negation', title: 'Négation avec ne… pas', spanishTitle: 'Negación con ne y pas',
       definition: 'En la escritura estándar, *ne* y *pas* rodean el verbo conjugado. En un tiempo compuesto, ese verbo es el auxiliar.',
       example: 'Je n’ai pas compris la question.', focus: 'n’ai pas',
       translation: 'No entendí la pregunta.',
@@ -190,7 +190,7 @@ export const glossary = {
       related: ['fr-passe-compose', 'fr-futur-proche'],
     },
     {
-      id: 'fr-question', title: 'Pregunta con est-ce que',
+      id: 'fr-question', title: 'Question avec est-ce que', spanishTitle: 'Pregunta con est-ce que',
       definition: 'Podés introducir una pregunta con *est-ce que* y mantener el orden del sujeto y el verbo de la afirmación.',
       example: 'Est-ce que tu viendras demain\u00a0?', focus: 'Est-ce que',
       translation: '¿Vas a venir mañana?',
@@ -198,7 +198,7 @@ export const glossary = {
       related: ['fr-futur-simple', 'fr-present'],
     },
     {
-      id: 'fr-duration', title: 'Duración con depuis',
+      id: 'fr-duration', title: 'Durée avec depuis', spanishTitle: 'Duración con depuis',
       definition: 'Desde un momento de referencia, *depuis* indica desde cuándo o desde hace cuánto sigue una situación.',
       example: 'Quand tu as appelé, j’attendais depuis vingt minutes.', focus: 'depuis vingt minutes',
       translation: 'Cuando llamaste, llevaba veinte minutos esperando.',
@@ -206,7 +206,7 @@ export const glossary = {
       related: ['fr-present', 'fr-imparfait'],
     },
     {
-      id: 'fr-elision', title: 'Elisión',
+      id: 'fr-elision', title: 'Élision', spanishTitle: 'Elisión',
       definition: 'Algunas palabras pierden la vocal final delante de una vocal o una h muda. Un apóstrofo marca esa unión al escribir.',
       example: 'Elle vient d’arriver.', focus: 'd’arriver',
       translation: 'Acaba de llegar.',
@@ -214,7 +214,7 @@ export const glossary = {
       related: ['fr-passe-recent', 'fr-present'],
     },
     {
-      id: 'fr-condition', title: 'Condición con si',
+      id: 'fr-condition', title: 'Condition avec si', spanishTitle: 'Condición con si',
       definition: '*Si* introduce una condición. Para imaginar una situación distinta de la actual, podés usar el imperfecto después de *si* y el condicional en la consecuencia.',
       example: 'Si je savais nager, je viendrais avec vous.', focus: 'Si je savais nager',
       translation: 'Si supiera nadar, iría con ustedes.',
@@ -222,7 +222,7 @@ export const glossary = {
       related: ['fr-conditionnel-present', 'fr-imparfait'],
     },
     {
-      id: 'fr-time-clause', title: 'Oración temporal con quand',
+      id: 'fr-time-clause', title: 'Subordonnée de temps avec quand', spanishTitle: 'Oración temporal con quand',
       definition: 'Indica cuándo sucede la acción principal. En francés, si ambas acciones son futuras, la parte con *quand* también puede llevar futuro.',
       example: 'Quand tu auras fini, on sortira.', focus: 'Quand tu auras fini',
       translation: 'Cuando hayas terminado, saldremos.',

@@ -100,8 +100,9 @@ export function createVerbSession(options: VerbSessionOptions) {
   let drafts: VerbSessionSnapshot['drafts'] = emptyDrafts();
   let draftRevisions = emptyRevisions();
   let submittedRevisions: Partial<Record<PracticeVerbForm, number>> = {};
-  let coachText = language === 'fr' ? 'Decí el significado en español, pronunciá el infinitivo, la forma de je en presente y el participio; creá una oración natural con cada forma.' : 'Say the meaning in Spanish, pronounce all three forms, and make one original sentence for each. Any order works.';
+  let coachText = language === 'fr' ? 'Donne le sens en espagnol. Prononce l’infinitif, le présent avec « je » et le participe passé. Invente une phrase pour chaque forme.' : 'Say the meaning in Spanish, pronounce all three forms, and make one original sentence for each. Any order works.';
   let clarification = '';
+  const unclearAudio = language === 'fr' ? 'Je n’ai pas bien entendu. Répète quand tu veux.' : "I didn't catch that clearly. Please say it again when you are ready.";
   let lastUtterance = '';
   let awaitingTranscript: string | undefined;
   let question = '';
@@ -177,7 +178,7 @@ export function createVerbSession(options: VerbSessionOptions) {
     draftRevisions = emptyRevisions(); submittedRevisions = {};
     hintTargetKey = ''; hintLevel = 1; lastUtterance = ''; awaitingTranscript = undefined; clarification = '';
     pendingHintId = ''; pendingQuestionId = ''; question = '';
-    coachText = 'Keep speaking naturally, and ask questions whenever you need.';
+    coachText = language === 'fr' ? 'Continue à parler naturellement et pose tes questions quand tu veux.' : 'Keep speaking naturally, and ask questions whenever you need.';
     // Prime the progress observer with fresh local refs without submitting
     // earlier answers again. Oral/provider work never crosses visits.
     restoring = true;
@@ -314,7 +315,7 @@ export function createVerbSession(options: VerbSessionOptions) {
     if (disposed || !sameExercise(controller.getSnapshot(), identity) || !stillRelevant()) return;
     clearQueue();
     controller.handleVoiceEvent({ type: 'error', eventId: `submit-error-${++sequence}`, sessionId,
-      code: 'connection', retryable: true, message: 'This response could not be processed. Your accepted work is safe. Reconnect, then try again.' });
+      code: 'connection', retryable: true, message: language === 'fr' ? 'Impossible de traiter ta réponse. Tes réponses validées sont conservées. Reconnecte-toi et réessaie.' : 'This response could not be processed. Your accepted work is safe. Reconnect, then try again.' });
   }
   function submit(input: LearnerInput) {
     const stillRelevant = () => {
@@ -347,14 +348,14 @@ export function createVerbSession(options: VerbSessionOptions) {
       if (refs.length && utterance.uncertain) {
         controller.applyBatch({ ...utterance, eventId: `uncertain-${++sequence}`, results: refs.map(ref => ({
           ref, status: 'uncertain', source: { kind: 'audio', utteranceId: utterance.utteranceId, audioAvailable: false },
-          feedback: "I didn't catch that clearly. Please say it again when you are ready.",
+          feedback: unclearAudio,
         })) });
       } else if (refs.length) {
         submit({ sessionId, exerciseId: snapshot.exerciseId, generation: snapshot.generation,
           inputId: `oral-${++sequence}`, kind: 'utterance', text: utterance.text, utteranceId: utterance.utteranceId, attempts: refs });
       }
     } else if (utterance.uncertain) {
-      coachText = "I didn't catch that clearly. Please clarify before we move on.";
+      coachText = language === 'fr' ? 'Je n’ai pas bien entendu. Peux-tu préciser ta réponse avant de continuer ?' : "I didn't catch that clearly. Please clarify before we move on.";
       clarification = coachText;
       controller.setInteraction({ questionPending: true });
     } else {
@@ -387,7 +388,9 @@ export function createVerbSession(options: VerbSessionOptions) {
       }
       return;
     }
-    controller.handleVoiceEvent(event);
+    controller.handleVoiceEvent(event.type === 'error' && language === 'fr'
+      ? { ...event, message: 'Le service vocal est indisponible. Tes réponses validées sont conservées.' }
+      : event);
     if (event.type === 'microphone') { muted = event.muted; publish(); }
     if (event.type === 'intent' && event.intent === 'question-resolved') {
       pendingQuestionId = ''; clarification = ''; publish();
@@ -407,14 +410,14 @@ export function createVerbSession(options: VerbSessionOptions) {
     const interaction = controller.getSnapshot().interaction;
     if (interaction.questionPending && event.type === 'transcript') question = event.text;
     const uncertain = event.type === 'transcript' && (event.uncertain || !event.text.trim());
-    clarification = uncertain ? "I didn't catch that clearly. Please say it again when you are ready." : '';
+    clarification = uncertain ? unclearAudio : '';
     if (uncertain) coachText = clarification;
     publish();
     if (interaction.questionPending || interaction.intent !== 'practice' || interaction.connection !== 'ready') return;
     if (!oralTargets().length) return; // Root retains natural conversation after the checklist.
     const claimUtterance = options.claimUtterance;
     if (voice.mode !== 'mock' && !claimUtterance) {
-      coachText = 'Live verb assessment is unavailable in this session. Your current work is safe.';
+      coachText = language === 'fr' ? 'L’évaluation orale est indisponible pour cette séance. Tes réponses sont conservées.' : 'Live verb assessment is unavailable in this session. Your current work is safe.';
       publish(); return;
     }
     claimUtterance?.(event.utteranceId);
@@ -486,7 +489,7 @@ export function createVerbSession(options: VerbSessionOptions) {
     ask(text: string) {
       if (disposed || !text.trim()) return;
       if (controller.getSnapshot().interaction.connection !== 'ready') {
-        clarification = 'Connect the conversation before asking a question.';
+        clarification = language === 'fr' ? 'Démarre un appel avant de poser ta question.' : 'Connect the conversation before asking a question.';
         publish(); return;
       }
       question = text.trim(); pendingHintId = ''; clarification = '';

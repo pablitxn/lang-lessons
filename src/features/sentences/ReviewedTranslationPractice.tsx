@@ -19,14 +19,14 @@ export function ReviewedTranslationPractice({ sentence, identity, draft, review,
   const tense = getTenseGuide(language).find(item => item.tense === review.tense);
   return <div className="sentences-reviewed-practice">
     <WrittenTense language={language} focusAction={tenseFocus(sentence.id)} expected={review.tense} onResultChange={result => { setSelectedTense(result.selected); onTenseResult(result); }} />
-    {selectedTense === review.tense && <section className="sentences-explanation" aria-labelledby={id} lang="es">
+    {selectedTense === review.tense && <section className="sentences-explanation" aria-labelledby={id} lang={language === 'fr' ? 'fr' : 'es'}>
       <header className="sentences-explanation-heading">
-        <h2 id={id}>La gramática de esta frase</h2>
+        <h2 id={id}>{language === 'fr' ? 'Grammaire de la phrase' : 'La gramática de esta frase'}</h2>
         {tense && <span className="sentences-explanation-tense" lang={language}>{tense.label}</span>}
       </header>
       <blockquote className="sentences-explanation-example" lang={language}>{draft}</blockquote>
       <div className="sentences-explanation-details">
-        <div className="sentences-explanation-context" style={{ gridColumn: '1 / -1' }}><p>{review.grammar}</p></div>
+        <div className="sentences-explanation-context" style={{ gridColumn: '1 / -1' }}><p lang="es">{review.grammar}</p></div>
       </div>
     </section>}
     <SentenceRewritePractice sentence={sentence} identity={identity} originalTranslation={draft} />

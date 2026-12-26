@@ -5,10 +5,10 @@ export const MODES = [
   { id: 'verb-visible', title: 'Verb practice', short: 'Verb', description: 'Fill in the past tense and past participle.', editableForms: 2 },
   { id: 'sentence', title: 'Sentence practice', short: 'Sentence', description: 'Translate from Spanish and identify the tense.', editableForms: 0 },
 ] as const;
-export const spanishLessons = {
-  'verb-image': { title: 'Imágenes', description: 'Identificá la acción y escribí las tres formas.' },
-  'verb-visible': { title: 'Verbos', description: 'Completá el presente y el participio.' },
-  sentence: { title: 'Frases', description: 'Traducí e identificá el tiempo verbal.' },
+export const frenchLessons = {
+  'verb-image': { title: 'Images', description: 'Repère l’action et écris les trois formes du verbe.' },
+  'verb-visible': { title: 'Verbes', description: 'Conjugue le verbe au présent et au participe passé.' },
+  sentence: { title: 'Phrases', description: 'Traduis de l’espagnol et identifie le temps du verbe.' },
 } satisfies Record<LessonMode, { title: string; description: string }>;
 
 export function resolveMode(hash: string, fallback: LessonMode = 'verb-image'): LessonMode {

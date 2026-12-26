@@ -30,6 +30,7 @@ function HighlightedExample({ language, text, focus }: { language: LearningLangu
 }
 
 function Correction({ mistake, language }: { mistake: LessonArticle['mistake']; language: LearningLanguage }) {
+  const fr = language === 'fr';
   const [wrong, right, why] = mistake;
   // These fixed pairs have one edit. Keep the shared context readable on both lines.
   const left = wrong.split(' ');
@@ -46,10 +47,10 @@ function Correction({ mistake, language }: { mistake: LessonArticle['mistake']; 
   }
   return <>
     <p className="resource-incorrect" lang={language}><Icon name="cross" size={20} />
-      <span className="ll-sr-only" lang="es">Incorrecto</span>{line(left, 'del')}</p>
+      <span className="ll-sr-only" lang={fr ? 'fr' : 'es'}>{fr ? 'Incorrect' : 'Incorrecto'}</span>{line(left, 'del')}</p>
     <p className="resource-correct" lang={language}><Icon name="check" size={20} />
-      <span className="ll-sr-only" lang="es">Correcto</span>{line(rightWords, 'ins')}</p>
-    <p>{prose(why, language)}</p>
+      <span className="ll-sr-only" lang={fr ? 'fr' : 'es'}>{fr ? 'Correct' : 'Correcto'}</span>{line(rightWords, 'ins')}</p>
+    <p lang="es">{prose(why, language)}</p>
   </>;
 }
 
@@ -57,10 +58,12 @@ function Quiz({ quiz, answer, respond, language }: Pick<ArticleProps, 'answer' |
   quiz: LessonArticle['quiz']; language: LearningLanguage;
 }) {
   const correct = answer === quiz.correct;
+  const fr = language === 'fr';
+  const feedback = fr ? correct ? 'Bravo !' : 'Essaie encore.' : correct ? '¡Correcto!' : 'Revisá la elección.';
   return <section className="resource-quiz">
-    <h3><Icon name="pencil" size={26} />Ponete a prueba</h3>
-    <p>{prose(quiz.prompt, language)}</p>
-    <div role="group" aria-label="Elegí una respuesta">
+    <h3><Icon name="pencil" size={26} />{fr ? 'Teste tes connaissances' : 'Ponete a prueba'}</h3>
+    <p lang="es">{prose(quiz.prompt, language)}</p>
+    <div role="group" aria-label={fr ? 'Choisis une réponse' : 'Elegí una respuesta'}>
       {quiz.options.map((option, index) => {
         const selected = answer === index;
         return <button key={option} lang={language} aria-pressed={selected}
@@ -71,80 +74,83 @@ function Quiz({ quiz, answer, respond, language }: Pick<ArticleProps, 'answer' |
       })}
     </div>
     <div role="status">{answer !== undefined && <p>
-      <strong>{correct ? '¡Correcto!' : 'Revisá la elección.'}</strong> {prose(quiz.why, language)}
+      <strong>{feedback}</strong> <span lang="es">{prose(quiz.why, language)}</span>
     </p>}</div>
   </section>;
 }
 
 const formNames: Record<PracticeVerbForm, ReactNode> = {
-  base: 'Forma base', past: 'Pasado', participle: 'Participio', infinitive: 'Infinitivo', present: <>Presente con <i lang="fr">je</i></>,
+  base: 'Forma base', past: 'Pasado', participle: 'Participio', infinitive: 'Infinitif', present: <>Présent avec <i>je</i></>,
 };
 
 function VerbGuide({ entry, link }: { entry: Extract<Resource, { section: 'verbs' }>; link(id: string): ReactNode }) {
   const { verb, examples } = entry;
   const language = verb.language ?? 'en';
+  const fr = language === 'fr';
   return <>
     <div className="resource-scene">
-      <img src={verb.image.src} alt={verb.image.alt} />
+      <img lang="es" src={verb.image.src} alt={verb.image.alt} />
       <div>
-        <p className="resource-meaning">{verb.spanishMeanings.join(' · ')}</p>
-        <p>{verb.id === 'fr-sortir' ? <>Para salir, usá <i lang="fr">être</i> como en <i lang="fr">elle est sortie</i> (ella salió).
+        <p lang="es" className="resource-meaning">{verb.spanishMeanings.join(' · ')}</p>
+        <p lang="es">{verb.id === 'fr-sortir' ? <>Para salir, usá <i lang="fr">être</i> como en <i lang="fr">elle est sortie</i> (ella salió).
           Para sacar algo, usá <i lang="fr">avoir</i> como en <i lang="fr">elle a sorti les clés</i> (sacó las llaves).</>
           : verb.language === 'fr' ? <>El auxiliar del <i lang="fr">passé composé</i> es <strong lang="fr">{verb.auxiliary}</strong>.</>
           : 'Compará la forma base, el pasado y el participio en oraciones completas.'}</p>
-        <small lang="en">{verb.image.attribution}</small>
+        <small lang={language}>{fr ? verb.image.attribution.replace(/^Photo:/, 'Photo :') : verb.image.attribution}</small>
       </div>
     </div>
-    <h3>Formas y pronunciación</h3>
-    <p>Entre barras vas a ver la transcripción fonética. Debajo aparece una guía aproximada en español.</p>
+    <h3>{fr ? 'Formes et prononciation' : 'Formas y pronunciación'}</h3>
+    <p>{fr ? 'La transcription phonétique apparaît entre barres obliques. Une aide à la prononciation en espagnol figure juste en dessous.'
+      : 'Entre barras vas a ver la transcripción fonética. Debajo aparece una guía aproximada en español.'}</p>
     <dl className="resource-forms">{getVerbForms(verb).map(form => {
       const guidance = getFormGuidance(verb, form)!;
       return <div key={form}>
-        <dt>{formNames[form]}</dt>
+        <dt>{fr && form === 'participle' ? 'Participe passé' : formNames[form]}</dt>
         <dd>
           <div className="resource-sounds">
             <strong lang={language}>{guidance.accepted.join(' / ')}</strong>
             <span className="resource-ipa" lang={language + '-fonipa'}>{guidance.ipa}</span>
           </div>
-          <p className="resource-pronunciation">{guidance.spanishSoundGuide}</p>
+          <p lang="es" className="resource-pronunciation">{guidance.spanishSoundGuide}</p>
           {getFormExamples(verb, form).map(example => <p className="resource-example" key={example} lang={language}>{example}</p>)}
         </dd>
       </div>;
     })}</dl>
     {verb.language === 'fr' && <>
-      <h3>Presente completo</h3>
+      <h3>Conjugaison au présent</h3>
       <p lang="fr" className="resource-example">{frenchPresent(verb)}</p>
     </>}
-    <h3>El verbo en distintos tiempos</h3>
+    <h3>{fr ? 'Le verbe à différents temps' : 'El verbo en distintos tiempos'}</h3>
     <ul className="resource-examples">{examples.map(({ text, tense, translation }) =>
       <li key={text}>{link(tense)}
         <p className="resource-example" lang={language}>{text}</p>
-        <p className="resource-translation">{translation}</p>
+        <p lang="es" className="resource-translation">{translation}</p>
       </li>)}</ul>
   </>;
 }
 
 export function Article({ library, entry, visit, answer, respond }: ArticleProps) {
-  const { language, byId, resources } = library;
+  const { language, readerLanguage, byId, resources } = library;
+  const fr = language === 'fr';
   function link(id: string) {
     const target = byId.get(id)!;
     return <button className="resource-link" key={id} onClick={() => visit(id)}>
-      <span lang={target.section === 'terms' ? 'es' : language}>{target.title}</span><Icon name="arrowRight" size={16} />
+      <span lang={target.section === 'terms' ? readerLanguage : language}>{target.title}</span><Icon name="arrowRight" size={16} />
     </button>;
   }
-  const title = <h2 id="resource-title" lang={entry.section === 'terms' ? 'es' : language}>{entry.title}</h2>;
+  const title = <h2 id="resource-title" lang={entry.section === 'terms' ? readerLanguage : language}>{entry.title}</h2>;
   if (entry.section === 'verbs') return <>{title}<VerbGuide entry={entry} link={link} /></>;
   if (entry.section === 'terms') {
     const { term } = entry;
     return <>
       {title}
-      <p className="resource-lead">{prose(term.definition, language)}</p>
+      <p lang="es" className="resource-lead">{prose(term.definition, language)}</p>
       <div className="resource-term">
         <HighlightedExample language={language} text={term.example} focus={term.focus} />
-        <p className="resource-translation">{term.translation}</p>
+        <p lang="es" className="resource-translation">{term.translation}</p>
       </div>
-      <p>{prose(term.tip, language)}</p>
-      <h3>Dónde lo vas a encontrar</h3>
+      <p lang="es">{prose(term.tip, language)}</p>
+      <h3>{fr ? 'Où retrouver cette notion ?' : 'Dónde lo vas a encontrar'}</h3>
       <div className="resource-links">{term.related.map(link)}</div>
     </>;
   }
@@ -153,47 +159,47 @@ export function Article({ library, entry, visit, answer, respond }: ArticleProps
   const related = resources.filter(item => item.section === 'terms' && item.term.related.includes(entry.id));
   return <>
     {title}
-    <p className="resource-lead">{article.summary}</p>
+    <p lang="es" className="resource-lead">{article.summary}</p>
     <div className="resource-scene">
-      <img src={photo.src} alt={photo.nonvisual_cue_es} />
+      <img lang="es" src={photo.src} alt={photo.nonvisual_cue_es} />
       <div>
         <HighlightedExample language={language} text={article.scene} focus={article.focus} />
-        <p className="resource-translation">{article.translation}</p>
-        <p>{prose(article.explanation, language)}</p>
+        <p lang="es" className="resource-translation">{article.translation}</p>
+        <p lang="es">{prose(article.explanation, language)}</p>
       </div>
     </div>
     <Timeline tense={entry.id} caption={article.timeline} />
-    <h3>Cómo se forma</h3>
-    <ol className="resource-formula" aria-label="La oración por partes">
+    <h3>{fr ? 'Formation' : 'Cómo se forma'}</h3>
+    <ol className="resource-formula" aria-label={fr ? 'Les éléments de la phrase' : 'La oración por partes'}>
       {article.formula.map(([role, phrase, target], index) => {
         const part = <><strong lang={language}>{phrase}</strong><span>{role}</span></>;
         return <li key={index}>{target
-          ? <button onClick={() => visit(target)} title={'Ver ' + byId.get(target)!.title}>{part}</button>
+          ? <button onClick={() => visit(target)} title={(fr ? 'Voir ' : 'Ver ') + byId.get(target)!.title}>{part}</button>
           : <div>{part}</div>}</li>;
       })}
     </ol>
-    <p>{prose(article.usage, language)}</p>
-    <h3>Ejemplos en contexto</h3>
+    <p lang="es">{prose(article.usage, language)}</p>
+    <h3>{fr ? 'Exemples en contexte' : 'Ejemplos en contexto'}</h3>
     <ul className="resource-examples">{article.examples.map(([example, translation, note]) =>
       <li key={example}><p className="resource-example" lang={language}>{example}</p>
-        <p className="resource-translation">{translation}</p><p>{prose(note, language)}</p>
+        <p lang="es" className="resource-translation">{translation}</p><p lang="es">{prose(note, language)}</p>
       </li>)}
     </ul>
     <section className="resource-contrast">
-      <h3>¿Qué cambia con otra forma?</h3>
+      <h3>{fr ? 'Et si on changeait de temps ?' : '¿Qué cambia con otra forma?'}</h3>
       {link(contrast.id)}
       <HighlightedExample language={language} text={contrast.example} focus={contrast.focus} />
-      <p className="resource-translation">{contrast.translation}</p>
-      <p>{prose(contrast.why, language)}</p>
+      <p lang="es" className="resource-translation">{contrast.translation}</p>
+      <p lang="es">{prose(contrast.why, language)}</p>
     </section>
-    <h3>Un error frecuente</h3>
+    <h3>{fr ? 'Une erreur fréquente' : 'Un error frecuente'}</h3>
     <Correction mistake={mistake} language={language} />
     <Quiz quiz={article.quiz} answer={answer} respond={respond} language={language} />
-    <h3>Para seguir explorando</h3>
+    <h3>{fr ? 'Pour aller plus loin' : 'Para seguir explorando'}</h3>
     <div className="resource-links">
       {related.map(item => link(item.id))}
       {language === 'en' && <span>Verbo de la foto · {link(photo.verbId)}</span>}
     </div>
-    <small className="resource-credit">Foto de <a href={photo.source_url} target="_blank" rel="noreferrer">{photo.creator}</a> · <a lang="en" href={photo.license_url} target="_blank" rel="noreferrer">{photo.license}</a></small>
+    {!fr && <small className="resource-credit">Foto de <a href={photo.source_url} target="_blank" rel="noreferrer">{photo.creator}</a> · <a lang="en" href={photo.license_url} target="_blank" rel="noreferrer">{photo.license}</a></small>}
   </>;
 }

@@ -24,7 +24,7 @@ export interface SpellingFieldProps {
 
 export function SpellingField(props: SpellingFieldProps) {
   const { label, value, attempt, result, processing = false, helpEnabled = false, untimedHelp = false, guidance } = props;
-  const text = (en: string, es: string) => props.language === 'fr' ? es : en;
+  const text = (en: string, fr: string) => props.language === 'fr' ? fr : en;
   const id = useId();
   const group = useRef<HTMLDivElement>(null);
   const help = useRef<HTMLSpanElement>(null);
@@ -122,8 +122,8 @@ export function SpellingField(props: SpellingFieldProps) {
     setGuideOpen(false);
   }
 
-  const status = processing ? text('Checking…', 'Comprobando…') : accepted ? text('Correct form', 'Forma correcta') : error ? props.language === 'fr' ? 'Revisá las letras resaltadas o las marcas de letras faltantes.' : current?.feedback || 'Check the highlighted letters or gap markers.'
-    : current?.status === 'uncertain' ? text('Needs clarification. Try checking again.', 'Necesita aclaración. Volvé a comprobar.') : '';
+  const status = processing ? text('Checking…', 'Vérification…') : accepted ? text('Correct form', 'Forme correcte') : error ? props.language === 'fr' ? 'Vérifie les lettres surlignées et les marques signalant les lettres manquantes.' : current?.feedback || 'Check the highlighted letters or gap markers.'
+    : current?.status === 'uncertain' ? text('Needs clarification. Try checking again.', 'La réponse doit être précisée. Vérifie à nouveau.') : '';
 
   return <div className="ll-field" ref={group}
     onFocusCapture={event => {
@@ -177,18 +177,18 @@ export function SpellingField(props: SpellingFieldProps) {
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => { setHovered(false); if (!help.current?.contains(document.activeElement)) closeGuide(); }}
         onFocus={showGuide} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) closeGuide(); }}>
-        <button className="ll-sound-help-trigger" type="button" aria-label={`${text('Sound help for', 'Ayuda de pronunciación para')} ${label}`} tabIndex={-1} title={text('Sound help (Alt+↓ from the answer)', 'Ayuda de pronunciación (Alt+↓ desde la respuesta)')}
+        <button className="ll-sound-help-trigger" type="button" aria-label={`${text('Sound help for', 'Aide à la prononciation pour')} ${label}`} tabIndex={-1} title={text('Sound help (Alt+↓ from the answer)', 'Aide à la prononciation (Alt+↓ dans le champ de réponse)')}
           aria-describedby={guideOpen ? `${id}-guide` : undefined} onMouseEnter={showGuide} onClick={showGuide}>
           <Icon name="help" size={18} />
         </button>
         {guideOpen && <span id={`${id}-guide`} className="ll-guide ll-sound-tooltip" role="tooltip">
-          {guidance ? <><span className="ll-sound-tooltip-line"><span className="ll-muted">{text('Phonetics', 'Fonética')}</span><span className="ll-sound-quote">{guidance.ipa}</span></span>
-            <span className="ll-sound-tooltip-line"><span className="ll-muted">{text('Pronunciation (approx.)', 'Pronunciación aproximada')}</span><span className="ll-sound-quote" lang="es">{guidance.spanishSoundGuide}</span></span></>
-            : <span>{text('Sound guidance is unavailable. You can ask your coach.', 'La guía de pronunciación no está disponible. Podés consultar al tutor.')}</span>}
+          {guidance ? <><span className="ll-sound-tooltip-line"><span className="ll-muted">{text('Phonetics', 'Phonétique')}</span><span className="ll-sound-quote">{guidance.ipa}</span></span>
+            <span className="ll-sound-tooltip-line"><span className="ll-muted">{text('Pronunciation (approx.)', 'Prononciation approximative')}</span><span className="ll-sound-quote" lang="es">{guidance.spanishSoundGuide}</span></span></>
+            : <span>{text('Sound guidance is unavailable. You can ask your coach.', 'Le guide de prononciation est indisponible. Tu peux demander de l’aide au tuteur.')}</span>}
         </span>}
       </span>}
     </div>}
-    {eligible && <span id={`${id}-help-shortcut`} className="ll-sr-only">{text('Press Alt+Down Arrow for sound help. Press Escape to close it.', 'Presioná Alt+Flecha abajo para ver la pronunciación y Escape para cerrar.')}</span>}
+    {eligible && <span id={`${id}-help-shortcut`} className="ll-sr-only">{text('Press Alt+Down Arrow for sound help. Press Escape to close it.', 'Appuie sur Alt+Flèche bas pour afficher la prononciation et sur Échap pour fermer.')}</span>}
     <p className={`ll-field-status${error || accepted || !status ? ' ll-sr-only' : ''}`} id={`${id}-status`} role="status" tabIndex={-1}>{status}{props.language !== 'fr' && !error && current?.feedback ? ` ${current.feedback}` : ''}</p>
   </div>;
 }

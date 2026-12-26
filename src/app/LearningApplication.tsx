@@ -30,6 +30,7 @@ export function LearningApplication({ loadLesson, progressFactory }: { loadLesso
   const [configAttempt, setConfigAttempt] = useState(0);
   const [state, setState] = useState<AccountState & { preferences?: AccountSettingsApi }>({ status: 'loading' });
   const authEpoch = useRef(0);
+  const localStudentLogin = useRef(false);
   const authenticationGeneration = useRef(0);
   const logoutActive = useRef(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -52,16 +53,26 @@ export function LearningApplication({ loadLesson, progressFactory }: { loadLesso
     try {
       await client.signOut();
       authenticationGeneration.current++; authEpoch.current++;
-      history.replaceState(null, '', '/');
+      history.replaceState(null, '', import.meta.env.DEV && localStudentLogin.current ? '/?manualLogin' : '/');
       setState({ status: 'anonymous' });
       requestAnimationFrame(() => document.querySelector<HTMLInputElement>('input[autocomplete="username"]')?.focus());
     } finally { logoutActive.current = false; setSigningOut(false); }
   }, [client]);
   useEffect(() => {
     let alive = true;
-    void client.json('/api/learning/config').then(value => {
+    void client.json('/api/learning/config').then(async value => {
       if (!value || typeof value !== 'object' || !('accountsEnabled' in value) || typeof value.accountsEnabled !== 'boolean') throw new Error('Invalid configuration');
-      if (!alive) return; setEnabled(value.accountsEnabled); if (value.accountsEnabled) void refresh();
+      if (!alive) return;
+      setEnabled(value.accountsEnabled);
+      if (!value.accountsEnabled) return;
+      if (import.meta.env.DEV) {
+        localStudentLogin.current = 'localStudentLogin' in value && value.localStudentLogin === true;
+        if (localStudentLogin.current && !new URLSearchParams(location.search).has('manualLogin')) {
+          // A failed local sign-in falls back to the regular account check and login form.
+          await client.json('/api/auth/local-student', {}).catch(() => undefined);
+        }
+      }
+      if (alive) void refresh();
     }).catch(() => { if (alive) setEnabled('failed'); });
     return () => { alive = false; };
   }, [client, refresh, configAttempt]);

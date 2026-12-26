@@ -19,6 +19,14 @@ const services = application && pool ? createApplicationServices({ pool, origin:
   terminateProviderCall: receipt => terminateProviderCall(config, receipt),
   login: application.login, ...(application.grouping ? { grouping: application.grouping } : {}),
   allowRequest: createApplicationLimiter(application.requestLimit) }) : null;
+if (services && application && process.argv.includes('--local-dev')) {
+  const { configureLocalStudentLogin } = await import('./auth/local-student');
+  try {
+    await configureLocalStudentLogin(services, application.databaseUrl, process.env);
+  } catch {
+    console.warn('Local student login unavailable. Check accounts.local/local-accounts.json or sign in manually.');
+  }
+}
 const learning = learningNodeBridge(services, `http://127.0.0.1:${port}`);
 // Transcript capture is approved but never enabled merely by configuring metadata tracing.
 const captureEnabled = process.env.PHOENIX_CAPTURE_TRANSCRIPTS === 'true';

@@ -83,7 +83,7 @@ h3 { font-size: 1.0625rem; letter-spacing: -.025em; margin: 0 0 12px; }
 }
 @media (max-width: 420px) {
   .lesson-mode { font-size: .8125rem; padding-inline: 9px; }
-  .back-link:lang(es) span { display: none; }
+  .back-link:lang(fr) span { display: none; }
 }
 @media (max-width: 370px) {
   .back-link span { display: none; }

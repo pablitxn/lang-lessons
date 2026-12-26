@@ -4,7 +4,7 @@ import type { WrittenPracticeBinding } from '../progress/written-snapshot';
 import { useWrittenActivity, type WrittenActivityBinding } from '../progress/use-written-activity';
 import { use, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { type LearnerSettings, type LessonModuleProps, type PracticeVerbForm, type VerbMode, getVerbForms, getFormGuidance, getLanguage } from '../../contracts';
-import { PracticeLayout, useExerciseNavigation, ProgressDialog, ReferenceTable, SpellingField } from '../../ui/mobile';
+import { practiceFeedback, PracticeLayout, useExerciseNavigation, ProgressDialog, ReferenceTable, SpellingField } from '../../ui/mobile';
 import { Icon } from '../../ui/Icon';
 import { LoadingStatus } from '../../ui/LoadingStatus';
 import { Notice } from '../../ui/Notice';
@@ -23,7 +23,7 @@ import { pictureInformation } from '../../content/verb-photo';
 import { getVerbTenseGuide } from '../../content/tense-guide';
 
 export type VerbLessonProps = LessonModuleProps & { mode: VerbMode; practice?: VerbPracticeData; opening?: PictureOpening | undefined; writtenPractice?: WrittenPracticeBinding; writtenActivity?: WrittenActivityBinding; progressSink?: ProgressSink; canWrite?: () => boolean; onProgressError?: () => void; sessionControls?: ReactNode; claimUtterance?: (utteranceId: string) => void; rootVoiceError?: string };
-const LABELS: Readonly<Record<PracticeVerbForm, string>> = { base: 'Base form', past: 'Past', participle: 'Past participle', infinitive: 'Infinitivo', present: 'Presente — je (sin el pronombre)' };
+const LABELS: Readonly<Record<PracticeVerbForm, string>> = { base: 'Base form', past: 'Past', participle: 'Past participle', infinitive: 'Infinitif', present: 'Présent — je (sans le pronom)' };
 
 export function VerbLesson({ mode, settings, voice, sessionId, onComplete, sessionControls, claimUtterance, rootVoiceError = '', progressSink, onProgressError, canWrite, writtenActivity, writtenPractice, practice: loaded, opening }: VerbLessonProps) {
   const practice = loaded ?? use(loadVerbPractice(settings.learningLanguage ?? 'en', mode));
@@ -44,8 +44,8 @@ export function VerbLesson({ mode, settings, voice, sessionId, onComplete, sessi
     setSession(current);
     return () => { release?.(); current.dispose(); };
   }, [mode, practice, opening, settings.learningLanguage, voice, sessionId, writtenPractice?.userId]);
-  if (!session || session.mode !== mode || session.language !== (settings.learningLanguage ?? 'en') || session.voice !== voice || session.sessionId !== sessionId) return <LoadingStatus>{settings.learningLanguage === 'fr' ? 'Preparando tu práctica de verbos…' : 'Preparing your verb practice…'}</LoadingStatus>;
-  return <>{progressError && <Notice className="ll-save-warning" tone="warning">{settings.learningLanguage === 'fr' ? 'No se pudo guardar el progreso. Tu práctica actual sigue disponible.' : 'Progress could not be saved. Your current practice remains available.'}</Notice>}<VerbPractice session={session} practice={practice} settings={settings} rootVoiceError={rootVoiceError} {...(writtenActivity ? { writtenActivity } : {})} {...(sessionControls !== undefined ? { sessionControls } : {})} /></>;
+  if (!session || session.mode !== mode || session.language !== (settings.learningLanguage ?? 'en') || session.voice !== voice || session.sessionId !== sessionId) return <LoadingStatus>{settings.learningLanguage === 'fr' ? 'Préparation de l’exercice de conjugaison…' : 'Preparing your verb practice…'}</LoadingStatus>;
+  return <>{progressError && <Notice className="ll-save-warning" tone="warning">{settings.learningLanguage === 'fr' ? 'Impossible d’enregistrer ta progression. Tu peux continuer cet exercice.' : 'Progress could not be saved. Your current practice remains available.'}</Notice>}<VerbPractice session={session} practice={practice} settings={settings} rootVoiceError={rootVoiceError} {...(writtenActivity ? { writtenActivity } : {})} {...(sessionControls !== undefined ? { sessionControls } : {})} /></>;
 }
 
 function VerbPractice({ session, practice, settings, sessionControls, rootVoiceError, writtenActivity }: { session: VerbSession; practice: VerbPracticeData; writtenActivity?: WrittenActivityBinding; settings: LearnerSettings; sessionControls?: ReactNode; rootVoiceError: string }) {
@@ -79,19 +79,19 @@ function VerbPractice({ session, practice, settings, sessionControls, rootVoiceE
   const language = getLanguage(context);
   const french = language === 'fr';
   const forms = getVerbForms(context.verb);
-  const labels = { ...LABELS, participle: french ? 'Participio pasado · masculino singular' : LABELS.participle };
-  const text = (english: string, spanish: string) => french ? spanish : english;
+  const labels = { ...LABELS, participle: french ? 'Participe passé · masculin singulier' : LABELS.participle };
+  const text = (english: string, fr: string) => french ? fr : english;
   const referenceRows = !showTools ? [] : french ? [
-    ['Significado', 'Decí el significado en español.'],
-    ['Pronunciación', 'Pronunciá el infinitivo, la forma de je en presente y el participio. Practicá los enlaces naturales.'],
-    ['Oraciones propias', 'Usá el infinitivo en una construcción natural (por ejemplo, después de otro verbo), una forma conjugada en presente y el participio dentro de una oración completa.'],
-    ['Escritura', context.mode === 'verb-image' ? 'Escribí el infinitivo, el presente de je sin el pronombre y el participio pasado en masculino singular.' : 'Escribí el presente de je sin el pronombre y el participio pasado en masculino singular. El infinitivo ya está visible.'],
-    ...getVerbTenseGuide(language).map(item => [item.label, item.guidance]),
+    ['Sens', 'Donne le sens du verbe en espagnol.'],
+    ['Prononciation', 'Prononce l’infinitif, le présent avec « je » et le participe passé. Entraîne-toi à faire les liaisons.'],
+    ['Tes phrases', 'Invente trois phrases complètes. Utilise le verbe à l’infinitif dans la première, au présent dans la deuxième et au participe passé dans la troisième.'],
+    ['Orthographe', context.mode === 'verb-image' ? 'Écris l’infinitif, le présent avec « je » sans le pronom et le participe passé au masculin singulier.' : 'L’infinitif est déjà donné. Écris le présent avec « je » sans le pronom et le participe passé au masculin singulier.'],
+    ...getVerbTenseGuide(language).map(item => [item.label, <span lang="es">{item.guidance}</span>]),
     ...(context.verb.language === 'fr' && state.writtenComplete ? [
-      ['Presente: conjugación', frenchPresent(context.verb)],
-      ['Auxiliar del passé composé', context.verb.auxiliary],
-      ...context.verb.notes.map(note => ['Nota', note]),
-    ] : [['Conjugación completa', 'Completá los campos escritos para consultar la conjugación y las notas de este verbo.']]),
+      ['Conjugaison au présent', frenchPresent(context.verb)],
+      ['Auxiliaire du passé composé', context.verb.auxiliary],
+      ...context.verb.notes.map(note => ['Remarque', <span lang="es">{note}</span>]),
+    ] : [['Conjugaison complète', 'Complète les formes du verbe pour voir sa conjugaison et les remarques.']]),
   ] : [
     ['Meaning', 'Say what the verb means in Spanish.'],
     ['Pronunciation', 'Pronounce the base, past, and past participle. Natural connected speech is welcome.'],
@@ -99,22 +99,22 @@ function VerbPractice({ session, practice, settings, sessionControls, rootVoiceE
     ['Spelling', context.mode === 'verb-image' ? 'Write all three forms.' : 'Write the past and past participle. The base is already supplied.'],
     ...getVerbTenseGuide(language).map(item => [item.label, item.guidance]),
   ];
-  const arrows = <nav className="verbs-navigation" aria-label={context.mode === 'verb-image' ? text('Picture navigation', 'Navegación por imágenes') : text('Verb navigation', 'Navegación por verbos')}>
+  const arrows = <nav className="verbs-navigation" aria-label={context.mode === 'verb-image' ? text('Picture navigation', 'Navigation entre les images') : text('Verb navigation', 'Navigation entre les verbes')}>
     {context.mode === 'verb-image' && <button ref={navigation.previousButton} type="button" className="verbs-photo-button" onClick={() => navigation.move(session.previous, 'previous')} disabled={!state.canGoBack}
-      aria-label={text('Previous image', 'Imagen anterior')}>
+      aria-label={text('Previous image', 'Image précédente')}>
       <Icon name="arrowLeft" size={20} />
     </button>}
     <button ref={navigation.nextButton} type="button" className="verbs-photo-button" onClick={next}
-      aria-label={context.mode === 'verb-image' ? text('Next image', 'Siguiente imagen') : text('Next word', 'Siguiente verbo')}>
+      aria-label={context.mode === 'verb-image' ? text('Next image', 'Image suivante') : text('Next word', 'Verbe suivant')}>
       <Icon name="arrowRight" size={20} />
     </button>
   </nav>;
   const errorInHeader = rootVoiceError && (snapshot.systemError === rootVoiceError || snapshot.systemError === 'Voice is unavailable. Please retry when connected.');
-  return <div ref={activityElement} className="verbs-lesson" lang={french ? 'es' : 'en'} data-exercise={snapshot.exerciseId} data-verb={context.verb.id} data-generation={snapshot.generation}>
-    <PracticeLayout exerciseId={snapshot.exerciseId} navigation={navigation} controls={<div className="ll-actions">
+  return <div ref={activityElement} className="verbs-lesson" lang={language} data-exercise={snapshot.exerciseId} data-verb={context.verb.id} data-generation={snapshot.generation}>
+    <PracticeLayout language={language} exerciseId={snapshot.exerciseId} navigation={navigation} controls={<div className="ll-actions">
       <ProgressDialog language={language} mode={context.mode} identity={context} evidence={snapshot.evidence}
         onHoldChange={session.controller.setPresentationHold} controls={sessionControls} />
-      <ReferenceTable language={language} title={text('Verb practice reference', 'Guía de práctica de verbos')} caption={text('Four complementary ways to practice', 'Cuatro maneras complementarias de practicar')} columns={french ? ['Práctica', 'Cómo hacerlo'] : ['Work', 'What to do']}
+      <ReferenceTable language={language} title={text('Verb practice reference', 'Guide de conjugaison')} caption={text('Four complementary ways to practice', 'Quatre façons de s’entraîner')} columns={french ? ['Exercice', 'Consigne'] : ['Work', 'What to do']}
         rows={referenceRows} onHoldChange={session.controller.setPresentationHold} controls={sessionControls} />
     </div>}>
       <div className={context.mode === 'verb-image' ? 'verbs-workspace verbs-workspace-picture' : 'verbs-workspace'}>
@@ -134,12 +134,12 @@ function VerbPractice({ session, practice, settings, sessionControls, rootVoiceE
               helpEnabled={settings.helpEnabled} untimedHelp={settings.untimedHelp} guidance={getFormGuidance(context.verb, form)}
               onChange={value => session.edit(form, value)} onFinalize={value => session.finalize(form, value)}
               onActivity={activity => session.controller.setInteraction(activity)} onHoldChange={session.controller.setPresentationHold} />
-              {record?.status === 'uncertain' && (state.drafts[form] ?? '').trim() && <button type="button" className="ll-button" onClick={() => session.retrySpelling(form)}>{text('Retry checking', 'Volver a comprobar')} {labels[form]}</button>}
+              {record?.status === 'uncertain' && (state.drafts[form] ?? '').trim() && <button type="button" className="ll-button" onClick={() => session.retrySpelling(form)}>{text('Retry checking', 'Vérifier à nouveau')} {labels[form]}</button>}
             </div>;
           })}
-          {snapshot.systemError && !errorInHeader && <Notice tone="warning" className="verbs-system-error">{snapshot.systemError}</Notice>}
+          {snapshot.systemError && !errorInHeader && <Notice tone="warning" className="verbs-system-error">{practiceFeedback(language, snapshot.systemError)}</Notice>}
           {!snapshot.systemError && state.clarification && <Notice className="verbs-clarification">{state.clarification}</Notice>}
-          {snapshot.hintPending && <LoadingStatus>{text('Preparing a hint…', 'Preparando una pista…')}</LoadingStatus>}
+          {snapshot.hintPending && <LoadingStatus>{text('Preparing a hint…', 'Préparation d’un indice…')}</LoadingStatus>}
           {!snapshot.hintPending && snapshot.hint && <Notice className="ll-hint">{snapshot.hint.text}</Notice>}
         </div>
       </div>

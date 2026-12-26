@@ -9,7 +9,7 @@ export const french = {
     focus: 'dessine',
     translation: 'Hace una hora que Zoé está dibujando.',
     explanation: 'Imaginá que llegás al taller y Zoé sigue con el lápiz en la mano. Aunque empezó hace una hora, usás el presente porque sigue dibujando. *Depuis une heure* mide cuánto lleva.',
-    formula: [['Sujeto', 'Zoé'], ['Presente', 'dessine', 'fr-ending'], ['Duración', 'depuis une heure.', 'fr-duration']],
+    formula: [['Sujet', 'Zoé'], ['Présent', 'dessine', 'fr-ending'], ['Durée', 'depuis une heure.', 'fr-duration']],
     usage: 'Para conjugar *dessiner*, quitá *-er* y sumá *-e*, *-es*, *-e*, *-ons*, *-ez* o *-ent* según la persona. *Elle dessine* puede significar «dibuja» o «está dibujando». Si querés insistir en que está en plena tarea, podés decir *elle est en train de dessiner*.',
     examples: [
       ['Tu dessines tous les jours\u00a0?', '¿Dibujás todos los días?', '*Tous les jours* convierte la acción en una rutina. Al preguntar con entonación, mantenés el orden de las palabras.'],
@@ -39,7 +39,7 @@ export const french = {
     focus: 'a éclaté',
     translation: 'El globo explotó.',
     explanation: 'Alguien escucha un ruido y pregunta qué pasó. El estallido explica las gotas en el aire. Con *a éclaté* contás el hecho que cambió la escena.',
-    formula: [['Sujeto', 'Le ballon'], ['Auxiliar en presente', 'a', 'fr-avoir'], ['Participio', 'éclaté.', 'fr-past-participle']],
+    formula: [['Sujet', 'Le ballon'], ['Auxiliaire au présent', 'a', 'fr-avoir'], ['Participe passé', 'éclaté.', 'fr-past-participle']],
     usage: 'Usá *avoir* para la mayoría de los verbos y *être* para algunos como *partir* y para los pronominales. Aprendé cada verbo con su auxiliar y su participio. *Éclater* da *éclaté*, pero *prendre* da *pris*. Una acción larga también puede presentarse como un hecho completo.',
     examples: [
       ['À quelle heure sont-elles parties\u00a0?', '¿A qué hora se fueron?', 'En la inversión, el sujeto va después del auxiliar. En *parties*, la terminación *-es* concuerda con *elles*.'],
@@ -69,7 +69,7 @@ export const french = {
     focus: 'cuisinais',
     translation: 'Los domingos cocinaba con mi papá.',
     explanation: 'Al mirar una foto de la cocina, recordás una costumbre de tu infancia. *Le dimanche* abarca muchos domingos. Con *cuisinais* dejás abiertos el inicio y el final de esa rutina.',
-    formula: [['Frecuencia', 'Le dimanche,'], ['Sujeto', 'je', 'fr-subject'], ['Imperfecto', 'cuisinais', 'fr-stem'], ['Compañía', 'avec mon père.']],
+    formula: [['Fréquence', 'Le dimanche,'], ['Sujet', 'je', 'fr-subject'], ['Imparfait', 'cuisinais', 'fr-stem'], ['Accompagnement', 'avec mon père.']],
     usage: 'Partí de *nous* en presente y quitá *-ons*. De *nous cuisinons* obtenés *cuisin-*. Agregá *-ais, -ais, -ait, -ions, -iez* o *-aient*. *Être* usa la raíz *ét-*. Para narrar, preguntate qué estaba pasando cuando ocurrió algo.',
     examples: [
       ['Où habitiez-vous à l’époque\u00a0?', '¿Dónde vivían ustedes en esa época?', 'La pregunta invita a describir cómo era la vida en ese período.'],
@@ -99,7 +99,7 @@ export const french = {
     focus: 'va commencer',
     translation: 'La carrera va a empezar.',
     explanation: 'La atleta ya apoya las manos en la pista. Esa señal te lleva a anticipar la largada. También podés usar esta construcción para un proyecto de acá a varios meses si ya lo tenés decidido.',
-    formula: [['Sujeto', 'La course'], ['Aller en presente', 'va', 'fr-aller'], ['Infinitivo', 'commencer.', 'fr-infinitive']],
+    formula: [['Sujet', 'La course'], ['Aller au présent', 'va', 'fr-aller'], ['Infinitif', 'commencer.', 'fr-infinitive']],
     usage: 'Conjugá *aller* según el sujeto (*vais, vas, va, allons, allez, vont*) y agregá el infinitivo directamente. En español decís «va a empezar». En francés, el verbo que sigue a *va* ya expresa la acción prevista.',
     examples: [
       ['Qu’est-ce que tu vas faire cet été\u00a0?', '¿Qué vas a hacer este verano?', 'La pregunta apunta a tus planes. *Faire* queda en infinitivo aunque cambies la persona.'],
@@ -129,7 +129,7 @@ export const french = {
     focus: 'apportera',
     translation: 'El mozo traerá el postre en cinco minutos.',
     explanation: 'El mozo está sirviendo la comida. Ante una pregunta por el postre, anunciás cuándo llegará. Aunque falten apenas cinco minutos, podés elegir el futuro simple.',
-    formula: [['Sujeto', 'Le serveur'], ['Futuro', 'apportera', 'fr-ending'], ['Objeto directo', 'le dessert', 'fr-direct-object'], ['Plazo', 'dans cinq minutes.']],
+    formula: [['Sujet', 'Le serveur'], ['Futur simple', 'apportera', 'fr-ending'], ['Complément d’objet direct', 'le dessert', 'fr-direct-object'], ['Délai', 'dans cinq minutes.']],
     usage: 'Sumá *-ai, -as, -a, -ons, -ez* o *-ont* a la raíz de futuro. En muchos verbos usás el infinitivo entero (*apporter*) o quitás la e final (*prendre → prendr-*). Guardá juntas algunas raíces irregulares frecuentes como *ser-, aur-, ir-* y *fer-*.',
     examples: [
       ['Quand reviendras-tu\u00a0?', '¿Cuándo vas a volver?', '*Revenir* usa la raíz *reviendr-*. Al invertir el orden, uní el verbo y *tu* con un guion.'],
@@ -159,7 +159,7 @@ export const french = {
     focus: 'j’achèterais',
     translation: 'Si tuviera suficiente plata, compraría esta cámara.',
     explanation: 'Mirás la vidriera y la cámara se te va de presupuesto. Con *si j’avais* imaginás que contás con la plata. *J’achèterais* expresa lo que harías en ese caso.',
-    formula: [['Condición en imperfecto', 'Si j’avais assez d’argent,', 'fr-condition'], ['Sujeto y condicional', 'j’achèterais', 'fr-ending'], ['Objeto directo', 'cet appareil photo.', 'fr-direct-object']],
+    formula: [['Condition à l’imparfait', 'Si j’avais assez d’argent,', 'fr-condition'], ['Sujet et conditionnel', 'j’achèterais', 'fr-ending'], ['Complément d’objet direct', 'cet appareil photo.', 'fr-direct-object']],
     usage: 'Combiná la raíz del futuro con las terminaciones del imperfecto (*-ais, -ais, -ait, -ions, -iez, -aient*). Compará *je ferai*, «haré», con *je ferais*, «haría». En una hipótesis como esta, el imperfecto de la condición puede referirse al presente.',
     examples: [
       ['Pourriez-vous me montrer cet objectif\u00a0?', '¿Podría mostrarme este objetivo?', 'Con *pourriez* suavizás el pedido. El vendedor puede ayudarte ahora mismo.'],
@@ -189,7 +189,7 @@ export const french = {
     focus: 'vient de se casser',
     translation: 'El plato se acaba de romper.',
     explanation: 'Escuchás un golpe y ves los pedazos en el piso. *Vient de* conecta la rotura con ese instante. La foto sola muestra el resultado, y la frase agrega que pasó hace muy poco.',
-    formula: [['Sujeto', 'L’assiette'], ['Venir en presente', 'vient', 'fr-venir'], ['Enlace', 'de'], ['Infinitivo pronominal', 'se casser.', 'fr-infinitive']],
+    formula: [['Sujet', 'L’assiette'], ['Venir au présent', 'vient', 'fr-venir'], ['Préposition', 'de'], ['Infinitif pronominal', 'se casser.', 'fr-infinitive']],
     usage: 'Conjugá *venir* (*viens, viens, vient, venons, venez, viennent*) y añadí *de* + infinitivo. Ante vocal o h muda, usá *d’*, como en *vient d’arriver*. Para contar lo que acababa de suceder en otro momento, pasá *venir* al imperfecto.',
     examples: [
       ['Vous venez d’emménager\u00a0?', '¿Se acaban de mudar?', 'La pregunta apunta a lo reciente de la mudanza. La vocal inicial de *emménager* pide *d’*.'],
@@ -219,7 +219,7 @@ export const french = {
     focus: 's’était déjà endormie',
     translation: 'Cuando llamé, Nora ya se había dormido.',
     explanation: '¿Por qué Nora no atendió? Primero se quedó dormida y después llamaste. Podés contar la llamada en primer lugar porque *s’était endormie* reconstruye el orden de los hechos.',
-    formula: [['Referencia pasada', 'Quand j’ai appelé,'], ['Sujeto', 'Nora'], ['Pronombre y auxiliar', 's’était', 'fr-etre'], ['Adverbio', 'déjà'], ['Participio', 'endormie.', 'fr-agreement']],
+    formula: [['Repère dans le passé', 'Quand j’ai appelé,'], ['Sujet', 'Nora'], ['Pronom et auxiliaire', 's’était', 'fr-etre'], ['Adverbe', 'déjà'], ['Participe passé', 'endormie.', 'fr-agreement']],
     usage: 'Elegí el mismo auxiliar que en el *passé composé* y ponelo en imperfecto. Pasá de *elle a fini* a *elle avait fini* y de *elle est partie* a *elle était partie*. El verbo pronominal *s’endormir* lleva *être* y acá *endormie* concuerda con Nora.',
     examples: [
       ['Aviez-vous déjà joué ensemble avant ce concert\u00a0?', '¿Ya habían tocado juntos antes de ese concierto?', 'El concierto es el punto pasado desde el cual preguntás por experiencias anteriores.'],
@@ -249,7 +249,7 @@ export const french = {
     focus: 'aura terminé',
     translation: 'Para el mediodía, Noé habrá terminado su castillo.',
     explanation: 'Noé todavía está apilando bloques. Imaginá que volvés al mediodía y encontrás el castillo listo. *Aura terminé* presenta el resultado que esperás ver para entonces.',
-    formula: [['Límite futuro', 'À midi,'], ['Sujeto', 'Noé'], ['Auxiliar en futuro', 'aura', 'fr-avoir'], ['Participio', 'terminé', 'fr-past-participle'], ['Objeto directo', 'son château.', 'fr-direct-object']],
+    formula: [['Repère dans le futur', 'À midi,'], ['Sujet', 'Noé'], ['Auxiliaire au futur', 'aura', 'fr-avoir'], ['Participe passé', 'terminé', 'fr-past-participle'], ['Complément d’objet direct', 'son château.', 'fr-direct-object']],
     usage: 'Conjugá *avoir* o *être* en futuro simple y sumá el participio. Conservá el auxiliar y la concordancia del *passé composé*. También podés hacer una conjetura sobre el pasado. Al ver la puerta abierta, «*Il aura oublié de la fermer*» significa «Se habrá olvidado de cerrarla».',
     examples: [
       ['Seront-elles déjà arrivées à huit heures\u00a0?', '¿Ya habrán llegado a las ocho?', '*Seront* es el futuro de *être*. *Arrivées* concuerda con *elles*.'],

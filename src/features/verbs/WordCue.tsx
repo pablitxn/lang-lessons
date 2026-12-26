@@ -15,11 +15,11 @@ export function WordCue({ base, information, navigation, onHoldChange, language 
   const { frameProps } = useCueNavigation<HTMLDivElement>();
 
   return <div className="ll-cue verbs-word-cue" {...frameProps}>
-    <p className="ll-kicker">{language === 'fr' ? 'Infinitivo' : 'Base form'}</p>
+    <p className="ll-kicker">{language === 'fr' ? 'Infinitif' : 'Base form'}</p>
     <p className="ll-base" lang={language}>{base}</p>
     {navigation}
     <div className="verbs-word-information">
-      <PictureInfo language={language} label={language === 'fr' ? 'Información del verbo' : 'Verb information'} text={information} holdId={`${id}-info`} onHoldChange={onHoldChange} />
+      <PictureInfo language={language} label={language === 'fr' ? 'Informations sur le verbe' : 'Verb information'} text={information} holdId={`${id}-info`} onHoldChange={onHoldChange} />
     </div>
   </div>;
 }

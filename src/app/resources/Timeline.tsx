@@ -25,20 +25,21 @@ const diagrams: Record<Tense, Diagram> = {
   'future-continuous': { duration: [56, 94], reference: 75, label: 'Medianoche', at: 75 },
   'future-perfect': { points: [64], link: [64, 84], reference: 84, label: 'Mediodía', at: 84 },
   'future-perfect-continuous': { duration: [26, 81], reference: 81, label: 'Dos horas', at: 54 },
-  'fr-present': { duration: [12, 50], label: 'Una hora', at: 31 },
-  'fr-passe-compose': { points: [27], label: 'Estallido', at: 27 },
-  'fr-imparfait': { points: [6, 15, 24, 33, 42], label: 'Cada domingo', at: 24 },
-  'fr-futur-proche': { points: [69], link: [50, 69], reference: 50, label: 'Largada', at: 69 },
-  'fr-futur-simple': { points: [77], link: [50, 77], reference: 50, label: 'En 5 minutos', at: 77 },
-  'fr-conditionnel-present': { label: 'Compra posible', at: 72 },
-  'fr-passe-recent': { points: [43], label: 'Se rompe', at: 43 },
-  'fr-plus-que-parfait': { points: [11], link: [11, 35], reference: 35, label: 'Llamada', at: 35 },
-  'fr-futur-anterieur': { points: [67], link: [67, 84], reference: 84, label: 'Mediodía', at: 84 },
+  'fr-present': { duration: [12, 50], label: 'Une heure', at: 31 },
+  'fr-passe-compose': { points: [27], label: 'Le ballon éclate', at: 27 },
+  'fr-imparfait': { points: [6, 15, 24, 33, 42], label: 'Chaque dimanche', at: 24 },
+  'fr-futur-proche': { points: [69], link: [50, 69], reference: 50, label: 'Départ', at: 69 },
+  'fr-futur-simple': { points: [77], link: [50, 77], reference: 50, label: 'Dans 5 minutes', at: 77 },
+  'fr-conditionnel-present': { label: 'Achat possible', at: 72 },
+  'fr-passe-recent': { points: [43], label: 'L’assiette se casse', at: 43 },
+  'fr-plus-que-parfait': { points: [11], link: [11, 35], reference: 35, label: 'Appel', at: 35 },
+  'fr-futur-anterieur': { points: [67], link: [67, 84], reference: 84, label: 'Midi', at: 84 },
 };
 
 export function Timeline({ tense, caption }: { tense: Tense; caption: string }) {
   const { points, duration, reference, link, label, at } = diagrams[tense];
   const hypothetical = tense === 'fr-conditionnel-present';
+  const fr = tense.startsWith('fr-');
   return <figure className="resource-time">
     <div aria-hidden="true">
       <div className="resource-track">
@@ -57,9 +58,9 @@ export function Timeline({ tense, caption }: { tense: Tense; caption: string }) 
         </svg>
         <IconTip />
       </div>
-      <div className="resource-scale"><span>Pasado</span><strong>Ahora</strong><span>Futuro</span></div>
+      <div className="resource-scale"><span>{fr ? 'Passé' : 'Pasado'}</span><strong>{fr ? 'Maintenant' : 'Ahora'}</strong><span>{fr ? 'Futur' : 'Futuro'}</span></div>
     </div>
-    <figcaption>{caption}</figcaption>
+    <figcaption lang="es">{caption}</figcaption>
   </figure>;
 }
 

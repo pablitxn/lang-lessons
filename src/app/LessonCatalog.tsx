@@ -6,7 +6,7 @@ import type { LearningLanguage, LessonMode } from '../contracts';
 import { LessonDialog } from '../ui/mobile/components';
 import { ResourceDialog } from './resources/ResourceDialog';
 import '../ui/mobile/mobile.css';
-import { MODES, modeHref, spanishLessons } from './routes';
+import { MODES, modeHref, frenchLessons } from './routes';
 import { networkHints, touchPreparation } from './lesson-assets';
 import './lesson-catalog.css';
 
@@ -28,7 +28,7 @@ function LessonCover({ mode, french }: { mode: LessonMode; french: boolean }) {
     </svg>
   </div>;
   return <div className="sentence-card-words">
-    <span>Hola.</span><span>{french ? 'Bonjour.' : 'Hello.'}</span>
+    <span>{french ? 'Ça va ?' : 'Hola.'}</span><span>{french ? 'Très bien !' : 'Hello.'}</span>
     <svg viewBox="0 0 36 34" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="3">
       <path d="M5 15 8 3m6 18 12-13m-4 22 11-2"/>
     </svg>
@@ -40,7 +40,7 @@ function Welcome({ name, french }: { name: string | null | undefined; french: bo
   const personal = first && !first.includes('@') && !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/iu.test(first);
   const length = personal ? Array.from(first).length : 0;
   return <div className="catalog-welcome" data-name-size={length > 6 ? 'long' : length > 4 ? 'medium' : 'short'}>
-    <p>{personal ? <>{french ? '¡Hola, ' : 'Hi, '}<em><bdi>{first}</bdi></em>!</> : french ? '¡Hola!' : 'Hello!'}</p>
+    <p>{personal ? <>{french ? 'Bonjour ' : 'Hi, '}<em><bdi>{first}</bdi></em>{french ? ' !' : '!'}</> : french ? 'Bonjour !' : 'Hello!'}</p>
     <PaperPlane />
   </div>;
 }
@@ -56,7 +56,7 @@ export function LessonCatalog({ language, name, preferredMode, onPrepare, signin
 }) {
   const intent = useLessonIntent(language, signingOut ? undefined : onPrepare);
   const french = language === 'fr';
-  const progressTitle = french ? 'Progreso' : 'Progress';
+  const progressTitle = french ? 'Progrès' : 'Progress';
   useEffect(() => {
     if (!onPrepare || signingOut || !window.matchMedia('(pointer: coarse)').matches || !window.requestIdleCallback) return;
     const idle = window.requestIdleCallback(() => {
@@ -68,21 +68,21 @@ export function LessonCatalog({ language, name, preferredMode, onPrepare, signin
     return () => window.cancelIdleCallback(idle);
   }, [language, onPrepare, preferredMode, signingOut]);
   return <section className="lesson-catalog" aria-labelledby="catalog-title" inert={signingOut}>
-    <div className="catalog-heading" lang={french ? 'es' : 'en'}>
+    <div className="catalog-heading" lang={language}>
       <Welcome french={french} name={name} />
-      <h1 id="catalog-title">{french ? 'Elegí una clase de francés' : 'Choose a lesson'}</h1>
+      <h1 id="catalog-title">{french ? 'Choisis une leçon' : 'Choose a lesson'}</h1>
     </div>
-    <nav className="lesson-cards" lang={french ? 'es' : 'en'} aria-label={french ? 'Clases' : 'Lessons'}>
+    <nav className="lesson-cards" lang={language} aria-label={french ? 'Leçons' : 'Lessons'}>
       {MODES.map((item, index) => {
-        const translation = spanishLessons[item.id];
+        const translation = frenchLessons[item.id];
         return <a className={`lesson-card lesson-card-${item.id}`} key={item.id} href={modeHref(item.id)}
-          {...intent(item.id)} aria-label={french ? `Empezar clase de ${translation.title}` : `Start ${item.title}`} aria-describedby={`description-${item.id}`}>
+          {...intent(item.id)} aria-label={french ? `Commencer la leçon ${translation.title}` : `Start ${item.title}`} aria-describedby={`description-${item.id}`}>
           <div className="lesson-card-art" aria-hidden="true"><LessonCover mode={item.id} french={french} /></div>
           <div className="lesson-card-copy">
-            <span className="eyebrow">{french ? 'Clase' : 'Lesson'} 0{index + 1}</span>
+            <span className="eyebrow">{french ? 'Leçon' : 'Lesson'} 0{index + 1}</span>
             <h2>{french ? translation.title : item.short}</h2>
             <p id={`description-${item.id}`}>{french ? translation.description : item.description}</p>
-            <span className="lesson-card-start"><span>{french ? 'Empezar' : 'Start lesson'}</span>
+            <span className="lesson-card-start"><span>{french ? 'Commencer' : 'Start lesson'}</span>
               <span className="card-arrow"><Icon name="arrowRight" size={20} /></span>
             </span>
           </div>
@@ -90,11 +90,11 @@ export function LessonCatalog({ language, name, preferredMode, onPrepare, signin
       })}
     </nav>
     {children}
-    <nav className="home-tools ll-mobile" lang={french ? 'es' : 'en'} aria-label={french ? 'Herramientas de aprendizaje' : 'Learning tools'}>
-      <LessonDialog title={progressTitle} triggerLabel={french ? 'Tu progreso' : 'Your progress'}
+    <nav className="home-tools ll-mobile" lang={language} aria-label={french ? 'Outils d’apprentissage' : 'Learning tools'}>
+      <LessonDialog title={progressTitle} triggerLabel={french ? 'Mes progrès' : 'Your progress'}
         triggerText={progressTitle} triggerIcon="progress"
-        closeLabel={french ? 'Cerrar progreso' : 'Close progress'} onHoldChange={noHold}>
-        {progress ?? <p>{french ? 'Todavía no hay progreso guardado.' : 'No saved progress is available here yet.'}</p>}
+        closeLabel={french ? 'Fermer le suivi des progrès' : 'Close progress'} onHoldChange={noHold}>
+        {progress ?? <p>{french ? 'Aucun progrès enregistré pour le moment.' : 'No saved progress is available here yet.'}</p>}
       </LessonDialog>
       <ResourceDialog language={language} />
     </nav>

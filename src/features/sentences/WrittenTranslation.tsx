@@ -1,15 +1,16 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { TIMING, type ExerciseIdentity, type LearningLanguage, type SentenceEntry } from '../../contracts';
 import { MAX_WRITTEN_TRANSLATION_LENGTH, reviewedFeedbackSegments, type WrittenComparisonResult } from './written-comparison';
-import type { WrittenHintState } from './use-written-hint';
+import { acceptedTranslationHint, type WrittenHintState } from './use-written-hint';
 import { Icon } from '../../ui/Icon';
 import { WritingLineField } from '../../ui/writing/WritingLineField';
 import './written-translation.css';
 import { SentenceCueHelp } from './SentenceCueHelp';
 import { SentenceDictionaryCard } from './SentenceDictionaryCard';
 
-const questionHint = 'Revisá el signo final para que la frase se lea como pregunta.';
-const uncheckedHint = 'Sin comprobar. Activá la ayuda en Preferencias para revisar otras traducciones.';
+const questionHint = (language: LearningLanguage) => language === 'fr'
+  ? 'Vérifie la ponctuation finale de ta question.'
+  : 'Revisá el signo final para que la frase se lea como pregunta.';
 
 export interface WrittenTranslationProps {
   sentence: SentenceEntry;
@@ -28,7 +29,7 @@ export interface WrittenTranslationProps {
 /** Written comparison is independent of the lesson's audio evidence. */
 export function WrittenTranslation(props: WrittenTranslationProps) {
   const language = props.language ?? props.sentence.language ?? 'en';
-  const localize = (english: string, spanish: string) => language === 'fr' ? spanish : english;
+  const localize = (english: string, french: string) => language === 'fr' ? french : english;
   const id = useId();
   const { draft, result, onFinalize } = props;
   const [compositionActive, setCompositionActive] = useState(false);
@@ -63,22 +64,27 @@ export function WrittenTranslation(props: WrittenTranslationProps) {
   const reviewedAccepted = current?.status === 'different' && props.hint?.review?.status === 'accepted';
   const canHelp = !compositionActive;
   useEffect(() => { setHintOpen(false); }, [props.helpEnabled]);
-  const guidance = reviewedAccepted ? 'Tu traducción es válida. Ahora podés identificar su tiempo verbal.' : current?.status === 'matched'
-    ? 'La traducción coincide con una opción de referencia. Podés identificar el tiempo verbal y explorar otras maneras de decirlo.'
-    : 'Leé la frase completa: ¿quién realiza la acción y cuándo ocurre? Traducí su significado sin copiar el orden de las palabras del español.';
-  const hintText = hintAnchor?.dataset.translationHint ?? (current?.missingQuestionMark ? questionHint : props.helpEnabled && current?.status === 'different'
-    ? !props.hint || props.hint.status === 'loading' ? 'Preparando una pista…'
+  const guidance = reviewedAccepted ? acceptedTranslationHint(language) : current?.status === 'matched'
+    ? localize('La traducción coincide con una opción de referencia. Podés identificar el tiempo verbal y explorar otras maneras de decirlo.',
+      'Ta traduction correspond à un exemple. Identifie le temps du verbe et explore d’autres formulations.')
+    : localize('Leé la frase completa: ¿quién realiza la acción y cuándo ocurre? Traducí su significado sin copiar el orden de las palabras del español.',
+      'Lis toute la phrase. Qui fait l’action et quand ? Traduis le sens sans reprendre mot à mot l’ordre de l’espagnol.');
+  const reviewing = props.helpEnabled && current?.status === 'different' && !current.missingQuestionMark;
+  const hintText = hintAnchor?.dataset.translationHint ?? (current?.missingQuestionMark ? questionHint(language) : reviewing
+    ? !props.hint || props.hint.status === 'loading' ? localize('Preparando una pista…', 'Préparation d’un indice…')
       : props.hint.text
     : guidance);
+  // Provider hints remain in Spanish. UI guidance follows the course.
+  const spanishHint = hintAnchor?.dataset.translationHint || (reviewing && props.hint?.status === 'ready' && !reviewedAccepted);
 
   return <>
-    <SentenceCueHelp spanish={props.sentence.spanish} hint={hintText} id={`${id}-hint`} open={hintOpen} setOpen={setHintOpen}
+    <SentenceCueHelp language={language} hintLanguage={language === 'fr' && !spanishHint ? 'fr' : 'es'} spanish={props.sentence.spanish} hint={hintText} id={`${id}-hint`} open={hintOpen} setOpen={setHintOpen}
       anchor={hintAnchor} setAnchor={setHintAnchor} disabled={!canHelp} />
-    <section className="sentences-written ll-field" data-status={reviewedAccepted ? 'matched' : current?.status ?? 'empty'} aria-label={localize("Written translation", "Traducción escrita")}>
-    <label htmlFor={id} className="translation-label">{localize("English translation", "Traducción al francés")}</label>
+    <section className="sentences-written ll-field" data-status={reviewedAccepted ? 'matched' : current?.status ?? 'empty'} aria-label={localize("Written translation", "Traduction écrite")}>
+    <label htmlFor={id} className="translation-label">{localize("English translation", "Traduction en français")}</label>
     <div className="sentences-navigation">
       <WritingLineField containerClassName="sentences-written-controls" id={id} lang={language} enterKeyHint="done" value={draft} maxLength={MAX_WRITTEN_TRANSLATION_LENGTH}
-        placeholder={localize("Write your translation…", "Escribí tu traducción…")} autoComplete="off" autoCorrect="off" autoCapitalize="sentences" spellCheck={false}
+        placeholder={localize("Write your translation…", "Écris ta traduction…")} autoComplete="off" autoCorrect="off" autoCapitalize="sentences" spellCheck={false}
         aria-describedby={[current ? `${id}-feedback` : '', canHelp ? `${id}-help-shortcut` : '', hintOpen ? `${id}-hint` : ''].filter(Boolean).join(' ') || undefined}
         aria-keyshortcuts={canHelp ? 'Alt+ArrowDown' : undefined}
         onChange={event => {
@@ -111,7 +117,7 @@ export function WrittenTranslation(props: WrittenTranslationProps) {
         }} />
     {props.navigation}
     </div>
-    {canHelp && <span id={`${id}-help-shortcut`} className="ll-sr-only">{localize('Press Alt+Down Arrow for a translation hint. Press Escape to close it.', 'Presioná Alt+Flecha abajo para ver una pista. Escape la cierra.')}</span>}
+    {canHelp && <span id={`${id}-help-shortcut`} className="ll-sr-only">{localize('Press Alt+Down Arrow for a translation hint. Press Escape to close it.', 'Appuie sur Alt+Flèche bas pour afficher un indice et sur Échap pour le fermer.')}</span>}
     <WrittenFeedback language={language} feedbackId={`${id}-feedback`} hintId={`${id}-hint`} result={current} helpEnabled={props.helpEnabled} hint={props.hint} open={hintOpen} setOpen={setHintOpen}
       onHintAnchor={setHintAnchor} hintAnchor={hintAnchor}
       dictionaryEnabled={dictionaryEnabled} onDictionaryToggle={() => { setDictionaryEnabled(value => !value); setSelectedWord(null); setHintOpen(false); }}
@@ -140,7 +146,8 @@ function WrittenFeedback({ result, feedbackId, hintId: id, helpEnabled, hint, op
   hintAnchor: HTMLElement | null;
   dictionaryEnabled: boolean; onDictionaryToggle(): void; onCloseDictionary(): void;
 }) {
-  const localize = (english: string, spanish: string) => language === 'fr' ? spanish : english;
+  const localize = (english: string, french: string) => language === 'fr' ? french : english;
+  const dictionaryLabel = localize('Diccionario', 'Dictionnaire');
   const review = result?.status === 'different' && hint?.status === 'ready' ? hint.review : undefined;
   const matched = result?.status === 'matched' || review?.status === 'accepted';
   const different = result?.status === 'different';
@@ -154,21 +161,21 @@ function WrittenFeedback({ result, feedbackId, hintId: id, helpEnabled, hint, op
       if (open) setOpen(false); else onCloseDictionary();
     }}>
     {(matched || different) && <div className="sentences-feedback-heading">
-      <button type="button" className="sentences-dictionary-toggle" lang="es" aria-label="Diccionario" title="Diccionario" aria-pressed={dictionaryEnabled} onClick={onDictionaryToggle}>
+      <button type="button" className="sentences-dictionary-toggle" lang={localize('es', 'fr')} aria-label={dictionaryLabel} title={dictionaryLabel} aria-pressed={dictionaryEnabled} onClick={onDictionaryToggle}>
         <Icon name="dictionary" size={20} />
       </button>
     </div>}
-    {result && <div id={feedbackId} role="status" aria-label={localize('Written translation feedback', 'Resultado de la traducción escrita')} tabIndex={-1}>
+    {result && <div id={feedbackId} role="status" aria-label={localize('Written translation feedback', 'Résultat de la traduction écrite')} tabIndex={-1}>
       {(matched || different) && <div className={`ll-spelling${matched ? ' ll-correct' : ''}`} tabIndex={-1}>
         {matched && <span className="ll-outcome-icon" aria-hidden="true"><Icon name="check" size={16} /></span>}
-        {confirmed && localize('Translation checked', 'Traducción comprobada')}
+        {confirmed && localize('Translation checked', 'Traduction vérifiée')}
         {segments.map((segment, index) => {
-          const content = segment.gap ? <span className="sentences-missing-text" data-gap lang="es"><span aria-hidden="true">Falta</span><span className="ll-sr-only">Falta texto</span></span> : segment.text;
+          const content = segment.gap ? <span className="sentences-missing-text" data-gap lang={localize('es', 'fr')}><span aria-hidden="true">{localize('Falta', 'Manque')}</span><span className="ll-sr-only">{localize('Falta texto', 'Texte manquant')}</span></span> : segment.text;
           if (dictionaryEnabled && !segment.gap) return <span key={index} className={different && segment.different ? 'll-incorrect' : undefined}>
-            <DictionaryWords text={segment.text} dictionaryId={dictionaryId} selectedWord={selectedWord} onSelectWord={onSelectWord} />
+            <DictionaryWords language={language} text={segment.text} dictionaryId={dictionaryId} selectedWord={selectedWord} onSelectWord={onSelectWord} />
           </span>;
           return canHelp && segment.different
-            ? <button key={index} type="button" className={`sentences-error-trigger${segment.gap ? '' : ' ll-incorrect'}`} aria-label={localize('Translation hint', 'Pista para la traducción')}
+            ? <button key={index} type="button" className={`sentences-error-trigger${segment.gap ? '' : ' ll-incorrect'}`} aria-label={localize('Translation hint', 'Indice de traduction')}
               data-translation-hint={segment.hint}
               data-translation-issue={index}
               aria-describedby={open && hintAnchor?.dataset.translationIssue === String(index) ? id : undefined}
@@ -179,28 +186,30 @@ function WrittenFeedback({ result, feedbackId, hintId: id, helpEnabled, hint, op
             : <span key={index} className={different && segment.different && !segment.gap ? 'll-incorrect' : undefined}>{content}</span>;
         })}
       </div>}
-      {matched && !confirmed && <span className="ll-sr-only">{localize('Translation checked.', 'Traducción comprobada.')}</span>}
-      {different && !matched && !canHelp && <div className="sentences-review-status" lang="es" data-review={hint?.status}>
-        {result.missingQuestionMark ? questionHint : !helpEnabled ? uncheckedHint
-          : hint?.status === 'unavailable' ? <><span>No se pudo revisar esta traducción. Tu texto sigue acá.</span>{hint.retry &&
+      {matched && !confirmed && <span className="ll-sr-only">{localize('Translation checked.', 'Traduction vérifiée.')}</span>}
+      {different && !matched && !canHelp && <div className="sentences-review-status" lang={localize('es', 'fr')} data-review={hint?.status}>
+        {result.missingQuestionMark ? questionHint(language) : !helpEnabled
+          ? localize('Sin comprobar. Activá la ayuda en Preferencias para revisar otras traducciones.',
+            'Traduction non vérifiée. Active l’aide dans les préférences pour faire vérifier d’autres traductions.')
+          : hint?.status === 'unavailable' ? <><span>{localize('No se pudo revisar esta traducción. Tu texto sigue acá.', 'Impossible de vérifier cette traduction. Ton texte est conservé.')}</span>{hint.retry &&
             <button type="button" className="quiet-button" onClick={event => {
               if (!event.detail) event.currentTarget.closest('.sentences-written')?.querySelector('textarea')?.focus({ preventScroll: true });
               hint.retry?.();
-            }}>Reintentar</button>}</>
-          : review?.status === 'uncertain' ? 'Sin comprobar. Consultá la pista para revisar la frase.'
-          : 'Revisando la traducción…'}
+            }}>{localize('Reintentar', 'Réessayer')}</button>}</>
+          : review?.status === 'uncertain' ? localize('Sin comprobar. Consultá la pista para revisar la frase.', 'Traduction non vérifiée. Consulte l’indice pour revoir ta phrase.')
+          : localize('Revisando la traducción…', 'Vérification de la traduction…')}
       </div>}
-      {result.status === 'too-long' && <p className="ll-field-status">{localize(`Use ${MAX_WRITTEN_TRANSLATION_LENGTH.toLocaleString('en')} characters or fewer.`, `Usá ${MAX_WRITTEN_TRANSLATION_LENGTH.toLocaleString('es')} caracteres o menos.`)}</p>}
+      {result.status === 'too-long' && <p className="ll-field-status">{localize(`Use ${MAX_WRITTEN_TRANSLATION_LENGTH.toLocaleString('en')} characters or fewer.`, `Utilise au maximum ${MAX_WRITTEN_TRANSLATION_LENGTH.toLocaleString('fr')} caractères.`)}</p>}
     </div>}
   </div>;
 }
 
-function DictionaryWords({ text, dictionaryId, selectedWord, onSelectWord }: WordSelection & { text: string }) {
+function DictionaryWords({ text, language, dictionaryId, selectedWord, onSelectWord }: WordSelection & { text: string; language: LearningLanguage }) {
   const parts: ReactNode[] = []; let offset = 0;
   for (const match of text.matchAll(/[\p{L}\p{M}]+(?:['’\-][\p{L}\p{M}]+)*/gu)) {
     const index = match.index!; const word = match[0];
     parts.push(text.slice(offset, index));
-    parts.push(word.length <= 80 ? <button type="button" key={index} className="sentence-dictionary-word" aria-label={`Consultar ${word}`}
+    parts.push(word.length <= 80 ? <button type="button" key={index} className="sentence-dictionary-word" aria-label={language === 'fr' ? `Chercher « ${word} » dans le dictionnaire` : `Consultar ${word}`}
       aria-expanded={selectedWord === word} aria-controls={selectedWord === word ? dictionaryId : undefined}
       onClick={event => onSelectWord(word, event.currentTarget)}>{word}</button> : word);
     offset = index + word.length;

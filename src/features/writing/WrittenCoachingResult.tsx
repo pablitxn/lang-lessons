@@ -15,7 +15,7 @@ export function WrittenCoachingResult({ feedback, draft, language }: {
             {part.removed && <del>{part.removed}</del>}{part.added && <ins>{part.added}</ins>}
           </span>)}
       </p>
-      <span className="writing-result-sr-only">Corrección: <span lang={language}>{feedback.correctedSentence}</span></span>
+      <span className="writing-result-sr-only">{language === 'fr' ? 'Correction : ' : 'Corrección: '}<span lang={language}>{feedback.correctedSentence}</span></span>
     </>}
     <p className="writing-result-explanation" lang="es">{feedback.explanation}</p>
   </div>;

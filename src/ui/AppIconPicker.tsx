@@ -4,22 +4,22 @@ import { appIconUrl, iconNames } from './app-icons';
 import { Icon } from './Icon';
 import './app-icon-picker.css';
 
-export function AppIconPicker({ value, spanish, onChange }: {
+export function AppIconPicker({ value, french, onChange }: {
   value: AppIcon;
-  spanish: boolean;
+  french: boolean;
   onChange(icon: AppIcon): void;
 }) {
   const id = useId();
   const fallback = DEFAULT_SETTINGS.appIcon;
   return <div className="app-icon-picker">
     <div className="app-icon-heading">
-      <h4 id={id}>{spanish ? 'Ícono de la app' : 'App icon'}</h4>
+      <h4 id={id}>{french ? 'Icône de l’application' : 'App icon'}</h4>
       <button type="button" disabled={value === fallback} onClick={() => onChange(fallback)}>
-        {spanish ? 'Volver a Dúo' : 'Reset to Dúo'}
+        {french ? 'Rétablir Dúo' : 'Reset to Dúo'}
       </button>
     </div>
     <p className="muted" id={id + '-note'}>
-      {spanish ? 'Aparece en la cabecera y en la pestaña del navegador.' : 'Shown in the header and browser tab.'}
+      {french ? 'Elle apparaît dans l’en-tête et dans l’onglet du navigateur.' : 'Shown in the header and browser tab.'}
     </p>
     <div className="app-icon-choices" role="radiogroup" aria-labelledby={id} aria-describedby={id + '-note'}>
       {APP_ICON_IDS.map(icon => <label key={icon}>
