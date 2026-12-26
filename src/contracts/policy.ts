@@ -10,6 +10,8 @@ export function isCurrentAttempt(current: AttemptRef, candidate: AttemptRef): bo
     && current.attemptId === candidate.attemptId && current.revision === candidate.revision;
 }
 export function requiredObligations(mode: LessonMode, language: LearningLanguage = 'en'): readonly Obligation[] {
+  // Role plays are guided practice. They never create graded evidence.
+  if (mode === 'situations') return [];
   if (mode === 'sentence') return ['translation', 'tense', 'structure', 'meaning-fit'];
   const forms = language === 'fr' ? FRENCH_VERB_FORMS : VERB_FORMS;
   return [
@@ -25,7 +27,7 @@ export function hasValidEvidenceSource(result: Pick<EvidenceResult, 'source' | '
   return result.source.kind === 'audio' && result.source.audioAvailable;
 }
 export function hasAllEvidence(mode: LessonMode, identity: ExerciseIdentity, ledger: EvidenceLedger, allowMock = false, language: LearningLanguage = 'en'): boolean {
-  return requiredObligations(mode, language).every(key => {
+  return mode !== 'situations' && requiredObligations(mode, language).every(key => {
     const record = ledger[key];
     return record?.status === 'accepted' && record.ref.obligation === key && sameExercise(identity, record.ref)
       && record.source !== undefined && hasValidEvidenceSource({ ref: record.ref, source: record.source }, allowMock);

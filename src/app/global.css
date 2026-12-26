@@ -76,14 +76,21 @@ h3 { font-size: 1.0625rem; letter-spacing: -.025em; margin: 0 0 12px; }
 [data-lesson="verb-image"] { --lesson-accent: #f3b832; }
 [data-lesson="verb-visible"] { --lesson-accent: #60c28b; }
 [data-lesson="sentence"] { --lesson-accent: #b58af3; }
+[data-lesson="situations"] { --lesson-accent: #56b9eb; }
 .lesson-mode[aria-current]::before { background: color-mix(in srgb, var(--lesson-accent) 30%, var(--paper)); }
 @media (hover: hover) {
   a.lesson-mode:hover { color: var(--ink); }
   a.lesson-mode:hover::before { background: var(--surface); }
 }
+@media (max-width: 600px) {
+  .back-link:lang(fr) span { display: none; }
+  .lesson-mode:lang(fr) { padding-inline: clamp(5px, 2vw, 10px); }
+}
+@media (max-width: 359px) {
+  .lesson-mode:lang(fr) { padding-inline: 5px; font-size: .75rem; }
+}
 @media (max-width: 420px) {
   .lesson-mode { font-size: .8125rem; padding-inline: 9px; }
-  .back-link:lang(fr) span { display: none; }
 }
 @media (max-width: 370px) {
   .back-link span { display: none; }

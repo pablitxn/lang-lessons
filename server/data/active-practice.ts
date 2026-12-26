@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { ActivePractice, SessionSnapshot } from '../../src/contracts/session';
-import type { LearningLanguage, LessonMode } from '../../src/contracts/curriculum';
+import { isLessonMode, type LearningLanguage, type LessonMode } from '../../src/contracts/curriculum';
 import { authorize, type AuthenticatedIdentity } from '../accounts/authorization';
 import type { DataPolicy } from './repository';
 import { exactKeys, RepositoryError, requireId, learningLanguage, transaction } from './database';
@@ -46,8 +46,8 @@ export function createActivePracticeRepository(pool: Pool, policy: DataPolicy) {
     enter(identity: AuthenticatedIdentity, input: unknown, openWrittenStream = false): Promise<ActivePractice & { writtenStreamId?: string }> {
       exactKeys(input, input && typeof input === 'object' && Object.hasOwn(input, 'language') ? ['mode', 'operationId', 'language'] : ['mode', 'operationId']); requireId(input.operationId);
       const language = learningLanguage(input.language);
-      if (typeof input.mode !== 'string' || !['verb-image', 'verb-visible', 'sentence'].includes(input.mode)) throw new RepositoryError('invalid-input');
-      const mode = input.mode as LessonMode;
+      if (!isLessonMode(input.mode, language)) throw new RepositoryError('invalid-input');
+      const mode = input.mode;
       return transaction(pool, async client => {
         requireId(identity.userId);
         // Lock before authorization's share lock: serialize all entries and exclude call starts/reservations.

@@ -46,7 +46,7 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
   const [sessionLanguage, setSessionLanguage] = useState<LearningLanguage>(settings.learningLanguage);
   const languageSwitchPending = useRef(false);
   const accountSettings = useRef<ReturnType<typeof createAccountSettings> | null>(null);
-  const [mode, setMode] = useState(() => resolveLessonRoute(window.location.hash));
+  const [mode, setMode] = useState(() => preferencesApi ? null : resolveLessonRoute(window.location.hash, settings.learningLanguage));
   const [arrival, setArrival] = useState<LessonEntry>();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [resumeLearning, setResumeLearning] = useState(false);
@@ -67,7 +67,9 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
     const visible = () => { if (document.visibilityState === 'visible') sync(); };
     update(); void controller.sync().finally(() => {
       if (!alive) return;
-      setSessionLanguage(controller.getSnapshot().settings.learningLanguage);
+      const language = controller.getSnapshot().settings.learningLanguage;
+      setSessionLanguage(language);
+      setMode(resolveLessonRoute(window.location.hash, language));
       setSettingsReady(true);
     });
     window.addEventListener('online', sync);
@@ -102,8 +104,9 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
     return () => { alive = false; if (guard.current === registered) guard.current = null; };
   }, []);
 
+  const resolveRoute = useEffectEvent((hash: string) => resolveLessonRoute(hash, sessionLanguage));
   const commitRoute = useEffectEvent((hash: string) => {
-    const target = resolveLessonRoute(hash);
+    const target = resolveRoute(hash);
     if (target !== modeRef.current && !signOutPending.current) void sounds.play(target ? 'navigate' : 'back');
     if (!modeRef.current) catalogScroll.current = window.scrollY;
     // Overlap the authorized request with the route render, including the loading notice.
@@ -137,10 +140,11 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
     } finally { setPendingDestination(null); }
   });
   useEffect(() => {
-    const routing = createRootNavigator(window, commitRoute, authorizeRoute, () => setNavigationError('Your lesson is still open. Please try leaving again.'));
+    if (!settingsReady) return;
+    const routing = createRootNavigator(window, commitRoute, authorizeRoute, () => setNavigationError('Your lesson is still open. Please try leaving again.'), resolveRoute);
     navigator.current = routing;
     return () => { routing.dispose(); navigator.current = null; exitReady.current?.(); exitReady.current = null; };
-  }, []);
+  }, [settingsReady]);
   useEffect(() => {
     const query = window.matchMedia('(prefers-color-scheme: dark)');
     const update = () => {
@@ -157,6 +161,7 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
   useEffect(() => () => setDocumentIcon(DEFAULT_SETTINGS.appIcon), []);
 
   function persistSettings(next: LearnerSettings) {
+    if (next.learningLanguage === 'en' && next.preferredMode === 'situations') next = { ...next, preferredMode: 'verb-image' };
     if (accountSettings.current) { accountSettings.current.update(next); return; }
     setSettings(next);
     setNotice(saveSettings(next, browserStorage()) ? 'Preferences saved on this device.' : 'Preferences changed for this visit. Device storage is unavailable.');

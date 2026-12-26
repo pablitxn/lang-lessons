@@ -1,3 +1,4 @@
+import { isLessonMode } from '../contracts';
 import { parsePracticeEvent } from '../foundation/progress-batch';
 import type { ActivePractice, CurrentUser, ExerciseIdentity, LearningLanguage, LessonMode, ProgressBatchResult, SessionCommands, SessionSnapshot, CloseResult, CallSegmentRef } from '../contracts';
 import type { LoginApi } from '../features/accounts';
@@ -35,7 +36,7 @@ export function createApplicationClient(request: typeof fetch = fetch, expired: 
     return response.json();
   }
   function snapshot(value: unknown): SessionSnapshot {
-    if (!object(value) || !id(value.sessionId) || !['sentence', 'verb-image', 'verb-visible'].includes(value.mode)
+    if (!object(value) || !id(value.sessionId) || !isLessonMode(value.mode, value.language)
       || value.language !== undefined && !['en', 'fr'].includes(value.language)
       || !['open', 'closed'].includes(value.status) || !revision(value.revision)) throw new Error('Invalid session response');
     return { sessionId: value.sessionId, mode: value.mode, ...(value.language === 'fr' ? { language: 'fr' as const } : {}), status: value.status, revision: value.revision };
@@ -202,7 +203,7 @@ export function createApplicationClient(request: typeof fetch = fetch, expired: 
           if (row.language !== undefined && !['en', 'fr'].includes(row.language) || !timeZone(row.timeZone) || !value.attributionTimeZones.includes(row.timeZone) || !event || event.source !== 'typed' || !revision(row.committedRevision) || row.committedRevision < 1 || typeof row.receivedAt !== 'string' || !Number.isFinite(Date.parse(row.receivedAt))) throw new Error('Invalid daily event');
         }
         for (const row of value.sessions.items) {
-          if (!object(row) || !id(row.sessionId) || row.language !== undefined && !['en', 'fr'].includes(row.language) || !['sentence','verb-image','verb-visible'].includes(row.mode)
+          if (!object(row) || !id(row.sessionId) || row.language !== undefined && !['en', 'fr'].includes(row.language) || !isLessonMode(row.mode, row.language)
             || ![row.startedAt,row.closedAt].every(value => value === null || typeof value === 'string' && Number.isFinite(Date.parse(value)))
             || ![null,'not-requested','pending','running','succeeded','failed','insufficient-evidence'].includes(row.feedback)
             || row.comment !== null && (!object(row.comment) || row.comment.sessionId !== row.sessionId || typeof row.comment.text !== 'string' || !id(row.comment.provenanceVersion))) throw new Error('Invalid daily session');

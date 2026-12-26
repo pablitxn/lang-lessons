@@ -1,0 +1,120 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import clips from '../../../content/fr/situations/audio.json';
+import { useInterfaceSounds } from '../../ui/interface-sounds-context';
+import { canRecord, dictate, dictationEngine, recordReply, type Capture } from './capture';
+
+type Input = 'dictate' | 'record';
+type Phase = 'writing' | 'choose' | 'waiting' | 'listening' | 'review';
+type Sound = 'partner' | 'learner';
+
+export function useRoleAudio(paused: boolean, onTranscript: (text: string) => void) {
+  const sounds = useInterfaceSounds();
+  const [phase, setPhase] = useState<Phase>('writing');
+  const [method, setMethod] = useState<Input>();
+  const [interim, setInterim] = useState('');
+  const [error, setError] = useState('');
+  const [playing, setPlaying] = useState<Sound>();
+  const active = useRef<Capture | null>(null);
+  const clip = useRef<string | null>(null);
+  const player = useRef<HTMLAudioElement | null>(null);
+  const capturing = phase === 'waiting' || phase === 'listening';
+  useLayoutEffect(() => capturing || playing ? sounds?.pause() : undefined, [capturing, playing, sounds]);
+
+  function silence() {
+    const current = player.current;
+    player.current = null;
+    if (!current) return;
+    current.onended = current.onerror = null;
+    current.pause();
+    current.removeAttribute('src');
+    current.load();
+    setPlaying(undefined);
+  }
+  function release() {
+    silence();
+    active.current?.cancel();
+    active.current = null;
+    if (clip.current) URL.revokeObjectURL(clip.current);
+    clip.current = null;
+  }
+  function reset() {
+    release();
+    setPhase('writing');
+    setError('');
+    setInterim('');
+  }
+
+  useLayoutEffect(() => {
+    if (paused) reset();
+    const hidden = () => { if (document.visibilityState === 'hidden') reset(); };
+    window.addEventListener('pagehide', reset);
+    document.addEventListener('visibilitychange', hidden);
+    return () => {
+      document.removeEventListener('visibilitychange', hidden);
+      window.removeEventListener('pagehide', reset);
+      release();
+    };
+  }, [paused]);
+
+  function play(kind: Sound, url: string) {
+    if (active.current || paused) return;
+    silence();
+    if (playing === kind && kind === 'learner') return;
+    setError('');
+    const audio = new Audio(url);
+    player.current = audio;
+    const failure = () => {
+      if (player.current !== audio) return;
+      silence();
+      setError('Impossible de lire cet enregistrement. Réessaie dans un instant.');
+    };
+    audio.onended = () => { if (player.current === audio) silence(); };
+    audio.onerror = failure;
+    setPlaying(kind);
+    void audio.play().catch(failure);
+  }
+  function listen(line: string) {
+    const source = clips[line as keyof typeof clips];
+    if (source) play('partner', '/sounds/situations/' + source.file);
+  }
+
+  function begin(input: Input) {
+    if (paused || active.current) return;
+    reset();
+    setPhase('waiting');
+    setMethod(input);
+    const ready = () => setPhase('listening');
+    function fail(message: string) {
+      active.current = null;
+      setPhase('choose');
+      setError(message);
+      setInterim('');
+    }
+    const engine = dictationEngine();
+    try {
+      if (input === 'dictate' && engine) {
+        active.current = dictate(engine, { ready, fail, interim: setInterim, received(text) {
+          active.current = null;
+          setPhase('writing');
+          setInterim('');
+          onTranscript(text);
+        } });
+      } else if (input === 'record' && canRecord()) {
+        active.current = recordReply({ ready, fail, received(blob) {
+          active.current = null;
+          clip.current = URL.createObjectURL(blob);
+          setPhase('review');
+        } });
+      } else fail('Ce mode vocal n’est pas disponible dans ce navigateur.');
+    } catch { fail('Le micro ne répond pas. Réessaie ou réponds par écrit.'); }
+  }
+  return {
+    phase, method, capturing, playing, error, interim,
+    hasDictation: Boolean(dictationEngine()), hasRecording: canRecord(),
+    choose: () => { reset(); setPhase('choose'); },
+    begin, stop: () => active.current?.stop(), reset,
+    listen, silence, replay: () => { if (clip.current) play('learner', clip.current); },
+  };
+}
+
+export type RoleAudio = ReturnType<typeof useRoleAudio>;

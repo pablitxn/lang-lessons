@@ -2,12 +2,13 @@
 
 A Spanish-base English/French learning app with three shared lesson types: picture-based
 irregular verbs, visible-base irregular verbs, and Spanish-to-target-language sentences.
+French also has a fourth lesson, **Situations**, for short everyday conversations.
 Authenticated students see lesson cards. Selecting a lesson opens written practice
 without starting audio. The tutor starts only after an explicit Start action. The lesson keeps compact
 mute and pause/resume controls; failures collapse into a red header badge that
 opens the message and controls. Your avatar opens Preferences.
 Progress and Resources open modal dialogs from the fixed home footer.
-Inside a lesson, select Picture, Verb or Sentence to switch directly.
+Inside a lesson, select another tab to switch directly.
 All lessons returns to the previous catalog position. Both routes save the
 current draft and ask for confirmation if a tutor call is connected.
 Next controls show an arrow with a descriptive accessible label.
@@ -41,6 +42,28 @@ and futur antérieur, with 162 Spanish prompts
 covering all independent grammar/vocabulary selections. Resources, written checks,
 tense selection, optional hints, voice controls and professor reporting are shared.
 See [French curriculum](content/fr/README.md) and [parity contract](docs/french-parity.md).
+
+## Situations (French)
+
+Open **Situations** in French or visit `#/situations` with French selected.
+Select the scene title to change locations. Each of the five scenes has a mission,
+three decisions and a short French recap. **Écouter** plays the character's
+current line. Type a reply or select **Parler** on any turn.
+
+- **Dicter** uses browser speech recognition in French, where available. The
+  browser may process voice online. Edit or discard the text before sending.
+- **M’enregistrer** records up to 30 seconds locally. Replay your recording and
+  choose the closest example yourself. The app discards the recording when you
+  leave the step. There is no pronunciation grade or paid tutor call.
+- **Un indice** reveals a Spanish cue and an optional French example. The local
+  dialogue recognizes common formulations and can ask for clarification. If
+  your phrasing is unfamiliar, try again or choose a suggested expression.
+
+The authenticated session requires the `2026-12-26-french-situations` migration.
+**Mes progrès** shows completed scenes on this device. Each scene resumes
+at the last saved step or follow-up question with its pending typed draft.
+Spoken text and conversation history stay out of saved progress.
+See [curriculum and media](content/fr/situations/README.md).
 
 ## Embedded resources
 
@@ -162,7 +185,7 @@ checks manual entry, automatic student login, session reuse and sign-out against
 the local database without opening a lesson.
 
 Vite binds loopback on port 5174 with strict port selection. It does not kill an
-occupied listener or expose a public preview. The three hash routes reload
+occupied listener or expose a public preview. All lesson hash routes reload
 without server rewrites. Browsing the catalog and preferences needs no key or provider call.
 Do not put credentials in `VITE_*` variables or browser code.
 
@@ -283,6 +306,8 @@ Then run the existing helpers (omit port 4174 if preview is not running):
 ```sh
 npm run test:browser -- 5174 4174
 node scripts/smoke-resources.cjs 5174
+node scripts/smoke-french.cjs 5174
+node scripts/smoke-situations.cjs 5174 4174
 node scripts/smoke-practice.cjs 5174 4174
 node scripts/smoke-lesson-entry.cjs 4174
 node scripts/smoke-lesson-navigation.cjs 4174
@@ -319,8 +344,10 @@ the sound panel. Physical speakers and microphone quality require device testing
 The lesson entry helper checks fast touch navigation, data saver, delayed
 authorization and restoration of the saved picture and draft. It accepts one
 development or preview port and defaults to 5174.
-The continuity helper checks direct entry, reload and return for all three
-exercises, including draft/identity/photo preservation and no written-only
+The Situations helper checks all five scenes, audio decoding, dictation and local
+recording with synthetic input, plus switching and draft recovery.
+The continuity helper checks direct entry, reload and return for the three
+shared exercises, including draft/identity/photo preservation and no written-only
 resume/finalize controls or audio requests.
 The voice-start failure helper renders safe provider-error messages with
 simulated transport, verifies microphone cleanup and preserves written progress.

@@ -1,7 +1,7 @@
 import type { LearningLanguage, LessonMode } from '../contracts';
 import { Icon } from '../ui/Icon';
 import type { LessonLoader } from './lesson-assets';
-import { MODES, modeHref, frenchLessons } from './routes';
+import { lessonModes, modeHref, frenchLessons } from './routes';
 import { useLessonIntent } from './use-lesson-intent';
 
 export function LessonNavigation({ mode, language, pending, onPrepare }: {
@@ -15,7 +15,7 @@ export function LessonNavigation({ mode, language, pending, onPrepare }: {
       <Icon name="arrowLeft" size={18} />
       <span>{home}</span>
     </a>
-    {MODES.map(item => {
+    {lessonModes(language).map(item => {
       const label = french ? frenchLessons[item.id].title : item.short;
       const name = french ? label : item.title;
       return item.id === mode

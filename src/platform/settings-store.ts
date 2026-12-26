@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, TENSES, isAppIcon, isSoundPack, tensesForLanguage, type LearnerSettings, type SoundSettings } from '../contracts';
+import { DEFAULT_SETTINGS, TENSES, isLessonMode, isAppIcon, isSoundPack, tensesForLanguage, type LearnerSettings, type SoundSettings } from '../contracts';
 
 export const SETTINGS_KEY = 'lang-lessons.settings.v1';
 export interface StoragePort {
@@ -40,12 +40,12 @@ export function parseSettings(value: unknown): LearnerSettings | null {
     || (value.sentenceTense !== undefined && value.sentenceTense !== 'all' && !TENSES.some(tense => tense === value.sentenceTense))
     || !isRecord(value.difficulty) || !isLevel(value.difficulty.grammar)
     || !isLevel(value.difficulty.vocabulary)
-    || typeof value.preferredMode !== 'string' || !['verb-image', 'verb-visible', 'sentence'].includes(value.preferredMode)) return null;
+    || !isLessonMode(value.preferredMode, value.learningLanguage)) return null;
   return {
     ...sounds,
     schemaVersion: 1, learningLanguage: value.learningLanguage === 'fr' ? 'fr' : 'en', helpEnabled: value.helpEnabled, untimedHelp: value.untimedHelp === true,
     difficulty: { grammar: value.difficulty.grammar, vocabulary: value.difficulty.vocabulary },
-    preferredMode: value.preferredMode as LearnerSettings['preferredMode'],
+    preferredMode: value.preferredMode,
     theme: (value.theme as LearnerSettings['theme'] | undefined) ?? 'system', appIcon,
     sentenceTense: tensesForLanguage(value.learningLanguage === 'fr' ? 'fr' : 'en').some(tense => tense === value.sentenceTense) ? value.sentenceTense as LearnerSettings['sentenceTense'] : 'all',
   };

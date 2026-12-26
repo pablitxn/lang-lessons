@@ -3,6 +3,7 @@ import frenchSnapshot from '../features/verbs/dictionary/french.snapshot.json';
 import type { LearningLanguage } from '../contracts';
 import englishSnapshotUrl from '../features/verbs/dictionary/wiktionary.snapshot.json?url';
 import frenchSnapshotUrl from '../features/verbs/dictionary/french.snapshot.json?url';
+import situationPhotos from '../../content/fr/situations/asset-ledger.json';
 import { DictionaryCredits } from '../ui/dictionary/DictionaryCredits';
 
 /** Keep the full attribution available without interrupting a learning exercise. */
@@ -32,6 +33,14 @@ export function LearningCredits({ language = 'en' }: { language?: LearningLangua
         target="_blank" rel="noreferrer">{license}</a>
     </p>)}
     {french ? <>
+      <h4>Voix de la leçon Situations</h4>
+      <p>Dialogues originaux synthétisés avec <a href="https://huggingface.co/rhasspy/piper-voices" target="_blank" rel="noreferrer">Piper</a>, puis normalisés et encodés en AAC.</p>
+      <p>Gare et hôtel · <a href="https://datashare.ed.ac.uk/handle/10283/2353" target="_blank" rel="noreferrer">SIWIS</a> (J. Yamagishi, P.-E. Honnet, P. Garner et A. Lazaridis, 2017) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>.</p>
+      <p>Boulangerie, café et téléphone · ISIR, UPMC (<a href="https://github.com/marytts/upmc-jessica-data" target="_blank" rel="noreferrer">Jessica</a> et <a href="https://github.com/marytts/upmc-pierre-data" target="_blank" rel="noreferrer">Pierre</a>) · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>.</p>
+      <h4>Photographies de la leçon Situations</h4>
+      <p>{situationPhotos.assets.map((photo, index) => <span key={photo.asset_id}>
+        {index > 0 && ' · '}<a href={photo.source_url} target="_blank" rel="noreferrer">{photo.creator}</a>
+      </span>)}{' · '}<a href="https://www.pexels.com/license/" rel="noreferrer" target="_blank">Licence Pexels</a></p>
       <h4>Dictionnaire</h4>
       <p>Contributions de la communauté du Wiktionnaire sous licence <a href={snapshot.licenseUrl} target="_blank" rel="noreferrer">{snapshot.license}</a>. Définitions adaptées en espagnol par Lang Lessons.</p>
       <p>Nous avons retenu les sens courants et les transcriptions phonétiques des articles du Wiktionnaire cités ci-dessous. La prononciation est donnée à titre indicatif et peut varier selon les accents. Les exemples sont de Lang Lessons.</p>

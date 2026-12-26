@@ -22,6 +22,10 @@ function merge(base: LearnerSettings, local: LearnerSettings, fields: Iterable<F
     if (field === 'grammar' || field === 'vocabulary') next.difficulty[field] = local.difficulty[field];
     else Object.assign(next, { [field]: local[field] });
   }
+  // A concurrent language change can meet a pending French-only lesson choice.
+  if (next.learningLanguage === 'en' && next.preferredMode === 'situations') {
+    next.preferredMode = base.learningLanguage === 'en' ? base.preferredMode : DEFAULT_SETTINGS.preferredMode;
+  }
   return parseSettings(next) ?? next;
 }
 function decodeEnvelope(input: unknown): AccountSettingsEnvelope {

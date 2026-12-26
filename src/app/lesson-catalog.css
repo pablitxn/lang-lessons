@@ -35,6 +35,7 @@
 }
 .catalog-welcome svg { width: 144px; flex: none; }
 .lesson-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.8vw, 24px); }
+.lesson-cards:where(:lang(fr)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .lesson-card {
   display: flex;
   flex-direction: column;
@@ -104,6 +105,52 @@
 :root[data-theme="dark"] .lesson-card-verb-image { --cover: #493e2e; --print: #f4d296; }
 :root[data-theme="dark"] .lesson-card-verb-visible { --cover: #263f36; --print: #daf1df; --paper-slip: #395c4b; }
 :root[data-theme="dark"] .lesson-card-sentence { --cover: #353145; --print: #ede6ff; --paper-slip: #534969; }
+.lesson-card-situations { --cover: #d7effb; --print: #155677; --paper-slip: #fcfdff; }
+:root[data-theme="dark"] .lesson-card-situations { --cover: #213e50; --print: #b9e5ff; --paper-slip: #34566c; }
+.situation-tickets {
+  position: relative;
+  color: var(--print);
+  font: 680 min(8.7cqw, 12cqh)/1 var(--font-reading);
+  letter-spacing: -.035em;
+}
+.situation-tickets::before, .situation-ticket {
+  background: var(--paper-slip);
+  border: max(1px, .075em) solid currentColor;
+  border-radius: .35em;
+  box-shadow: .08em .12em 0 color-mix(in srgb, currentColor 20%, transparent);
+}
+.situation-tickets::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translate(-4%, -11%) rotate(9deg);
+  background: color-mix(in srgb, var(--print) 38%, var(--cover));
+}
+.situation-ticket {
+  width: 8.6em;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  justify-items: center;
+  align-items: center;
+  padding: .38em;
+  gap: .28em;
+  transform: translate(2%, 10%) rotate(-8deg);
+}
+.situation-ticket > svg { width: 1.28em; }
+.situation-ticket span { grid-row: 2; display: flex; align-items: center; gap: .22em; padding-bottom: .15em; }
+.situation-ticket span svg { width: .9em; height: .9em; }
+.situation-ticket i {
+  grid-area: 1 / 2 / span 2;
+  align-self: stretch;
+  width: 1.2em;
+  padding-left: .35em;
+  border-left: max(1px, .08em) dashed currentColor;
+  background: repeating-linear-gradient(currentColor 0 .11em, transparent .11em .22em, currentColor .22em .28em, transparent .28em .45em) content-box;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .situation-ticket { transition: transform .24s ease; }
+  .lesson-card:hover .situation-ticket { transform: translate(4%, 16%) rotate(-12deg); }
+}
 .picture-print {
   position: relative;
   width: min(78cqw, 86cqh);
@@ -192,10 +239,14 @@
   .catalog-welcome:lang(fr) p { font-size: clamp(2rem, 10vw, 3.625rem); }
   .catalog-welcome svg { width: clamp(84px, 31vw, 154px); margin-left: auto; }
   .catalog-welcome[data-name-size="medium"] p { font-size: min(10.25vw, 3.875rem); }
-  .catalog-welcome[data-name-size="medium"]:lang(fr) p { font-size: min(8.6vw, 3.375rem); }
+  .catalog-welcome[data-name-size="medium"]:lang(fr) p { font-size: min(7.85vw, 3.375rem); }
+  .catalog-welcome[data-name-size="medium"]:lang(fr) svg { width: min(20vw, 136px); }
   .catalog-welcome[data-name-size="medium"] svg { width: min(24vw, 136px); }
   .catalog-welcome[data-name-size="long"] p { font-size: min(8vw, 3.25rem); }
   .catalog-welcome[data-name-size="long"] svg { width: min(20vw, 126px); }
+  .lesson-catalog:lang(fr) .catalog-heading { margin-block: clamp(10px, 2dvh, 23px); }
+  .lesson-catalog:lang(fr) .catalog-welcome { min-height: 0; margin-bottom: clamp(12px, 2dvh, 20px); }
+  .lesson-cards:lang(fr) { gap: clamp(8px, 1.5dvh, 14px); }
   .lesson-cards {
     flex: 1;
     grid-template-columns: minmax(0, 1fr);
@@ -260,6 +311,9 @@
   .lesson-card-copy { gap: 3px 6px; padding: 9px 10px 9px 4px; }
   .lesson-card-copy h2 { font-size: 1.25rem; }
   .lesson-card-copy p { font-size: .84375rem; line-height: 1.32; }
+  .lesson-cards:lang(fr) { gap: 7px; }
+  .lesson-cards:lang(fr) .lesson-card-copy { padding-block: 6px; gap: 2px 6px; }
+  .lesson-cards:lang(fr) .lesson-card-copy p { font-size: .8125rem; line-height: 1.28; }
   .card-arrow { width: 28px; height: 28px; flex-basis: 28px; }
   .lesson-card-start svg { width: 17px; height: 17px; }
 }
@@ -269,6 +323,7 @@
   .catalog-heading h1 { font-size: 1.5rem; margin: 0; }
   .catalog-welcome { display: none; }
   .lesson-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .lesson-cards:lang(fr) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .lesson-card { display: flex; border-radius: 14px; }
   .lesson-card-art { height: clamp(68px, 22dvh, 105px); }
   .card-arrow { flex-basis: 20px; height: 20px; background: transparent; }

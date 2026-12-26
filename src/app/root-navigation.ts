@@ -1,9 +1,9 @@
 import { modeHref, resolveLessonRoute } from './routes';
 
-const normalized = (hash: string) => { const mode = resolveLessonRoute(hash); return mode ? modeHref(mode) : '#/'; };
 /** Owns only in-document navigation. Reload/unload policy belongs to the separate lifecycle contract. */
 export function createRootNavigator(browser: Window, commitView: (hash: string) => void,
-  authorize: (hash: string) => Promise<string | null>, reportError: () => void) {
+  authorize: (hash: string) => Promise<string | null>, reportError: () => void, resolve = resolveLessonRoute) {
+  const normalized = (hash: string) => { const mode = resolve(hash); return mode ? modeHref(mode) : '#/'; };
   const owner = browser.crypto.randomUUID(); const field = '__langLessonsNavigation';
   let current = { hash: normalized(browser.location.hash), index: 0 }; let disposed = false;
   let pending: Promise<boolean> | null = null;

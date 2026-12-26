@@ -1,9 +1,10 @@
+import { situationChoices, situationIds } from '../content/situation-choices';
 import { useEffect, useState } from 'react';
 import { FRENCH_VERB_FORMS, VERB_FORMS, type ActivePractice, type LearningLanguage, type LessonMode } from '../contracts';
 import { Icon } from '../ui/Icon';
 import { LoadingStatus } from '../ui/LoadingStatus';
 import { Notice } from '../ui/Notice';
-import { MODES, modeHref, frenchLessons } from './routes';
+import { lessonModes, modeHref, frenchLessons } from './routes';
 import { networkHints } from './lesson-assets';
 import type { WrittenPracticeSnapshot } from '../features/progress/written-snapshot';
 
@@ -12,6 +13,7 @@ type Summary = { mode: LessonMode; filled: number | null; total: number; callOpe
 type Result = Summary | 'empty' | 'other-language' | 'error' | 'loading';
 
 function filledFields(draft: WrittenPracticeSnapshot, language: LearningLanguage) {
+  if (draft.kind === 'situations') return draft.scenes.filter(scene => scene.completedBefore || scene.answers.length === situationChoices[scene.id].length).length;
   if (draft.kind === 'sentence') return Number(Boolean(draft.draft.trim())) + Number(draft.selectedTense !== null);
   const forms = language === 'fr' ? FRENCH_VERB_FORMS : VERB_FORMS;
   const editable = draft.kind === 'verb-visible' ? forms.slice(1) : forms;
@@ -55,7 +57,7 @@ export function CurrentPractice({ userId, language, current }: {
       const { session } = practice;
       if ((session.language ?? 'en') !== language) return 'other-language';
       const filled = await localCount(userId, session, signal, loading);
-      return { mode: session.mode, filled, total: session.mode === 'verb-image' ? 3 : 2, callOpen: practice.callState !== 'none' };
+      return { mode: session.mode, filled, total: session.mode === 'situations' ? situationIds.length : session.mode === 'verb-image' ? 3 : 2, callOpen: practice.callState !== 'none' };
     }
     void Promise.resolve().then(read).then(value => {
       if (!signal.aborted) setResult(value);
@@ -73,7 +75,7 @@ export function CurrentPractice({ userId, language, current }: {
       'Ta dernière leçon était en anglais. Pour la reprendre, choisis Anglais dans la section Apprentissage des préférences.')}
   </Notice>;
   const mode = result === 'empty' ? 'verb-image' : result.mode;
-  const item = MODES.find(candidate => candidate.id === mode)!;
+  const item = lessonModes(language).find(candidate => candidate.id === mode)!;
   const filled = result === 'empty' ? null : result.filled;
   return <div className="practice-summary" data-mode={mode}>
     <Icon name="progress" size={42} />
@@ -87,7 +89,8 @@ export function CurrentPractice({ userId, language, current }: {
       {filled === null ? <p>{text('No draft is available on this device.', 'Aucun brouillon sur cet appareil.')}</p> : <>
         <div className="practice-fields" aria-hidden="true">{Array.from({ length: result.total }, (_, index) =>
           <span key={index} data-filled={index < filled} />)}</div>
-        <p>{french ? `Champs remplis sur cet appareil : ${filled} sur ${result.total}.`
+        <p>{mode === 'situations' ? `Scènes terminées sur cet appareil : ${filled} sur ${result.total}.`
+          : french ? `Champs remplis sur cet appareil : ${filled} sur ${result.total}.`
           : `${filled} of ${result.total} fields filled on this device.`}</p>
       </>}
       {result.callOpen && <Notice tone="warning">{text('Check your previous call in the lesson.', 'Vérifie l’état de ton dernier appel dans la leçon.')}</Notice>}

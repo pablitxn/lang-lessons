@@ -22,6 +22,23 @@ pronunciation guides and coaching. Switching back restores the English interface
 | Drafts, photos and progress | Canonical account + mode + language sessions; existing IndexedDB scope retained |
 | Professor views and feedback | Language attribution on sessions/results and Spanish French feedback |
 
+## French-only role play
+
+The fourth French tab, [Situations](../content/fr/situations/README.md), is
+guided conversational practice. The shared English inventory stays at three
+lessons. The router waits for the account language before following a direct
+link. The application client, request handlers and database require French
+for this mode. The `2026-12-26-french-situations` migration replaces the mode
+constraint without rewriting earlier sessions.
+
+The lesson shares authenticated entry, draft flushing, account-scoped recovery
+and the main navigation guard. Local authored choices track the scene and step.
+They do not grant graded evidence or a live tutor segment. **Parler** offers
+browser dictation or local recording with explicit self-review. Both are opt-in
+per turn. The speech controller stops on interruption, visibility loss, scene
+change, preferences, exit and unmount. An unanswered permission request that
+succeeds later releases its tracks immediately.
+
 ## Compatibility and lifecycle
 
 The additive `2026-10-24-learning-language` migration adds a constrained language
@@ -45,9 +62,10 @@ reviewed language-aware rollback; do not delete or relabel learner history.
 ## Verification
 
 Run `npm run check` for behavior, content, type and production build checks.
-Run `node scripts/smoke-french.cjs 5184` against a running app with the supplied
-Playwright/Chrome tooling. The browser helper exercises actual rendering with
-simulated authenticated service responses and no provider allocation. Real SQL
+Run `node scripts/smoke-french.cjs 5174` and `node scripts/smoke-situations.cjs 5174`
+against a running development app with the supplied Playwright/Chrome tooling.
+The browser helpers exercise actual rendering with simulated authenticated
+service responses and no provider allocation. Real SQL
 integration tests use an explicitly disposable PostgreSQL database through
 `P2_DISPOSABLE_DATABASE_URL`; production data must never be their target.
 

@@ -18,6 +18,7 @@ const idleSnapshot = () => idleLifecycle;
 export interface ComposedLessonProps extends LessonModuleProps {
   writtenPractice?: import('../features/progress/written-snapshot').WrittenPracticeBinding;
   writtenActivity?: import('../features/progress/use-written-activity').WrittenActivityBinding;
+  practicePaused: boolean;
   connectionState: VoiceState; microphoneMuted: boolean; onStartVoice: () => void; onStopVoice: () => void;
   claimUtterance: (utteranceId: string) => void;
   sessionControls: ReactNode;
@@ -76,6 +77,7 @@ export function LessonSession({ mode, settings, preferencesOpen, renderLesson, f
     },
   }) : null);
   useEffect(() => {
+    if (mode === 'situations') return;
     lifecycle?.cancelPress();
     const abort = new AbortController(); availabilityRequest.current = abort;
     setAvailability(previous => previous.checking ? previous : { ready: false, checking: true, error: '' });
@@ -88,15 +90,16 @@ export function LessonSession({ mode, settings, preferencesOpen, renderLesson, f
       if (!abort.signal.aborted) setAvailability({ ready: false, checking: false, error: error instanceof Error ? error.message : 'Voice is unavailable. Please try again.' });
     });
     return () => { abort.abort(); if (availabilityRequest.current === abort) availabilityRequest.current = null; };
-  }, [availabilityAttempt, lifecycle]);
+  }, [availabilityAttempt, lifecycle, mode]);
   useEffect(() => {
+    if (mode === 'situations') return;
     const refresh = () => {
       const { state } = runtime.getSnapshot();
       if (!lifecycle?.getSnapshot().callStarting && (state === 'offline' || state === 'error')) setAvailabilityAttempt(value => value + 1);
     };
     window.addEventListener('focus', refresh);
     return () => window.removeEventListener('focus', refresh);
-  }, [lifecycle, runtime]);
+  }, [lifecycle, runtime, mode]);
   useEffect(() => {
     lifecycle?.activate();
     registerLifecycle?.(lifecycle);
@@ -154,7 +157,7 @@ export function LessonSession({ mode, settings, preferencesOpen, renderLesson, f
     </button>
   </div>;
   const lesson = renderLesson?.(mode, { settings, voice: runtime.voice, sessionId: runtime.sessionId, onComplete: () => {},
-    connectionState: state.state, microphoneMuted: state.muted, onStartVoice: start, onStopVoice: () => { if (lifecycle) void lifecycle.stop(); else runtime.pause(); },
+    practicePaused: preferencesOpen || lifecycleState.frozen, connectionState: state.state, microphoneMuted: state.muted, onStartVoice: start, onStopVoice: () => { if (lifecycle) void lifecycle.stop(); else runtime.pause(); },
     claimUtterance: runtime.claimUtterance, sessionControls, rootVoiceError: '' });
   return <div className="lesson-workspace">
     {lifecycleState.frozen && !lifecycleState.error && <LoadingStatus variant="saving">
@@ -163,8 +166,8 @@ export function LessonSession({ mode, settings, preferencesOpen, renderLesson, f
     <section className="lesson-panel" lang={text.lang} aria-label={text.exercise} tabIndex={0}>
       {lifecycle && <SessionExitDialog lifecycle={lifecycle} language={language} {...(onRetryExit && { onRetry: onRetryExit })} />}
       <div className="lesson-sheet panel" inert={lifecycleState.frozen}>
-        <VoiceStatus language={language} status={status} ready={state.state === 'ready'} active={restoredCall === 'none' && active}
-          controls={sessionControls} toggle={toggle} target={voiceStatusTarget} />
+        {mode !== 'situations' && <VoiceStatus language={language} status={status} ready={state.state === 'ready'} active={restoredCall === 'none' && active}
+          controls={sessionControls} toggle={toggle} target={voiceStatusTarget} />}
         {restoredCall !== 'none' && <Notice className="voice-notice" tone={restoredCallError ? 'error' : 'warning'}
           actions={<button className="quiet-button" disabled={restoredCallBusy} onClick={() => void resolveRestoredCall(false)}>{text.checkCall}</button>}>
           <p className="voice-call-error">{restoredCallError ? text.unconfirmed : status}</p>
