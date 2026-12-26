@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Icon } from '../../ui/Icon';
 import { replyLimit } from '../../content/situation-choices';
-import type { Turn } from './scenes';
+import type { Turn } from '../../content/situation-scenes';
 import type { RoleAudio } from './use-role-audio';
 
 const icons = {

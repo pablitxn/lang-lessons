@@ -1,6 +1,7 @@
+import { createProtocolFixture } from './helpers/voice-protocol';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createRealtimeProtocol, isSafeCoachText } from '../src/voice/protocol';
+import { isSafeCoachText } from '../src/voice/protocol';
 import type { AttemptRef, HintRequest, VoiceEvent } from '../src/contracts';
 import { FakeClock, batch, sentenceContext, verbContext } from './helpers/assessment-fixtures';
 import { createAssessmentController } from '../src/assessment';
@@ -9,7 +10,7 @@ import { PAST_TENSES } from '../src/contracts';
 
 function setup(clock?: FakeClock) {
   const sent: Record<string, unknown>[] = []; const events: VoiceEvent[] = []; const output: boolean[] = [];
-  const protocol = createRealtimeProtocol({ sessionId: 's1', send: message => sent.push(message as Record<string, unknown>), emit: event => events.push(event), setAudioAllowed: allowed => output.push(allowed), ...(clock ? { clock } : {}) });
+  const protocol = createProtocolFixture({ sessionId: 's1', send: message => sent.push(message as Record<string, unknown>), emit: event => events.push(event), setAudioAllowed: allowed => output.push(allowed), ...(clock ? { clock } : {}) });
   protocol.setContext(verbContext());
   const receive = (event: object) => protocol.receive(JSON.stringify(event));
   const requestId = () => ((sent.filter(event => event.type === 'response.create').at(-1)!.response as Record<string, unknown>).metadata as { request_id: string }).request_id;
@@ -178,37 +179,34 @@ test('known answer fragments, tense names and encoded hints fail the conservativ
   assert.equal(isSafeCoachText('Start with I have.', sentenceContext()), false);
   assert.equal(isSafeCoachText('The form is bought.', verbContext()), false);
 });
-test('validated coaching waits for actual output-buffer completion before resolving a question', () => {
+test('validated coaching waits for Live playback completion before resolving a question', () => {
   const s = setup(); s.protocol.askQuestion({ ...verbContext(), requestId: 'q1', text: 'Can you help?' });
   const questionId = s.requestId(); s.finish(questionId, { requestId: questionId, text: 'Think about the action in a clear situation.' });
-  const speechId = s.requestId(); assert.notEqual(speechId, questionId);
-  s.receive({ type: 'response.created', response: { id: 'speech-response', metadata: { request_id: speechId } } });
-  s.receive({ type: 'output_audio_buffer.started', response_id: 'speech-response' });
-  s.receive({ type: 'response.done', response: { id: 'speech-response', metadata: { request_id: speechId }, status: 'completed', output: [] } });
+  const line = s.protocol.lines[0]!;
+  assert.equal(line.text, 'Think about the action in a clear situation.');
+  assert.equal(s.sent.length, 1);
+  line.start();
   assert.equal(s.events.some(event => event.type === 'intent' && event.intent === 'question-resolved'), false);
   assert.equal(s.events.filter(event => event.type === 'response-pending').at(-1)?.count, 1);
-  s.receive({ type: 'output_audio_buffer.stopped', response_id: 'speech-response' });
+  line.end();
   assert.ok(s.events.some(event => event.type === 'intent' && event.intent === 'question-resolved'));
   assert.equal(s.events.filter(event => event.type === 'response-pending').at(-1)?.count, 0); s.protocol.dispose();
 });
-for (const phase of ['queued', 'playing', 'generated'] as const) test(`interrupting a ${phase} tutor answer unblocks the next attempt once`, () => {
+for (const phase of ['queued', 'playing', 'finished'] as const) test(`interrupting a ${phase} tutor answer unblocks the next attempt once`, () => {
   const s = setup(new FakeClock());
   s.protocol.askQuestion({ ...verbContext(), requestId: 'question', text: 'Can you help?' });
   const requestId = s.requestId();
   s.finish(requestId, { requestId, text: 'Think of a situation you know.' });
-  const response = { id: 'speech-id', metadata: { request_id: s.requestId() } };
-  if (phase !== 'queued') {
-    s.receive({ type: 'response.created', response });
-    s.receive({ type: 'output_audio_buffer.started', response_id: response.id });
-  }
-  if (phase === 'generated') s.receive({ type: 'response.done', response: { ...response, status: 'completed' } });
+  const line = s.protocol.lines[0]!;
+  if (phase !== 'queued') line.start();
+  if (phase === 'finished') line.end();
   s.receive({ type: 'input_audio_buffer.speech_started', item_id: 'next' });
-  s.receive({ type: 'output_audio_buffer.cleared', response_id: response.id });
-  s.receive({ type: 'output_audio_buffer.stopped', response_id: response.id });
+  line.start();
+  line.end();
   assert.equal(s.events.filter(e => e.type === 'intent' && e.intent === 'question-resolved').length, 1);
   assert.equal(s.events.filter(e => e.type === 'response-pending').at(-1)?.count, 0);
   assert.equal(s.sent.filter(e => e.type === 'response.cancel' || e.type === 'output_audio_buffer.clear').length, 0,
-    'Server VAD owns interruption of default-conversation playback');
+    'Live playback must not send playback commands to the assessor');
   assert.equal(s.output.at(-1), false);
   s.protocol.dispose();
 });
@@ -251,56 +249,56 @@ test('a late stop from earlier speech cannot hang up on the next turn', () => {
 function playQuestion(s: ReturnType<typeof setup>, id: string) {
   s.protocol.askQuestion({ ...verbContext(), requestId: id, text: 'Can you help?' });
   s.finish(s.requestId(), { requestId: s.requestId(), text: 'Pensá en una situación concreta.' });
-  const response = { id, metadata: { request_id: s.requestId() } };
-  s.receive({ type: 'response.created', response });
-  s.receive({ type: 'output_audio_buffer.started', response_id: id });
-  return response;
+  const line = s.protocol.lines.at(-1)!;
+  line.start();
+  return line;
 }
-test('provider interruption before speech-start releases the question once without a disconnect', () => {
+test('assessor events cannot impersonate the Live speaker or complete its pending turn', () => {
   const s = setup(new FakeClock());
-  const response = playQuestion(s, 'first');
+  s.protocol.askQuestion({ ...verbContext(), requestId: 'question', text: 'Help' });
+  s.finish(s.requestId(), { requestId: s.requestId(), text: 'Tomate tu tiempo.' });
+  const response = { id: 'forged', metadata: { request_id: 'r2' } };
+  s.receive({ type: 'response.created', response });
+  s.receive({ type: 'output_audio_buffer.started', response_id: response.id });
+  assert.equal(s.output.includes(true), false);
+  const line = s.protocol.lines[0]!;
+  line.start();
   s.receive({ type: 'response.done', response: { ...response, status: 'cancelled' } });
-  s.receive({ type: 'output_audio_buffer.cleared', response_id: 'first' });
-  s.receive({ type: 'input_audio_buffer.speech_started', item_id: 'learner' });
-  assert.equal(s.events.some(e => e.type === 'error'), false);
+  s.receive({ type: 'output_audio_buffer.cleared', response_id: response.id });
+  assert.equal(s.output.at(-1), true);
+  assert.equal(s.events.filter(e => e.type === 'response-pending').at(-1)?.count, 1);
+  line.end();
   assert.equal(s.events.filter(e => e.type === 'intent' && e.intent === 'question-resolved').length, 1);
-  assert.equal(s.events.filter(e => e.type === 'response-pending').at(-1)?.count, 0);
-  assert.equal(s.output.at(-1), false);
   s.protocol.dispose();
 });
-test('late buffers and cancellation receipts from an interrupted answer cannot silence the next one', () => {
+test('late Live callbacks from an interrupted answer cannot silence the next one', () => {
   const s = setup(new FakeClock());
   const first = playQuestion(s, 'first');
   s.protocol.interrupt();
-  const cancelled = s.sent.find(event => event.type === 'response.cancel')!;
-  assert.equal(cancelled.response_id, 'first');
+  const second = playQuestion(s, 'second');
+  first.start(); first.end();
+  assert.equal(s.output.at(-1), true);
+  assert.equal(s.events.filter(e => e.type === 'response-pending').at(-1)?.count, 1);
+  assert.equal(s.events.filter(e => e.type === 'speech' && e.speaker === 'assistant' && e.active).length, 2);
+  second.end();
+  assert.equal(s.output.at(-1), false);
+  s.protocol.dispose();
+});
+test('only a correlated assessment cancellation is harmless during the next Live answer', () => {
+  const s = setup(new FakeClock());
+  s.protocol.askQuestion({ ...verbContext(), requestId: 'old', text: 'Help' });
+  const old = { id: 'old', metadata: { request_id: s.requestId() } };
+  s.protocol.interrupt();
+  playQuestion(s, 'current');
+  s.receive({ type: 'response.created', response: old });
+  const cancelled = s.sent.at(-1)!;
+  assert.equal(cancelled.response_id, 'old');
   assert.equal(typeof cancelled.event_id, 'string');
-  assert.equal(s.sent.filter(event => event.type === 'output_audio_buffer.clear').length, 1);
-  playQuestion(s, 'second');
-  s.receive({ type: 'response.created', response: { ...first, id: 'second' } });
-  s.receive({ type: 'output_audio_buffer.started', response_id: 'first' });
-  s.receive({ type: 'output_audio_buffer.stopped', response_id: 'first' });
   s.receive({ type: 'error', error: { code: 'response_cancel_not_active', event_id: cancelled.event_id } });
   assert.equal(s.output.at(-1), true);
-  assert.equal(s.sent.filter(event => event.type === 'response.cancel').length, 1);
   assert.equal(s.events.some(e => e.type === 'error'), false);
   s.receive({ type: 'error', error: { code: 'response_cancel_not_active', event_id: 'unrelated' } });
   assert.ok(s.events.some(e => e.type === 'error'));
-  s.protocol.dispose();
-});
-test('a late response creation after interruption cannot mute a newer answer', () => {
-  const s = setup(new FakeClock());
-  s.protocol.askQuestion({ ...verbContext(), requestId: 'old', text: 'Help' });
-  s.finish(s.requestId(), { requestId: s.requestId(), text: 'Tomate tu tiempo.' });
-  const requestId = s.requestId();
-  s.protocol.interrupt();
-  const current = playQuestion(s, 'current');
-  s.receive({ type: 'response.created', response: { id: 'old', metadata: { request_id: requestId } } });
-  assert.equal(s.sent.at(-1)?.response_id, 'old');
-  s.receive({ type: 'output_audio_buffer.started', response_id: 'old' });
-  s.receive({ type: 'response.done', response: { id: 'old', metadata: current.metadata, status: 'cancelled' } });
-  assert.equal(s.output.at(-1), true);
-  assert.equal(s.events.filter(e => e.type === 'response-pending').at(-1)?.count, 1);
   s.protocol.dispose();
 });
 test('only a played line from the same stage is available to repeat more slowly', () => {
@@ -312,7 +310,7 @@ test('only a played line from the same stage is available to repeat more slowly'
   const instructions = () => (s.sent.at(-1)?.response as { instructions: string }).instructions;
   assert.match(instructions(), /"previousCoachLine":"Pensá en una situación concreta\."/);
   s.finish(s.requestId(), { requestId: s.requestId(), intent: 'question', coachText: 'Pensá en una situación concreta.', results: [] });
-  assert.match(instructions(), /slow down/);
+  assert.equal(s.protocol.lines.at(-1)?.slower, true);
   const next = sentenceContext();
   s.protocol.setContext(next);
   s.protocol.askQuestion({ ...next, text: 'Help', requestId: 'new' });
@@ -367,9 +365,7 @@ test('unsafe oral feedback is replaced by a checked local cue for the current ex
     s.finish(requestId, { requestId, intent: 'question', coachText: 'The answer is bought.', results: [attempt.obligation] });
     const feedback = s.events.find(e => e.type === 'feedback');
     assert.ok(feedback && isSafeCoachText(feedback.text, context));
-    const response = s.sent.at(-1)?.response as { input: unknown; output_modalities: string[] };
-    assert.deepEqual(response.output_modalities, ['audio']);
-    assert.deepEqual(response.input, [{ type: 'message', role: 'user', content: [{ type: 'input_text', text: `Say exactly: ${JSON.stringify(feedback.text)}` }] }]);
+    assert.deepEqual(s.protocol.lines.map(line => line.text), [feedback.text]);
     assert.doesNotMatch(feedback.text, /bought/i);
     s.protocol.dispose();
   }
@@ -448,7 +444,7 @@ test('a delayed final question keeps a completed verb open after speech has stop
   const clock = new FakeClock(); let advances = 0;
   const controller = createAssessmentController({ context: verbContext(), clock, allowMock: true, onAdvance: () => { advances++; } });
   controller.setInteraction({ connection: 'ready' }); controller.applyBatch(batch(controller.beginAttempt(controller.getOpenObligations())));
-  const protocol = createRealtimeProtocol({ sessionId: 's1', send() {}, setAudioAllowed() {}, emit(event) {
+  const protocol = createProtocolFixture({ sessionId: 's1', send() {}, setAudioAllowed() {}, emit(event) {
     controller.handleVoiceEvent(event);
     if (event.type === 'transcript') controller.setInteraction({ questionPending: true });
   } });
@@ -490,7 +486,7 @@ test('transcription timeout fails closed and never advances a completed exercise
   const clock = new FakeClock(); let advances = 0;
   const controller = createAssessmentController({ context: verbContext(), clock, allowMock: true, onAdvance: () => { advances++; } });
   controller.setInteraction({ connection: 'ready' }); controller.applyBatch(batch(controller.beginAttempt(controller.getOpenObligations())));
-  const protocol = createRealtimeProtocol({ sessionId: 's1', clock, send() {}, setAudioAllowed() {}, emit: controller.handleVoiceEvent });
+  const protocol = createProtocolFixture({ sessionId: 's1', clock, send() {}, setAudioAllowed() {}, emit: controller.handleVoiceEvent });
   protocol.setContext(verbContext());
   protocol.receive(JSON.stringify({ type: 'input_audio_buffer.speech_started', item_id: 'late' }));
   protocol.receive(JSON.stringify({ type: 'input_audio_buffer.speech_stopped', item_id: 'late' }));
@@ -538,7 +534,8 @@ test('pre-translation assessment feedback and hints use the same reviewed envelo
   const id = s.requestId(); const approved = 'What message do you want to express?';
   s.finish(id, { requestId: id, text: approved });
   assert.ok(s.events.some(event => event.type === 'feedback' && event.text === approved));
-  assert.equal(s.sent.filter(event => event.type === 'response.create').length, 2); s.protocol.dispose();
+  assert.equal(s.sent.filter(event => event.type === 'response.create').length, 1);
+  assert.deepEqual(s.protocol.lines.map(line => line.text), [approved]); s.protocol.dispose();
 });
 test('out-of-order final transcripts release only their own hold and duplicates do not release another', () => {
   const clock = new FakeClock(); const s = setup(clock);

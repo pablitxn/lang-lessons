@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 import { createLivePlayback } from '../src/voice/live';
 import { createRealtimeProtocol } from '../src/voice/protocol';
-import { holdSpeech, type TutorCues } from '../src/voice/tutor-cues';
+import { holdSpeech, type createLiveBuffer } from '../src/voice/live-audio';
 import type { ExerciseContext, VoiceEvent } from '../src/contracts';
 import { FakeClock, sentenceContext, verbContext } from './helpers/assessment-fixtures';
 
@@ -12,13 +12,13 @@ function sentence(stage: 'translation' | 'explanation' | 'complete') {
   return { ...task, stage };
 }
 
-function setup(t: TestContext, task: ExerciseContext = sentence('explanation'), peer = {}, cues?: TutorCues) {
+function setup(t: TestContext, task: ExerciseContext = sentence('explanation'), peer = {}, buffer?: ReturnType<typeof createLiveBuffer>) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const events: VoiceEvent[] = [];
   const player: boolean[] = [];
   const sent: { requestId: string; previousCoachLine?: string }[] = [];
   const instructions: string[] = [];
-  const live = createLivePlayback({ peer: peer as RTCPeerConnection, ...(cues && { cues }), started() {}, failed: assert.fail,
+  const live = createLivePlayback({ peer: peer as RTCPeerConnection, ...(buffer && { buffer }), started() {}, failed: assert.fail,
     interrupted: () => protocol.interrupt(), send: m => instructions.push(JSON.stringify(m)) });
   let advance = false;
   const protocol = createRealtimeProtocol({ sessionId: task.sessionId, playback: live.playback, clock: new FakeClock(),
@@ -31,7 +31,7 @@ function setup(t: TestContext, task: ExerciseContext = sentence('explanation'), 
   protocol.setContext(task);
   const data = (e: object) => live.receive(JSON.stringify(e));
   const receive = (e: object) => protocol.receive(JSON.stringify(e));
-  data({ type: 'session.started', session: { id: 'live_fixture', model: 'gpt-live-1.1' } });
+  data({ type: 'session.started', session: { id: 'live_fixture', model: 'gpt-live-1.2', audio: { output: { voice: 'calandria' } } } });
   let time = 0;
   function delta(text: string, side = 'output', start = time) {
     time = start + 100;
@@ -212,7 +212,7 @@ for (const outcome of ['release', 'timeout', 'cancel']) {
         ['mic', { type: 'media-source', kind: 'audio', audioLevel: loud ? 0.1 : 0, timestamp: time += 40 }],
       ]),
     }, {
-      play() { return undefined; }, dispose() {},
+      dispose() {},
       hold: () => ({ release() { released++; return true; }, discard() { discarded++; }, delayMs: 600 }),
     });
     f.delta('Pregunta', 'input');

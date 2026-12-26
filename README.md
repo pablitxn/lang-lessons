@@ -48,13 +48,16 @@ See [French curriculum](content/fr/README.md) and [parity contract](docs/french-
 Open **Situations** in French or visit `#/situations` with French selected.
 Select the scene title to change locations. Each of the five scenes has a mission,
 three decisions and a short French recap. **Écouter** plays the character's
-current line. Type a reply or select **Parler** on any turn.
+current line through GPT-Live 1.2. Type a reply or select **Parler** on any turn.
+Listening or submitting a spoken turn can incur a new Live charge. Opening a
+scene, typing and resuming a draft stay silent. Written play remains available
+if the voice service is unavailable.
 
 - **Dicter** uses browser speech recognition in French, where available. The
   browser may process voice online. Edit or discard the text before sending.
 - **M’enregistrer** records up to 30 seconds locally. Replay your recording and
   choose the closest example yourself. The app discards the recording when you
-  leave the step. There is no pronunciation grade or paid tutor call.
+  leave the step. This exercise has no pronunciation grade.
 - **Un indice** reveals a Spanish cue and an optional French example. The local
   dialogue recognizes common formulations and can ask for clarification. If
   your phrasing is unfamiliar, try again or choose a suggested expression.
@@ -259,24 +262,24 @@ screen alone makes no paid provider request. Check the
 project's model access, credit balance and enforced monthly spend limit first.
 An alert alone does not cap spending, and even enforced limits can allow a small
 overrun while enforcement propagates. See the [official spend-limit guide](https://developers.openai.com/api/docs/guides/spend-limits).
-The tutor uses [GPT-Live 1.1](https://developers.openai.com/api/docs/models/gpt-live-1.1)
+The tutor uses [GPT-Live 1.2](https://developers.openai.com/api/docs/models/gpt-live-1.2)
 and Calandria over a single WebRTC connection. A separate server-side
 `gpt-realtime-2.1` assessor hears the same speech and grades oral exercises.
 Once a translation is accepted, Live can answer spoken grammar questions
 and respond to explanations while that assessment is still running.
 Only the assessor can grant credit. A late verdict does not restart a
 reply the learner has already interrupted.
-The browser can play 33 verified Calandria lines on demand. After accepting
-an English translation, it can prepare a matching teaching point while
-the learner speaks and play it on a pause. Each selected file costs
-12–36 kB on first download. Open questions, slower repeats and fallback
-use Live. These coaching lines cannot award credit or advance the lesson.
-The [mobile call measurements](docs/evidence/2026-12-13-mobile-tutor.md)
-separate audio latency from assessment message size.
-Both services and input transcription can incur charges. The server overrides are
-`OPENAI_LIVE_MODEL` for conversation and `OPENAI_REALTIME_MODEL` for assessment.
-The broker needs outbound HTTPS and WebSocket access to OpenAI. Keep the
-`/api/realtime/session/events` response streaming through any reverse proxy.
+Every tutor utterance, including a reviewed hint, correction, stage prompt
+or slow repeat, comes from the same Live session. There are no prerecorded
+tutor lines or alternate speech models. A session must confirm the exact
+model before the app marks the call ready. See the [voice verification
+notes](docs/evidence/2026-12-26-live-1-2.md) for the scope of the tests.
+Live sessions, assessment and input transcription can incur charges.
+The spoken model is fixed in source. The server can select the independent
+assessor through `OPENAI_REALTIME_MODEL`.
+The broker needs outbound HTTPS and WebSocket access to OpenAI. Keep
+`/api/realtime/session/events` and `/api/realtime/situation-speech` streaming
+through any reverse proxy.
 
 Authenticated practice requires PostgreSQL and an administrator-provisioned account.
 Docker is optional; no OAuth redirect or public tunnel is provisioned by the app.
@@ -344,8 +347,9 @@ the sound panel. Physical speakers and microphone quality require device testing
 The lesson entry helper checks fast touch navigation, data saver, delayed
 authorization and restoration of the saved picture and draft. It accepts one
 development or preview port and defaults to 5174.
-The Situations helper checks all five scenes, audio decoding, dictation and local
-recording with synthetic input, plus switching and draft recovery.
+The Situations helper checks all five scenes, streamed PCM playback, voice
+unavailability, dictation and local recording with synthetic input, plus
+switching and draft recovery. It mocks the voice service.
 The continuity helper checks direct entry, reload and return for the three
 shared exercises, including draft/identity/photo preservation and no written-only
 resume/finalize controls or audio requests.

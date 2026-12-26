@@ -1,4 +1,4 @@
-import type { SituationId, FollowUpId } from '../../content/situation-choices';
+import type { SituationId, FollowUpId } from './situation-choices';
 
 type Line = string | ((answers: readonly string[]) => string);
 export interface Choice {

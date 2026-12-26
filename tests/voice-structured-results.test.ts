@@ -1,7 +1,7 @@
+import { createProtocolFixture } from './helpers/voice-protocol';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { AttemptRef, HintRequest, VoiceEvent } from '../src/contracts';
-import { createRealtimeProtocol } from '../src/voice/protocol';
 import { FakeClock, verbContext } from './helpers/assessment-fixtures';
 
 const resultFunction = 'report_lesson_result';
@@ -19,7 +19,7 @@ function array(value: unknown): unknown[] {
 function fixture() {
   const sent: Record<string, unknown>[] = [];
   const events: VoiceEvent[] = [];
-  const protocol = createRealtimeProtocol({ sessionId: context.sessionId, clock: new FakeClock(),
+  const protocol = createProtocolFixture({ sessionId: context.sessionId, clock: new FakeClock(),
     send: message => sent.push(object(message)), emit: event => events.push(event), setAudioAllowed() {} });
   protocol.setContext(context);
   const receive = (event: object) => protocol.receive(JSON.stringify(event));
@@ -121,7 +121,7 @@ test('a pure spoken question can omit the checklist but cannot certify or reject
     const id = f.assess([pronunciation, { ...pronunciation, obligation: 'meaning' }]);
     f.finish(id, [tool({ requestId: id, intent: 'question', coachText: '¿Qué significa el verbo?', results: [] })]);
     assert.deepEqual(assessments(f.events)[0]!.batch.results.map(item => item.status), ['uncertain', 'uncertain']);
-    assert.deepEqual(f.latest().output_modalities, ['audio']);
+    assert.equal(f.protocol.lines.at(-1)?.text, '¿Qué significa el verbo?');
     assert.equal(f.events.some(event => event.type === 'error'), false);
   } finally { f.protocol.dispose(); }
 });
@@ -174,7 +174,8 @@ for (const position of ['before', 'after'] as const) test(`an inert assistant pr
     assert.equal(assessments(f.events)[0]!.batch.results[0]!.status, 'accepted');
     assert.equal(f.events.some(event => event.type === 'error' || event.type === 'feedback'), false);
     assert.doesNotMatch(JSON.stringify(f.events), /PRIVATE_UNVALIDATED_PREAMBLE/);
-    assert.equal(f.requests().length, 1, 'An unvalidated preamble must not schedule speech');
+    assert.equal(f.requests().length, 1);
+    assert.equal(f.protocol.lines.length, 0, 'An unvalidated preamble must not schedule speech');
   } finally { f.protocol.dispose(); }
 });
 
@@ -261,19 +262,14 @@ test('structured results retain exercise and latest-attempt correlation', () => 
   } finally { f.protocol.dispose(); }
 });
 
-test('validated coaching schedules tool-free audio rather than another structured function', () => {
+test('validated coaching goes to Live without requesting speech from the assessor', () => {
   const f = fixture();
   try {
     f.protocol.askQuestion({ ...context, requestId: 'question-fixture', text: 'Can you guide me?' });
     const id = f.requestId();
     f.finish(id, [tool({ requestId: id, text: 'Think about a situation you know.' })]);
     assert.equal(f.events.some(event => event.type === 'feedback'), true);
-    const speech = f.latest();
-    assert.deepEqual(speech.output_modalities, ['audio']);
-    assert.equal(speech.conversation, 'auto');
-    assert.match(String(speech.instructions), /verbatim/);
-    assert.match(String(speech.instructions), /warm.*attentive/);
-    assert.deepEqual(speech.tools, []);
-    assert.equal(speech.tool_choice, 'none');
+    assert.equal(f.requests().length, 1);
+    assert.deepEqual(f.protocol.lines.map(line => line.text), ['Think about a situation you know.']);
   } finally { f.protocol.dispose(); }
 });

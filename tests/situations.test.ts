@@ -4,14 +4,14 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { hasAllEvidence, isLessonMode, requiredObligations } from '../src/contracts';
 import { situationChoices, situationIds, followUpSteps, type SituationId } from '../src/content/situation-choices';
-import { scenes } from '../src/features/situations/scenes';
+import { scenes } from '../src/content/situation-scenes';
 import { afterReply, lineFor, newScenes, respond, turnFor, writingNote } from '../src/features/situations/dialogue';
 import { parseWrittenSnapshot } from '../src/features/progress/written-snapshot-store';
 import { parseSettings } from '../src/platform/settings-store';
 import { DEFAULT_SETTINGS } from '../src/contracts/settings';
 import { createApplicationClient } from '../src/platform/application-client';
 import photos from '../content/fr/situations/asset-ledger.json' with { type: 'json' };
-import audio from '../content/fr/situations/audio.json' with { type: 'json' };
+import { situationLines } from '../src/content/situation-lines';
 
 const { assets } = photos;
 const identity = { sessionId: 'session', exerciseId: 'roleplay', generation: 1 };
@@ -19,7 +19,7 @@ const scope = { userId: 'learner', sessionId: identity.sessionId };
 const progress = (id: SituationId, answers: string[] = []) => ({ id, answers, draft: '' });
 const hash = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
 
-test('each authored branch is playable and ends with a local spoken conclusion', () => {
+test('each authored branch is playable and has an authorized Live line for each turn and conclusion', () => {
   const spoken = new Set<string>();
   const questions = new Set<string>();
   function visit(id: SituationId, answers: string[] = []) {
@@ -63,12 +63,8 @@ test('each authored branch is playable and ends with a local spoken conclusion',
   }
   for (const scene of situationIds) visit(scene);
   assert.deepEqual([...questions].sort(), Object.keys(followUpSteps).sort());
-  assert.deepEqual([...spoken].sort(), Object.keys(audio).sort());
-  for (const clip of Object.values(audio)) {
-    assert.match(clip.file, /^[a-z]+-\d+-[a-f0-9]{8}\.m4a$/);
-    assert.equal(hash('public/sounds/situations/' + clip.file), clip.sha256);
-    assert.equal(clip.file.slice(-12, -4), clip.sha256.slice(0, 8));
-  }
+  assert.equal(spoken.size, 34);
+  assert.deepEqual([...spoken].sort(), [...situationLines.values()].map(item => item.text).sort());
 });
 
 test('each scene has one reviewed local photo with rights, provenance and accessible cues', () => {

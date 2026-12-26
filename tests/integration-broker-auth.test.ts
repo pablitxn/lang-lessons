@@ -52,7 +52,7 @@ test('authenticated broker binds canonical segments and durable release receipts
       stop() {},
     });
     async function launch() {
-      const server = createRealtimeServer({ enabled: true, apiKey: 'synthetic-no-network', model: 'fixture', allowedOrigins: [origin], maxDurationSeconds: 600 }, provider, undefined, learningNodeBridge({ origin, brokerAuthority: authority } as LearningHttpServices, origin), authority, undefined, fixtureAssessment);
+      const server = createRealtimeServer({ enabled: true, apiKey: 'synthetic-no-network', model: 'gpt-live-1.2', allowedOrigins: [origin], maxDurationSeconds: 600 }, provider, undefined, learningNodeBridge({ origin, brokerAuthority: authority } as LearningHttpServices, origin), authority, undefined, fixtureAssessment);
       servers.push(server); server.listen(0, '127.0.0.1'); await once(server, 'listening');
       const address = server.address(); assert.ok(address && typeof address !== 'string'); return `http://127.0.0.1:${address.port}`;
     }

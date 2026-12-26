@@ -3,7 +3,7 @@ import { readBoundedJsonResponse } from '../platform/bounded-json';
 import { assessSpelling } from '../assessment/spelling';
 import { createRealtimeTelemetry, type RealtimeTelemetry } from './telemetry';
 import { connectAssessment, createLivePlayback } from './live';
-import { createTutorCues } from './tutor-cues';
+import { createLiveBuffer } from './live-audio';
 import { createRealtimeProtocol, isObject, type RealtimeProtocol } from './protocol';
 
 export interface RealtimeDependencies {
@@ -205,7 +205,7 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
             if (error) reject(error); else resolve();
           }
           signalStarted = () => finish();
-          channel.onopen = () => { if (!resource.live) finish(); };
+          // A connected channel is insufficient until Live confirms the model.
           // A channel can fail before the offer is sent or after the handshake
           // resolves but before connect resumes. Invalidate the attempt in both cases.
           channel.onerror = () => {
@@ -236,7 +236,7 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
           || Number(payload.maxDurationSeconds) < 1 || Number(payload.maxDurationSeconds) > TIMING.maxVoiceSessionSeconds
           || typeof payload.releaseToken !== 'string' || !/^[A-Za-z0-9_-]{32,128}$/.test(payload.releaseToken)) throw new Error('The voice broker returned an invalid session.');
         resource.releaseToken = payload.releaseToken;
-        if (payload.provider !== undefined && payload.provider !== 'live') throw new Error('Unsupported voice provider.');
+        if (payload.provider !== 'live') throw new Error('Unsupported voice provider.');
         if (!current(resource)) throw new DOMException('Session cancelled.', 'AbortError');
         if (typeof payload.telemetryReceipt === 'string' && /^[a-f0-9]{64}$/.test(payload.telemetryReceipt)) {
           resource.telemetry = createRealtimeTelemetry({ endpoint: new URL('/api/realtime/telemetry', endpoint).href,
@@ -250,7 +250,7 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
           if (!current(resource)) return;
           // The assessor can hear the first words before the independent Live
           // handshake finishes. A connecting lesson cannot claim a turn yet.
-          if (resource.live && !resource.ready) {
+          if (!resource.ready) {
             let event: unknown;
             try { event = JSON.parse(raw); } catch { event = null; }
             const queue = resource.startupEvents ??= { lines: [], length: 0 };
@@ -264,22 +264,20 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
           resource.telemetry?.receive(raw);
           resource.protocol?.receive(raw);
         };
-        if (payload.provider === 'live') {
-          resource.live = createLivePlayback({
-            peer, send, started: signalStarted, cues: createTutorCues(deps.fetch),
-            microphoneEnabled: () => stream.getAudioTracks().some(track => track.enabled),
-            interrupted: () => { if (current(resource)) resource.protocol?.interrupt(); },
-            failed: () => failure(resource, 'Live voice disconnected. Reconnect to continue your lesson.'),
-          });
-        }
+        resource.live = createLivePlayback({
+          peer, send, started: signalStarted, buffer: createLiveBuffer(),
+          microphoneEnabled: () => stream.getAudioTracks().some(track => track.enabled),
+          interrupted: () => { if (current(resource)) resource.protocol?.interrupt(); },
+          failed: () => failure(resource, 'Live voice disconnected. Reconnect to continue your lesson.'),
+        });
         resource.protocol = createRealtimeProtocol({ sessionId: resource.sessionId, lesson,
           observeRequest(id, operation) { resource.telemetry?.start(id, operation); },
-          ...(resource.live && { playback: resource.live.playback }),
-          send: resource.live ? connectAssessment({
+          playback: resource.live.playback,
+          send: connectAssessment({
             endpoint: endpoint.href, releaseToken: payload.releaseToken, fetch: deps.fetch,
             signal: resource.controller.signal, receive,
             failed: () => failure(resource, 'The speech assessment connection was lost. Reconnect to continue your lesson.'),
-          }) : send,
+          }),
           emit(event) {
             if (!current(resource)) return;
             if (event.type === 'error') failure(resource, event.message, event.code);
@@ -296,8 +294,7 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
         if (context?.sessionId === resource.sessionId) resource.protocol.setContext(context);
         channel.onmessage = event => {
           if (current(resource) && typeof event.data === 'string') {
-            if (resource.live) resource.live.receive(event.data);
-            else receive(event.data);
+            resource.live?.receive(event.data);
           }
         };
         await peer.setRemoteDescription({ type: 'answer', sdp: payload.sdp });

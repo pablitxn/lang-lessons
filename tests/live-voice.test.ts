@@ -6,7 +6,7 @@ import { createRealtimeProtocol } from '../src/voice/protocol';
 import { verbContext } from './helpers/assessment-fixtures';
 import type { VoiceEvent } from '../src/contracts';
 
-const start = { type: 'session.started', session: { id: 'live_fixture', model: 'gpt-live-1.1' } };
+const start = { type: 'session.started', session: { id: 'live_fixture', model: 'gpt-live-1.2' } };
 const delta = (text: string, ms: number) => ({
   type: 'session.output_transcript.delta', delta: text, start_ms: ms, end_ms: ms + 100,
 });

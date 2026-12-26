@@ -7,7 +7,7 @@ has three decisions. The last response reflects the chosen branch.
 
 ## Editing the dialogue
 
-The [scene scripts](../../../src/features/situations/scenes.ts) contain the
+The [scene scripts](../../../src/content/situation-scenes.ts) contain the
 missions, turn-specific prompts, intent patterns, example phrases and teaching
 notes. [Dialogue handling](../../../src/features/situations/dialogue.ts) normalizes
 common French time expressions and handles requests to repeat, partial orders and
@@ -31,39 +31,25 @@ images at low priority. A photo depicts the setting. The pictured people do not
 represent the fictional characters. No generative photo edits were used.
 The small profile avatars use the app's existing credited collection.
 
-[Speech inventory](audio.json) maps exact authored lines to 34 content-addressed,
-mono 24 kHz AAC-LC clips. They were synthesized offline using Piper 1.9.2 with
-French medium voices, spelling out numbers, times and prices before synthesis.
-The clips were normalized, encoded and checked by ear. New or changed lines
-need a new local recording, an updated inventory and another listening check.
-The browser loads the selected clip on demand. No model files ship in the app.
+The [line inventory](../../../src/content/situation-lines.ts) enumerates the
+34 authored lines, including follow-up questions and alternate endings.
+The player sends only the current session ID and an authored line ID when
+the learner taps **Écouter** or submits a spoken turn. Each playback starts
+a new GPT-Live 1.2 WebSocket session. Brise voices the station, hotel and
+café. Sillage voices the bakery and hair salon. No prerecorded speech ships
+with the app. A failed request leaves the French text available.
 
-To extend a scene, keep the speaker ID from the inventory. Start with a
-0.16 s sentence pause and a length scale of 1.05 for the station, 0.98 for
-the hotel, 1.03 for the bakery, 1.04 for the café or 1.09 for the salon.
-Adjust pauses and speed after listening. Use the same FFmpeg audio settings
-to keep playback levels consistent across turns.
-
-```sh
-ffmpeg -i line.wav -af 'highpass=f=70,loudnorm=I=-18:LRA=7:TP=-2' \
-  -ar 24000 -ac 1 -c:a aac -b:a 64k -movflags +faststart line.m4a
-```
-
-- Station and hotel clips use [SIWIS](https://huggingface.co/rhasspy/piper-voices/blob/main/fr/fr_FR/siwis/medium/MODEL_CARD).
-  J. Yamagishi, P.-E. Honnet, P. Garner and A. Lazaridis (2017),
-  [The SIWIS French Speech Synthesis Database](https://doi.org/10.7488/ds/1705),
-  University of Edinburgh. The clips use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- Bakery, café and phone clips use [UPMC](https://huggingface.co/rhasspy/piper-voices/blob/main/fr/fr_FR/upmc/medium/MODEL_CARD).
-  The speech corpora from ISIR, Université Pierre et Marie Curie, are
-  [Jessica](https://github.com/marytts/upmc-jessica-data) for the café and
-  [Pierre](https://github.com/marytts/upmc-pierre-data) for the two other scenes.
-  These clips use [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-
-The credits apply to the respective media files. No endorsement is implied.
+The [broker](../../../server/situation-voice.ts) expands numbers, prices and
+times into French, confirms the model, voice and format, and checks transcript
+fragments against the selected line. It streams mono 24 kHz PCM to the browser
+without caching. New branches should keep their line IDs aligned across the
+server and client. Extend the spoken number map when introducing new values.
+Check every path with the offline tests. A real listening check requires
+explicit authorization for paid inference.
 
 ## Verification
 
-Run `node --import tsx --test tests/situations.test.ts` to traverse the authored
+Run `node --import tsx --test tests/situations.test.ts tests/situation-voice.test.ts` to traverse the authored
 paths and verify assets, snapshots and language guards. Follow the [browser
 setup](../../../README.md) to run `node scripts/smoke-situations.cjs 5174`.
 It exercises real Chromium rendering, recording and playback with a synthetic

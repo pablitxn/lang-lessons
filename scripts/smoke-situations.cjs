@@ -4,7 +4,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const { installLanguageSessions, chooseLanguage, home, storedSnapshot, defaults } = require('./smoke-french.cjs');
 
-const clips = Object.values(require('../content/fr/situations/audio.json'));
+const speechPath = '/api/realtime/situation-speech';
 const shots = process.env.EVIDENCE_DIR;
 const button = (page, name) => page.getByRole('button', { name, exact: typeof name === 'string' });
 const area = page => page.getByRole('textbox', { name: 'Ta réponse' });
@@ -57,6 +57,12 @@ async function installSpeech(context) {
     };
     const revoke = URL.revokeObjectURL;
     URL.revokeObjectURL = url => { fixture.revoked.push(url); revoke.call(URL, url); };
+    const startBuffer = AudioBufferSourceNode.prototype.start;
+    fixture.live = 0;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.buffer?.sampleRate === 24000 && this.buffer.length === 48000) fixture.live++;
+      return startBuffer.apply(this, args);
+    };
     const play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function () {
       this.addEventListener('playing', () => fixture.played.push(this.src), { once: true });
@@ -64,22 +70,20 @@ async function installSpeech(context) {
     };
   });
 }
-async function verifyAudio(page) {
-  // Decode the entire local inventory without playing it or starting a mic.
-  const durations = await page.evaluate(async files => {
-    const decoder = new OfflineAudioContext(1, 1, 24000);
-    return Promise.all(files.map(async file => {
-      const response = await fetch('/sounds/situations/' + file);
-      if (!response.ok) throw Error(file);
-      return (await decoder.decodeAudioData(await response.arrayBuffer())).duration;
-    }));
-  }, clips.map(clip => clip.file));
-  assert.ok(durations.every(seconds => Number.isFinite(seconds) && seconds > 0));
-}
-
 async function run(browser, origin) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const state = await installLanguageSessions(context, origin, { settings: { ...defaults, learningLanguage: 'fr', theme: 'system' } });
+  let failSpeech = false;
+  const spoken = [];
+  await context.route('**' + speechPath, async route => {
+    const { sessionId, lineId, ...other } = route.request().postDataJSON();
+    assert.deepEqual(other, {});
+    assert.equal(state.sessions.get(sessionId)?.mode, 'situations');
+    spoken.push(lineId);
+    if (failSpeech) return route.fulfill({ status: 503 });
+    return route.fulfill({ status: 200, headers: { 'Content-Type': 'audio/pcm;rate=24000', 'X-Voice-Model': 'gpt-live-1.2' },
+      body: Buffer.alloc(96000) });
+  });
   await installSpeech(context);
   const page = await context.newPage();
   const errors = [], payloads = [], voiceRequests = [];
@@ -109,9 +113,16 @@ async function run(browser, origin) {
     await page.getByText('Voir un exemple').click();
     await button(page, 'Masquer l’indice').click();
     await button(page, 'Écouter').click();
-    await page.waitForFunction(() => window.roleFixture.played.some(url => url.includes('/sounds/situations/gare-')));
+    await page.waitForFunction(() => window.roleFixture.live === 1);
+    assert.deepEqual(spoken, ['gare-1']);
+    assert.equal(await page.evaluate(() => window.__voiceTransportFixture.mediaCalls), 0);
     await button(page, 'Arrêter').click();
-    await verifyAudio(page);
+    failSpeech = true;
+    await button(page, 'Écouter').click();
+    await page.getByText(/La voix en direct est indisponible/).waitFor();
+    assert.deepEqual(spoken, ['gare-1', 'gare-1']);
+    assert.equal(await page.evaluate(() => window.roleFixture.live), 1);
+    failSpeech = false;
     await reply(page, 'Oui, réservez-moi une place.');
     await page.getByText(/pour quelle heure/).waitFor();
     await area(page).fill('À quelle heure arrive le train privé ?');
@@ -174,7 +185,8 @@ async function run(browser, origin) {
     assert.doesNotMatch(JSON.stringify(before), /transcription|corrigée/i);
     await button(page, 'Envoyer').click();
     await page.getByText(/Étape 3 sur 3/).waitFor();
-    await page.waitForFunction(() => window.roleFixture.played.some(url => url.includes('/sounds/situations/gare-5-')));
+    await page.waitForFunction(() => window.roleFixture.live === 1);
+    assert.equal(spoken.at(-1), 'gare-3');
     await button(page, 'Parler').click();
     await button(page, 'Dicter').click();
     await button(page, /Changer de situation/).click();
@@ -272,7 +284,8 @@ async function run(browser, origin) {
     await page.getByText(/Scènes terminées.*5 sur 5/).waitFor();
     await button(page, 'Fermer le suivi des progrès').click();
     assert.deepEqual(state.progress, []);
-    assert.deepEqual(voiceRequests, []);
+    assert.deepEqual(voiceRequests, Array(4).fill(speechPath));
+    assert.deepEqual(spoken, ['gare-1', 'gare-1', 'gare-3', 'hotel-2']);
     assert.ok(state.entries.every(entry => entry.language === 'fr' && entry.mode === 'situations'));
 
     // Switch through a shared lesson, then try the role play in a browser with no voice APIs.
@@ -304,7 +317,7 @@ async function run(browser, origin) {
     assert.deepEqual(state.failures, []);
     assert.deepEqual(state.transport.externalRequests, []);
     assert.deepEqual(errors, []);
-    console.log(JSON.stringify({ origin, status: 'passed', scenes: 5, viewports: 8, decodedClips: clips.length,
+    console.log(JSON.stringify({ origin, status: 'passed', scenes: 5, viewports: 8, mockSpeechRequests: spoken.length,
       evidence: 'Real Chromium, media playback, synthetic MediaStream and IndexedDB. Mock authentication, session server and dictation. No microphone or inference.' }));
   } catch (error) {
     await screenshot(page, 'failure');

@@ -76,12 +76,18 @@ test('French situations reenter the same open session without permission to star
     assert.equal(first.session.language, 'fr');
     assert.equal(first.callState, 'none');
     const { sessionId, revision } = first.session;
+    await f.broker.authorizeSituationSpeech!(alice, sessionId);
+    await assert.rejects(f.broker.authorizeSituationSpeech!({ userId: 'bob' }, sessionId), { code: 'not-found' });
+    await assert.rejects(f.broker.authorizeSituationSpeech!({ userId: 'professor' }, sessionId), { code: 'forbidden' });
     await assert.rejects(f.repository.commands.startCall({ sessionId, expectedRevision: revision, operationId: randomUUID() }), /invalid-input/);
     await assert.rejects(async () => f.enter('situations'), /invalid-input/);
     await assert.rejects(async () => f.repository.commands.create({ ...input, operationId: randomUUID(), language: 'en' }), /invalid-input/);
     await assert.rejects(f.pool.query("UPDATE learning_sessions SET language='en' WHERE id=$1", [sessionId]), /learning_sessions_mode_check/);
-    await f.enter('sentence');
+    const switched = await f.enter('sentence');
+    await assert.rejects(f.broker.authorizeSituationSpeech!(alice, sessionId), { code: 'conflict' });
+    await assert.rejects(f.broker.authorizeSituationSpeech!(alice, switched.session.sessionId), { code: 'not-found' });
     const again = await f.active.enter(alice, { ...input, operationId: randomUUID() });
+    await f.broker.authorizeSituationSpeech!(alice, sessionId);
     assert.equal(again.session.sessionId, sessionId);
     assert.equal(again.session.revision, revision);
   } finally { await f.cleanup(); }

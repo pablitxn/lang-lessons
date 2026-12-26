@@ -1,3 +1,4 @@
+import { assessmentStream, liveStarted } from './helpers/live-broker';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRealtimeVoiceAdapter, type RealtimeDependencies } from '../src/voice/realtime';
@@ -7,6 +8,7 @@ import { createSessionRuntime } from '../src/app/session-runtime';
 import { createSessionLifecycle } from '../src/app/session-lifecycle';
 
 function fixture() {
+  const assessment = assessmentStream();
   const events: VoiceEvent[] = [];
   const track = Object.assign(new EventTarget(), { readyState: 'live', enabled: true, stops: 0, stop() { this.stops++; } });
   const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
@@ -15,13 +17,15 @@ function fixture() {
     send(value: string) { this.sent.push(value); }, close() { this.closes++; this.onclose?.(); } };
   const peer = { ontrack: null, onconnectionstatechange: null as (() => void) | null, connectionState: 'connected', closes: 0,
     addTrack() {}, createDataChannel: () => channel, createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\noffer' }),
-    setLocalDescription: async () => {}, setRemoteDescription: async () => { channel.onopen?.(); }, close() { this.closes++; } };
+    setLocalDescription: async () => {}, setRemoteDescription: async () => { channel.onopen?.(); channel.onmessage?.({ data: liveStarted }); }, close() { this.closes++; } };
   const audio = { muted: true, autoplay: false, srcObject: null, pauses: 0, play: async () => {}, pause() { this.pauses++; } };
   let calls = 0; let releases = 0;
   const dependencies: RealtimeDependencies = {
     getUserMedia: async () => stream, createPeer: () => peer as unknown as RTCPeerConnection,
     createAudio: () => audio as unknown as HTMLAudioElement, origin: 'http://127.0.0.1:5174',
     fetch: async (url, init) => {
+      const response = assessment.handle(url, init);
+      if (response) return response;
       if (url === 'http://127.0.0.1:5174/api/realtime/session/end') {
         releases++;
         assert.deepEqual(JSON.parse(String(init?.body)), { releaseToken: 'fixture-release-token-00000000000000' });
@@ -30,10 +34,10 @@ function fixture() {
       }
       calls++; assert.equal(url, 'http://127.0.0.1:5174/api/realtime/session');
       assert.equal(new Headers(init?.headers).has('Authorization'), false);
-      return Response.json({ sdp: 'v=0\r\nanswer', maxDurationSeconds: 600, releaseToken: 'fixture-release-token-00000000000000' });
+      return Response.json({ provider: 'live', sdp: 'v=0\r\nanswer', maxDurationSeconds: 600, releaseToken: 'fixture-release-token-00000000000000' });
     },
   };
-  return { events, track, stream, channel, peer, audio, dependencies, calls: () => calls, releases: () => releases };
+  return { events, assessment, track, stream, channel, peer, audio, dependencies, calls: () => calls, releases: () => releases };
 }
 
 for (const outcome of ['ready', 'denied', 'stop', 'rejected', 'stale'] as const) {
@@ -46,7 +50,7 @@ for (const outcome of ['ready', 'denied', 'stop', 'rejected', 'stale'] as const)
     let posted: unknown;
     const fetcher = f.dependencies.fetch;
     f.dependencies.fetch = async (url, init) => {
-      if (!String(url).endsWith('/end')) posted = JSON.parse(String(init?.body)).segment;
+      if (String(url).endsWith('/session')) posted = JSON.parse(String(init?.body)).segment;
       return fetcher(url, init);
     };
     const offer = f.peer.createOffer;
@@ -103,7 +107,7 @@ test('typed spelling works before voice starts and after it stops without microp
   adapter.disconnect();
   await adapter.submit({ ...context, inputId: 'typed-2', kind: 'typed', text: 'buyed', attempts: [{ ...ref, attemptId: 'typed-2', revision: 2 }] });
   assert.equal(f.events.filter(event => event.type === 'assessment').at(-1)?.batch.results[0]?.status, 'incorrect');
-  assert.equal(media, 1); assert.equal(f.calls(), 1); assert.equal(f.channel.sent.length, 0);
+  assert.equal(media, 1); assert.equal(f.calls(), 1); assert.ok(f.channel.sent.every(raw => JSON.parse(raw).type === 'session.thinking.append'));
   assert.equal(f.events.some(event => event.type === 'error'), false);
 });
 test('offline typing rejects stale exercise identities and cannot certify oral obligations', async () => {
@@ -199,15 +203,14 @@ test('a delayed playback denial from an interrupted reply cannot disconnect a ne
   adapter.setContext(verbContext());
   await adapter.connect({ sessionId: 's1', signal: new AbortController().signal });
   const receive = (message: object) => f.channel.onmessage!({ data: JSON.stringify(message) });
-  const metadata = () => JSON.parse(f.channel.sent.at(-1)!).response.metadata;
+  let at = 0;
   for (const id of ['first', 'second']) {
     await adapter.askQuestion!({ ...verbContext(), requestId: id, text: 'Help?' });
-    const request = metadata();
-    receive({ type: 'response.done', response: { id: `answer-${id}`, metadata: request, status: 'completed', output: [
+    const request = { request_id: f.assessment.requests.at(-1)!.requestId };
+    await f.assessment.receive({ type: 'response.done', response: { id: `answer-${id}`, metadata: request, status: 'completed', output: [
       { type: 'function_call', name: 'report_lesson_result', arguments: JSON.stringify({ requestId: request.request_id, text: 'Pensá en la acción.' }) },
     ] } });
-    receive({ type: 'response.created', response: { id, metadata: metadata() } });
-    receive({ type: 'output_audio_buffer.started', response_id: id });
+    receive({ type: 'session.output_transcript.delta', start_ms: at, end_ms: at += 100, delta: 'Pensá en la acción.' });
     if (id === 'first') adapter.interrupt();
   }
   failed[0]!(); await Promise.resolve();
@@ -322,7 +325,7 @@ test('SDP preparation and broker exchange do not consume the data channel connec
   f.peer.createOffer = () => { offerReady(); return new Promise(resolve => { finishOffer = resolve; }); };
   const fetcher = f.dependencies.fetch;
   f.dependencies.fetch = (url, init) => {
-    if (String(url).endsWith('/end')) return fetcher(url, init);
+    if (!String(url).endsWith('/session')) return fetcher(url, init);
     requestReady(); return new Promise(resolve => { finishRequest = resolve; });
   };
   const adapter = createRealtimeVoiceAdapter({ dependencies: f.dependencies });
@@ -331,7 +334,7 @@ test('SDP preparation and broker exchange do not consume the data channel connec
   await preparing; t.mock.timers.tick(10000);
   finishOffer({ type: 'offer', sdp: 'v=0\r\noffer' });
   await requesting; t.mock.timers.tick(6000);
-  finishRequest(Response.json({ sdp: 'v=0\r\nanswer', maxDurationSeconds: 600, releaseToken: 'fixture-release-token-00000000000000' }));
+  finishRequest(Response.json({ provider: 'live', sdp: 'v=0\r\nanswer', maxDurationSeconds: 600, releaseToken: 'fixture-release-token-00000000000000' }));
   await connection;
   assert.equal(f.track.stops, 0); assert.equal(f.peer.closes, 0);
 });
@@ -382,7 +385,7 @@ test('a late broker answer after cancellation is released without reconnecting m
   const requesting = new Promise<void>(resolve => { requestReady = resolve; });
   const fetcher = f.dependencies.fetch;
   f.dependencies.fetch = (url, init) => {
-    if (String(url).endsWith('/end')) return fetcher(url, init);
+    if (!String(url).endsWith('/session')) return fetcher(url, init);
     requestReady(); return new Promise(resolve => { finishRequest = resolve; });
   };
   f.peer.setRemoteDescription = async () => { remoteDescriptions++; f.channel.onopen?.(); };
@@ -391,7 +394,7 @@ test('a late broker answer after cancellation is released without reconnecting m
   const abort = new AbortController();
   const connection = adapter.connect({ sessionId: 'cancelled-negotiation', signal: abort.signal });
   await requesting; abort.abort();
-  finishRequest(Response.json({ sdp: 'v=0\r\nanswer', maxDurationSeconds: 600, releaseToken: 'fixture-release-token-00000000000000' }));
+  finishRequest(Response.json({ provider: 'live', sdp: 'v=0\r\nanswer', maxDurationSeconds: 600, releaseToken: 'fixture-release-token-00000000000000' }));
   await assert.rejects(connection, { name: 'AbortError' });
   assert.equal(f.track.stops, 1); assert.equal(f.peer.closes, 1); assert.equal(f.releases(), 1); assert.equal(remoteDescriptions, 0);
   assert.equal(f.events.some(event => event.type === 'state' && event.state === 'ready'), false);

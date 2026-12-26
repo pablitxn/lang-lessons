@@ -1,3 +1,4 @@
+import { assessmentStream, liveStarted } from './helpers/live-broker';
 import { liveAnswer, mockAssessment } from './helpers/live-broker';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -221,7 +222,8 @@ test('exporter failures are counted without surfacing provider or collector erro
   await telemetry.flush(); assert.equal(telemetry.counters.failed, 2); await telemetry.shutdown();
 });
 
-test('the actual adapter observes question and speech calls through mocked WebRTC without relaying their content', async t => {
+test('the adapter reports assessed questions without inventing separate usage for Live speech', async t => {
+  const assessment = assessmentStream();
   const sent: string[] = []; const reports: TelemetryReport[] = [];
   const channel = { readyState: 'open', onopen: null as (() => void) | null, onclose: null as (() => void) | null,
     onmessage: null as ((event: { data: string }) => void) | null,
@@ -230,14 +232,16 @@ test('the actual adapter observes question and speech calls through mocked WebRT
   const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
   const peer = { addTrack() {}, createDataChannel: () => channel,
     createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\nfixture-offer' }), setLocalDescription: async () => {},
-    setRemoteDescription: async () => { channel.onopen?.(); }, close() {} };
+    setRemoteDescription: async () => { channel.onopen?.(); channel.onmessage?.({ data: liveStarted }); }, close() {} };
   const adapter = createRealtimeVoiceAdapter({ dependencies: {
     getUserMedia: async () => stream, createPeer: () => peer as unknown as RTCPeerConnection,
     createAudio: () => ({ muted: true, autoplay: false, pause() {}, play: async () => {} }) as unknown as HTMLAudioElement,
     origin: 'http://127.0.0.1:5174', fetch: async (url, init) => {
       assert.equal(new Headers(init?.headers).has('Authorization'), false);
+      const response = assessment.handle(url, init);
+      if (response) return response;
       if (String(url).endsWith('/session/end')) return Response.json({ ended: true });
-      if (String(url).endsWith('/session')) return Response.json({ sdp: 'v=0\r\nfixture-answer', maxDurationSeconds: 600,
+      if (String(url).endsWith('/session')) return Response.json({ provider: 'live', sdp: 'v=0\r\nfixture-answer', maxDurationSeconds: 600,
         releaseToken: 'fixture-release-token-00000000000000', telemetryReceipt: 'f'.repeat(64) });
       assert.equal(url, 'http://127.0.0.1:5174/api/realtime/telemetry');
       reports.push(JSON.parse(String(init?.body)).report); return Response.json({ accepted: true }, { status: 202 });
@@ -246,14 +250,15 @@ test('the actual adapter observes question and speech calls through mocked WebRT
   t.after(() => adapter.disconnect());
   adapter.setContext(verbContext()); await adapter.connect({ sessionId: 's1', signal: new AbortController().signal });
   await adapter.askQuestion!({ ...verbContext(), requestId: 'question', text: 'PRIVATE_QUESTION' });
-  const requestId = JSON.parse(sent.at(-1)!).response.metadata.request_id;
-  channel.onmessage!({ data: JSON.stringify({ type: 'response.created', response: { id: 'response', metadata: { request_id: requestId } } }) });
-  channel.onmessage!({ data: JSON.stringify({ type: 'response.done', response: { id: 'response', metadata: { request_id: requestId }, status: 'completed',
-    output: [{ type: 'function_call', name: 'report_lesson_result', arguments: JSON.stringify({ requestId, text: 'Please ask again.' }) }], usage: { input_tokens: 5, output_tokens: 2, total_tokens: 7 } } }) });
+  const requestId = assessment.requests.at(-1)!.requestId;
+  await assessment.receive({ type: 'response.created', response: { id: 'response', metadata: { request_id: requestId } } });
+  await assessment.receive({ type: 'response.done', response: { id: 'response', metadata: { request_id: requestId }, status: 'completed',
+    output: [{ type: 'function_call', name: 'report_lesson_result', arguments: JSON.stringify({ requestId, text: 'Please ask again.' }) }], usage: { input_tokens: 5, output_tokens: 2, total_tokens: 7 } } });
+  assert.ok(sent.some(raw => raw.includes('<say>Please ask again.</say>')));
   adapter.disconnect();
   for (let i = 0; i < 5 && reports.at(-1)?.kind !== 'session'; i++) await new Promise<void>(resolve => setImmediate(resolve));
-  assert.deepEqual(reports.map(report => report.kind === 'response' ? report.operation : report.kind), ['question', 'speak', 'session']);
-  assert.equal(reports[1]?.outcome, 'incomplete'); assert.doesNotMatch(JSON.stringify(reports), /PRIVATE_QUESTION|Please ask again/);
+  assert.deepEqual(reports.map(report => report.kind === 'response' ? report.operation : report.kind), ['question', 'session']);
+  assert.equal(reports[1]?.outcome, 'completed'); assert.doesNotMatch(JSON.stringify(reports), /PRIVATE_QUESTION|Please ask again/);
 });
 
 test('missing terminal responses time out without inventing usage or completing the session', async t => {

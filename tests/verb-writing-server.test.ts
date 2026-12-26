@@ -200,7 +200,7 @@ test('the broker fails closed without verb authorization and authenticates befor
     reserve: async () => { throw new Error('Unused'); }, isEnded: async () => false,
     created: async () => {}, ended: async () => {}, rejected: async () => {}, authorizeRelease: async () => { throw new Error('Unused'); },
   };
-  const app = createRealtimeServer({ ...config, enabled: false, maxDurationSeconds: 600 }, async () => { calls++; return answer(); }, undefined, undefined, authority);
+  const app = createRealtimeServer({ ...config, model: 'gpt-live-1.2', enabled: false, maxDurationSeconds: 600 }, async () => { calls++; return answer(); }, undefined, undefined, authority);
   await new Promise<void>(resolve => app.listen(0, '127.0.0.1', resolve));
   t.after(() => { app.closeAllConnections(); app.close(); });
   const url = `http://127.0.0.1:${(app.address() as AddressInfo).port}/api/realtime/verb-writing`;

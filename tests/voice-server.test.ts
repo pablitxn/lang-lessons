@@ -10,19 +10,22 @@ import type { ProviderCapture } from '../server/provider-capture';
 import type { CallSegmentRef } from '../src/contracts';
 
 const origin = 'http://127.0.0.1:5174';
-const config: BrokerConfig = { enabled: true, apiKey: 'injected-test-secret', model: 'fixture-model', allowedOrigins: [origin], maxDurationSeconds: 600 };
+const config: BrokerConfig = { enabled: true, apiKey: 'injected-test-secret', model: 'gpt-live-1.2', allowedOrigins: [origin], maxDurationSeconds: 600 };
 test('Live voice and Realtime assessment use independent models and no recording', () => {
   const defaults = readBrokerConfig({});
-  assert.equal(defaults.model, 'gpt-live-1.1');
+  assert.equal(defaults.model, 'gpt-live-1.2');
   assert.equal(defaults.assessmentModel, 'gpt-realtime-2.1');
   const session = providerSession(defaults);
+  assert.equal(session.model, defaults.model);
+  assert.equal(providerSession(defaults, 'fr').model, defaults.model);
   assert.deepEqual(session.audio, { output: { voice: 'calandria' } });
   assert.deepEqual(session.delegation, { type: 'client' });
   assert.equal(session.store, false);
   assert.equal(readBrokerConfig({ OPENAI_REALTIME_MODEL: 'assessor' }).model, defaults.model);
-  const custom = readBrokerConfig({ OPENAI_LIVE_MODEL: 'live-fixture', OPENAI_REALTIME_MODEL: 'assessment-fixture' });
-  assert.equal(custom.model, 'live-fixture');
+  const custom = readBrokerConfig({ OPENAI_LIVE_MODEL: 'gpt-live-1.1', OPENAI_REALTIME_MODEL: 'assessment-fixture' });
+  assert.equal(providerSession(custom).model, defaults.model, 'A stale override cannot downgrade tutor speech');
   assert.equal(custom.assessmentModel, 'assessment-fixture');
+  assert.throws(() => providerSession({ ...custom, model: 'gpt-live-1.1' } as unknown as BrokerConfig), /Unsupported/);
 });
 const answer = () => liveAnswer();
 async function broker(t: TestContext, configuration = config, fetcher: typeof fetch = async () => answer(), authority?: BrokerAuthority, capture?: ProviderCapture,
@@ -136,15 +139,17 @@ test('broker rejects hostile origins, hosts and malformed offers before upstream
   assert.equal((await b.post({ sdp: 'x'.repeat(70000) })).status, 413);
   assert.equal(calls, 0);
 });
-test('broker exchanges only server credentials and blocks a second active paid session', async t => {
+test('broker sends the default Live model with server credentials and blocks a second active paid session', async t => {
   let calls = 0;
-  const b = await broker(t, config, async (url, init) => {
+  const defaults = readBrokerConfig({ ALLOW_PAID_VOICE: '1', OPENAI_API_KEY: config.apiKey });
+  const b = await broker(t, defaults, async (url, init) => {
     calls++; assert.equal(url, 'https://api.openai.com/v1/live/sessions');
     assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer injected-test-secret');
     assert.equal(new Headers(init?.headers).get('Content-Type'), 'application/json');
     const { session, transport } = JSON.parse(String(init?.body));
     assert.deepEqual(transport, { type: 'webrtc', sdp: 'v=0\r\nfixture-offer' });
-    assert.equal(session.model, 'fixture-model');
+    assert.equal(session.model, 'gpt-live-1.2');
+    assert.equal(session.audio.output.voice, 'calandria');
     assert.equal(session.store, false);
     return answer();
   });
@@ -154,8 +159,21 @@ test('broker exchanges only server credentials and blocks a second active paid s
   assert.equal(body.sdp, 'v=0\r\nfixture-answer'); assert.equal(body.maxDurationSeconds, 600);
   assert.match(body.releaseToken, /^[A-Za-z0-9_-]{32,128}$/);
   assert.equal(body.provider, 'live');
-  assert.doesNotMatch(JSON.stringify(body), /live_fixture|injected-test-secret|fixture-model/);
+  assert.doesNotMatch(JSON.stringify(body), /live_fixture|injected-test-secret|gpt-live/);
   assert.equal((await b.post()).status, 429); assert.equal(calls, 1);
+});
+test('a provider model mismatch closes the remote call before exposing an SDP answer', async t => {
+  const calls: string[] = [];
+  const b = await broker(t, config, async url => {
+    calls.push(String(url));
+    if (String(url).endsWith('/hangup')) return new Response(null);
+    return Response.json({ session: { id: 'live_wrong', model: 'gpt-live-1.1' },
+      transport: { type: 'webrtc', sdp: 'v=0\r\nfixture-answer' } }, { status: 201 });
+  });
+  const response = await b.post();
+  assert.equal(response.status, 502);
+  assert.doesNotMatch(await response.text(), /fixture-answer|live_wrong|releaseToken/);
+  assert.deepEqual(calls, ['https://api.openai.com/v1/live/sessions', 'https://api.openai.com/v1/live/sessions/live_wrong/hangup']);
 });
 test('broker redacts upstream failures and leases a successful but invalid exchange', async t => {
   const failed = await broker(t, config, async () => new Response('injected-test-secret provider-detail', { status: 401 }));

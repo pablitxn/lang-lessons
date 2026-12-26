@@ -96,7 +96,7 @@ test('real broker starts capture after durable receipt and stops it only after c
   const transport: typeof fetch = async url => String(url).endsWith('/hangup') ? new Response(null, { status: cleanup ? 200 : 503 })
     : liveAnswer();
   const origin = 'http://127.0.0.1:5200';
-  const server = createRealtimeServer({ enabled: true, apiKey: 'synthetic-unused', model: 'fixture', allowedOrigins: [origin], maxDurationSeconds: 600 }, transport, undefined, undefined, authority,
+  const server = createRealtimeServer({ enabled: true, apiKey: 'synthetic-unused', model: 'gpt-live-1.2', allowedOrigins: [origin], maxDurationSeconds: 600 }, transport, undefined, undefined, authority,
     { start(actual, callId) { assert.deepEqual(actual, binding); assert.equal(callId, 'live_fixture'); order.push('capture'); return { async stop() { order.push('stop'); } }; }, async shutdown() {} }, mockAssessment);
   server.listen(0, '127.0.0.1'); await once(server, 'listening'); const address = server.address(); assert.ok(address && typeof address !== 'string');
   const url = `http://127.0.0.1:${address.port}/api/realtime/session`; const headers = { origin, 'content-type': 'application/json' };
