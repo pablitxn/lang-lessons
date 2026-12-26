@@ -162,6 +162,17 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
         const stream = await deps.getUserMedia();
         if (!current(resource)) { stream.getTracks().forEach(track => track.stop()); throw new DOMException('Session cancelled.', 'AbortError'); }
         resource.stream = stream;
+        // A revoked permission or unplugged input can leave WebRTC connected
+        // and sending silence. A temporary mute must not end the call.
+        const microphones = stream.getAudioTracks();
+        const lostInput = 'The microphone disconnected. Check your input device and start the tutor again.';
+        if (!microphones.length || microphones.some(track => track.readyState === 'ended')) {
+          throw new VoiceStartError(lostInput, 'permission');
+        }
+        for (const track of microphones) {
+          track.addEventListener('ended', () => failure(resource, lostInput, 'permission'),
+            { once: true, signal: resource.controller.signal });
+        }
         resource.peer = deps.createPeer(); resource.audio = deps.createAudio();
         const peer = resource.peer; const audio = resource.audio;
         audio.autoplay = true; audio.muted = true;
@@ -172,7 +183,7 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
           }
           audio.srcObject = event.streams[0] ?? new MediaStream([event.track]);
         };
-        for (const track of stream.getTracks()) peer.addTrack(track, stream);
+        for (const track of microphones) peer.addTrack(track, stream);
         const channel = peer.createDataChannel('oai-events'); resource.channel = channel;
         let signalStarted = () => {};
         peer.onconnectionstatechange = () => {
@@ -195,13 +206,15 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
           }
           signalStarted = () => finish();
           channel.onopen = () => { if (!resource.live) finish(); };
+          // A channel can fail before the offer is sent or after the handshake
+          // resolves but before connect resumes. Invalidate the attempt in both cases.
           channel.onerror = () => {
             finish(new Error('Voice channel failed.'));
-            if (resource.ready) failure(resource, 'The voice data channel failed. Please reconnect explicitly.');
+            failure(resource, 'The voice data channel failed. Please reconnect explicitly.');
           };
           channel.onclose = () => {
             finish(new Error('Voice channel closed.'));
-            if (resource.ready) failure(resource, 'Voice disconnected. Please reconnect explicitly.');
+            failure(resource, 'Voice disconnected. Please reconnect explicitly.');
           };
           resource.controller.signal.addEventListener('abort', cancelled, { once: true });
         });

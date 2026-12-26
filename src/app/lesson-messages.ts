@@ -96,6 +96,7 @@ const frenchErrors = new Map([
   ['Voice could not start. Please try again.', 'Impossible de lancer l’appel. Réessaie.'],
   ['Voice could not start. Check the voice service and browser connection, then retry.', 'Impossible de lancer l’appel. Vérifie le service vocal et la connexion de ton navigateur, puis réessaie.'],
   ['Microphone access was not available. Check browser permission and try again.', 'Impossible d’accéder au micro. Vérifie les autorisations du navigateur et réessaie.'],
+  ['The microphone disconnected. Check your input device and start the tutor again.', 'Le micro a été déconnecté. Vérifie ton appareil et rappelle le tuteur.'],
   ['Browser audio playback was blocked. Start voice again.', 'Le navigateur a bloqué le son. Relance l’appel.'],
   ['The voice connection timed out. Check your connection and try again.', 'La connexion a pris trop de temps. Vérifie ta connexion et réessaie.'],
   ['Voice disconnected. Your local lesson progress is preserved.', 'L’appel a été interrompu. Tes progrès sont conservés sur cet appareil.'],

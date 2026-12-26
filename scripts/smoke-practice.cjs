@@ -273,11 +273,35 @@ const { installBrowserTransport, inspectTransport, assessSpeech, readyLiveCall, 
         await page.evaluate(() => { window.__voiceTransportFixture.mediaError = 'NotAllowedError'; });
         await page.getByRole('link', { name: 'Start Verb practice', exact: true }).click(); await startTutor(page);
         await openVoiceError(page);
+        assert.equal(await page.locator('.verbs-system-error').count(), 0, 'Only the actionable microphone error is shown');
         assert.equal(transport.sessionRequests, 0); assert.equal((await inspectTransport(page)).mediaCalls, 1);
         await page.evaluate(() => { window.__voiceTransportFixture.mediaError = null; });
         await startTutor(page); await ready(page);
         assert.equal(transport.sessionRequests, 1);
         await endLiveCall(page);
+        assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []); await context.close();
+      }
+      {
+        const { context, page, transport, errors } = await setup(port, viewport);
+        await page.getByRole('link', { name: 'Start Sentence practice', exact: true }).click();
+        await startTutor(page); await ready(page);
+        const released = page.waitForResponse(response => response.url().endsWith('/api/realtime/session/end'));
+        await page.evaluate(() => window.__voiceTransportFixture.tracks[0].dispatchEvent(new Event('ended')));
+        await released; await openVoiceError(page); await assertReleased(page);
+        assert.match(await page.locator('.voice-call-error').innerText(), /microphone/i);
+        assert.equal(await page.locator('.ll-sentences [role=alert]').count(), 0, 'Do not duplicate the root call error');
+        assert.equal(transport.sessionRequests, 1);
+        await startTutor(page); await ready(page);
+        assert.equal(transport.sessionRequests, 2);
+        await page.evaluate(() => {
+          const item_id = 'ending-during-assessment';
+          window.__voiceTransportFixture.publish({ type: 'input_audio_buffer.speech_started', item_id },
+            { type: 'input_audio_buffer.speech_stopped', item_id }, { type: 'input_audio_buffer.committed', item_id });
+        });
+        await page.waitForFunction(() => window.__voiceTransportFixture.assessments.length === 1);
+        await endLiveCall(page); await assertReleased(page);
+        assert.equal(await page.locator('.voice-call-error, .ll-sentences [role=alert]').count(), 0,
+          'Ending a call with an assessment pending must not display an outage');
         assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []); await context.close();
       }
       {
@@ -369,7 +393,7 @@ const { installBrowserTransport, inspectTransport, assessSpeech, readyLiveCall, 
         await assertReleased(page); assert.equal(transport.sessionRequests, 1);
         assert.deepEqual(errors, []); assert.deepEqual(transport.externalRequests, []); await context.close();
       }
-      console.log(JSON.stringify({ status: 'passed', port, evidence: 'mocked browser transport only', checks: ['difficulty applies to the next prompt and preserves the draft before starting voice', 'broker error explicit retry', 'microphone denial explicit retry', 'late microphone cancellation', 'pending preflight cancellation', 'pending broker cancellation', 'cross-lesson release gate', 'failed release blocks new call until retry'] }));
+      console.log(JSON.stringify({ status: 'passed', port, evidence: 'mocked browser transport only', checks: ['difficulty applies to the next prompt and preserves the draft before starting voice', 'broker error explicit retry', 'microphone denial explicit retry', 'microphone loss releases the call and allows explicit retry', 'late microphone cancellation', 'pending preflight cancellation', 'pending broker cancellation', 'cross-lesson release gate', 'failed release blocks new call until retry'] }));
     }
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

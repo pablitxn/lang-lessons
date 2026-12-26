@@ -319,6 +319,31 @@ test('only a played line from the same stage is available to repeat more slowly'
   assert.doesNotMatch(instructions(), /previousCoachLine/);
   s.protocol.dispose();
 });
+test('translation call commands carry no grade and cannot be replayed after a later turn', () => {
+  for (const intent of ['pause', 'stop', 'change-mode'] as const) {
+    const s = setup(new FakeClock());
+    const task = sentenceContext();
+    s.protocol.setContext(task);
+    for (const item of ['earlier', 'current']) {
+      s.receive({ type: 'input_audio_buffer.speech_started', item_id: item });
+      s.receive({ type: 'input_audio_buffer.speech_stopped', item_id: item });
+      s.protocol.submit({ ...task, kind: 'utterance', text: '', utteranceId: item, inputId: item,
+        attempts: [{ ...task, obligation: 'translation', attemptId: item, revision: item === 'earlier' ? 1 : 2 }] });
+    }
+    const responses = s.sent.filter(frame => frame.type === 'response.create').map(frame =>
+      frame.response as { instructions: string; metadata: { request_id: string } });
+    assert.equal(responses.length, 2);
+    assert.ok(responses[1]!.instructions.includes('intent=' + intent));
+    for (const [index, response] of responses.entries()) {
+      const requestId = response.metadata.request_id;
+      s.finish(requestId, { requestId, intent, results: [], coachText: '' });
+      assert.equal(s.events.filter(event => event.type === 'intent' && event.intent === intent).length, index);
+    }
+    assert.ok(!s.events.some(event => event.type === 'assessment' || event.type === 'error'));
+    s.protocol.dispose();
+  }
+});
+
 test('a forced assessment cannot unmute the speaker even with a matching buffer event', () => {
   const s = setup(new FakeClock());
   s.receive({ type: 'input_audio_buffer.speech_started', item_id: 'first' });

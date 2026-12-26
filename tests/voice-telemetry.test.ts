@@ -226,7 +226,7 @@ test('the actual adapter observes question and speech calls through mocked WebRT
   const channel = { readyState: 'open', onopen: null as (() => void) | null, onclose: null as (() => void) | null,
     onmessage: null as ((event: { data: string }) => void) | null,
     send(value: string) { sent.push(value); }, close() { this.onclose?.(); } };
-  const track = { enabled: true, stop() {} };
+  const track = Object.assign(new EventTarget(), { enabled: true, stop() {} });
   const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
   const peer = { addTrack() {}, createDataChannel: () => channel,
     createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\nfixture-offer' }), setLocalDescription: async () => {},

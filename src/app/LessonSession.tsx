@@ -155,7 +155,7 @@ export function LessonSession({ mode, settings, preferencesOpen, renderLesson, f
   </div>;
   const lesson = renderLesson?.(mode, { settings, voice: runtime.voice, sessionId: runtime.sessionId, onComplete: () => {},
     connectionState: state.state, microphoneMuted: state.muted, onStartVoice: start, onStopVoice: () => { if (lifecycle) void lifecycle.stop(); else runtime.pause(); },
-    claimUtterance: runtime.claimUtterance, sessionControls, rootVoiceError: '' });
+    claimUtterance: runtime.claimUtterance, sessionControls, rootVoiceError: !active && !lifecycleState.canRetryExit ? state.error : '' });
   return <div className="lesson-workspace">
     {lifecycleState.frozen && !lifecycleState.error && <LoadingStatus variant="saving">
       {language === 'fr' ? 'Enregistrement de ta progression…' : 'Saving your practice…'}

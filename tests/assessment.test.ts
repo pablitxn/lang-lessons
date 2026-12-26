@@ -88,7 +88,27 @@ test('disconnect marks only pending work uncertain and retains accepted independ
   assert.equal(controller.getSnapshot().evidence.meaning?.status, 'accepted');
   assert.equal(controller.getSnapshot().evidence['pronunciation:past']?.status, 'uncertain');
   assert.equal(controller.getSnapshot().interaction.processingCount, 0);
+  assert.match(controller.getSnapshot().systemError ?? '', /unavailable/i);
 });
+test('intentional call endings retire pending speech without reporting an outage or accepting late results', () => {
+  for (const intent of ['pause', 'stop', 'change-mode'] as const) {
+    const { controller } = setup();
+    controller.applyBatch(batch(controller.beginAttempt(['meaning'])));
+    const pending = controller.beginAttempt(['pronunciation:past']);
+    controller.handleVoiceEvent({ sessionId: 's1', eventId: 'pending', type: 'transcription-pending', count: 1 });
+    controller.handleVoiceEvent({ sessionId: 's1', eventId: 'command', type: 'intent', intent });
+    controller.handleVoiceEvent({ sessionId: 's1', eventId: 'offline', type: 'state', state: 'offline' });
+    const view = controller.getSnapshot();
+    assert.equal(view.systemError, null);
+    assert.equal(view.interaction.processingCount, 0);
+    assert.equal(view.evidence.meaning?.status, 'accepted');
+    assert.equal(view.evidence['pronunciation:past']?.status, 'uncertain');
+    assert.equal(view.evidence['pronunciation:past']?.feedback, undefined);
+    assert.equal(controller.applyBatch(batch(pending)), 0);
+    controller.dispose();
+  }
+});
+
 test('sentence explanation cannot precede translation or trigger automatic advancement', () => {
   const { controller, clock, advances } = setup(true);
   assert.deepEqual(controller.getOpenObligations(), ['translation']);
