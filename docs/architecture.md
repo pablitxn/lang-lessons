@@ -140,9 +140,9 @@ changes retain the active account/session/exercise identity. Uploaded photograph
 are locally resized and stored as bounded raster data in the account backend.
 The backend validates browser timezone request context and records prospective
 changes in timezone history; the catalog no longer asks learners to configure it.
-The later session-flow review supersedes recovery choices on entry. All three
-lesson modes enter directly: the backend atomically selects the saved written
-practice and maintains one current-practice pointer per account. Concurrent
+The later session-flow review supersedes recovery choices on entry. All lesson
+modes enter directly. The backend atomically selects the saved written practice
+and maintains one current-practice pointer per account. Concurrent
 entries cannot create duplicate current sessions; switching modes retains the
 other mode's drafts and historical progress without showing a list. Text-only
 exit saves without closing the canonical record or asking for confirmation.
@@ -164,11 +164,11 @@ Refreshes and conflict retries always read again.
 The student catalog defers staff panels, the practice runtime and curricula
 until after the initial render. Focus, pointer down or 100 ms of mouse hover
 can prepare the selected card's modules. With a coarse primary pointer, a visible
-catalog can also prepare sentence and verb practice during browser idle time
-when the browser reports a 4g connection and at least 5 Mbit/s. Only picture
-preference includes the photo ledger in this background work. Data saver
-disables speculative loading. Preparation never enters a session, reads drafts
-or starts voice.
+catalog can also prepare the preferred lesson and a shared lesson during browser
+idle time when the browser reports a 4g connection and at least 5 Mbit/s.
+Picture practice can preload the opening photograph. Situations requests its
+local images only when mounted. Data saver disables speculative loading.
+Preparation never enters a session, reads drafts or starts voice.
 
 Committed navigation starts one entry request alongside the route render.
 Direct links wait for the account settings and retries get a new operation.
@@ -225,11 +225,20 @@ that scheduled them, so an earlier check cannot finalize a newer edit. Voice
 and presentation updates do not clone unchanged written histories.
 The local draft queue skips consecutive identical snapshots, including pending
 writes. Reverting an edit still queues a write, and a failed save can be retried
-with the same draft.
+with the same draft. Supporting browsers begin the IndexedDB commit as soon
+as the snapshot's single put request is queued. This shortens the window for
+a reload to interrupt the write.
+A read can still abort the transaction if the stored snapshot is invalid.
 
-All three exercise routes use the remaining viewport height for a stable scroll
+[French Situations](../content/fr/situations/README.md) shares this queue and
+the account and session scope. It stores one typed draft per scene, the active
+scene, authored branch and follow-up IDs, and replay status. Browser dictation,
+recordings and the in-memory exchange never enter the queue. The lesson has
+no graded obligations and the server rejects tutor calls for these sessions.
+
+All exercise routes use the remaining viewport height for a stable scroll
 region below the header and lesson navigation. The practice sheet fits its
-content. Photographs retain their proportions with a height limit of 40% of
+content. Verb photographs retain their proportions with a height limit of 40% of
 the region's content height clamped to 96–300px.
 On screens up to 500px tall, a 160px limit leaves room for the photo controls.
 Wide practice panels place prompts beside the answer fields. Long translations
@@ -288,7 +297,7 @@ checkout concerned setup; the later implementation mandate now authorizes code.
 | Concern | Selected default and reason | Revisit when |
 | --- | --- | --- |
 | UI | React 19, strict TypeScript, Vite; same dependency versions as the inspected Atlas webapp | Real-device constraints require another runtime |
-| Routing | Home catalog plus three lesson hash routes; browser history and static hosting need no rewrite rules or router dependency | More nested routes justify a router |
+| Routing | Home catalog plus three shared lesson hash routes and French-only Situations. Browser history and static hosting need no rewrite rules or router dependency | More nested routes justify a router |
 | State | Feature-owned React state; shared pure contract policies; one root voice session | Cross-device synchronization is authorized |
 | Persistence | Versioned localStorage for non-sensitive preferences only; memory for lesson evidence | Durable progress requirements and deletion policy are agreed |
 | Voice | Provider-neutral adapter; live WebRTC in the application; deterministic adapters only in tests; transport through a same-origin server SDP broker | Comparative real-audio evaluations justify a provider change |

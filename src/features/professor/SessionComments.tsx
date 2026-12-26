@@ -7,7 +7,7 @@ const feedbackLabels: Record<FeedbackState, string> = {
   'not-requested': 'No comment requested', pending: 'Comment pending', running: 'Comment being prepared',
   succeeded: 'Comment available', failed: 'Comment unavailable', 'insufficient-evidence': 'Insufficient evidence for a comment',
 };
-const modeLabels: Record<LessonMode, string> = { 'verb-image': 'Picture', 'verb-visible': 'Verb', sentence: 'Sentence' };
+const modeLabels: Record<LessonMode, string> = { 'verb-image': 'Picture', 'verb-visible': 'Verb', sentence: 'Sentence', situations: 'Situations' };
 
 function sessionTime({ startedAt, endedAt }: Session) {
   const start = startedAt && Number.isFinite(Date.parse(startedAt)) ? new Date(startedAt).toISOString() : null;

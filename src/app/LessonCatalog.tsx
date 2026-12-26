@@ -6,7 +6,7 @@ import type { LearningLanguage, LessonMode } from '../contracts';
 import { LessonDialog } from '../ui/mobile/components';
 import { ResourceDialog } from './resources/ResourceDialog';
 import '../ui/mobile/mobile.css';
-import { MODES, modeHref, frenchLessons } from './routes';
+import { lessonModes, modeHref, frenchLessons } from './routes';
 import { networkHints, touchPreparation } from './lesson-assets';
 import './lesson-catalog.css';
 
@@ -26,6 +26,18 @@ function LessonCover({ mode, french }: { mode: LessonMode; french: boolean }) {
     <svg viewBox="0 0 42 32" className="form-turn" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2">
       <path d="M5 3Q3 31 39 27m-8-6 8 6-7 4"/>
     </svg>
+  </div>;
+  if (mode === 'situations') return <div className="situation-tickets">
+    <div className="situation-ticket">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2">
+        <rect x="6" y="3" width="20" height="22" rx="5" />
+        <path d="M10 25 6 30m16-5 4 5M6 16h20M16 8v8M6 8h20m-16 20h12" />
+        <circle cx="11" cy="20.5" r="1.5" fill="currentColor" stroke="none" />
+        <circle cx="21" cy="20.5" r="1.5" fill="currentColor" stroke="none" />
+      </svg>
+      <span>Paris <Icon name="arrowRight" /> Lyon</span>
+      <i />
+    </div>
   </div>;
   return <div className="sentence-card-words">
     <span>{french ? 'Ça va ?' : 'Hola.'}</span><span>{french ? 'Très bien !' : 'Hello.'}</span>
@@ -73,7 +85,7 @@ export function LessonCatalog({ language, name, preferredMode, onPrepare, signin
       <h1 id="catalog-title">{french ? 'Choisis une leçon' : 'Choose a lesson'}</h1>
     </div>
     <nav className="lesson-cards" lang={language} aria-label={french ? 'Leçons' : 'Lessons'}>
-      {MODES.map((item, index) => {
+      {lessonModes(language).map((item, index) => {
         const translation = frenchLessons[item.id];
         return <a className={`lesson-card lesson-card-${item.id}`} key={item.id} href={modeHref(item.id)}
           {...intent(item.id)} aria-label={french ? `Commencer la leçon ${translation.title}` : `Start ${item.title}`} aria-describedby={`description-${item.id}`}>

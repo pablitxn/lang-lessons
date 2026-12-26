@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
-import type { LearningLanguage, LessonMode, ExerciseIdentity } from '../../src/contracts/curriculum';
+import { isLessonMode, type LearningLanguage, type LessonMode, type ExerciseIdentity } from '../../src/contracts/curriculum';
 import type { SessionCommands, SessionSnapshot, SessionMutation, ConfirmCloseRequest, CloseResult } from '../../src/contracts/session';
 import type { FeedbackState } from '../../src/contracts/feedback';
 import type { ProgressBatchResult, PracticeEvent } from '../../src/contracts/progress';
@@ -66,7 +66,7 @@ export function createLearningRepository(pool: Pool, identity: AuthenticatedIden
     create(input) {
       exactKeys(input, input && typeof input === 'object' && Object.hasOwn(input, 'language') ? ['mode', 'operationId', 'language'] : ['mode', 'operationId']); requireId(input.operationId);
       const language = learningLanguage(input.language);
-      if (!['verb-image', 'verb-visible', 'sentence'].includes(input.mode)) throw new RepositoryError('invalid-input');
+      if (!isLessonMode(input.mode, language)) throw new RepositoryError('invalid-input');
       return run(client => operation(client, identity.userId, input.operationId, JSON.stringify(language === 'en' ? ['create', input.mode] : ['create', input.mode, language]), async () => {
         const { rows } = await client.query<SessionRow>('INSERT INTO learning_sessions(id,user_id,mode,language) VALUES ($1,$2,$3,$4) RETURNING *', [randomUUID(), identity.userId, input.mode, language]);
         return snapshot(rows[0]!);
@@ -80,6 +80,7 @@ export function createLearningRepository(pool: Pool, identity: AuthenticatedIden
         if (policy.activePractice) await requireActivePractice(client, identity.userId, input.sessionId);
         return operation(client, identity.userId, input.operationId, JSON.stringify(['start', input.sessionId, input.expectedRevision]), async () => {
           const row = await lockSession(client, identity, input.sessionId);
+          if (row.mode === 'situations') throw new RepositoryError('invalid-input');
           // This transaction may advance only the revision for its own expired transport cleanup.
           open(row, input.expectedRevision + (expired.has(input.sessionId) ? 1 : 0));
           if (policy.activePractice) await requireNoOutstandingCall(client, identity.userId);

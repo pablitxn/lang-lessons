@@ -34,7 +34,7 @@ async function installLanguageSessions(context, origin, options = {}) {
       const row = sessions.get(sessionId);
       let result;
       if (url.pathname === '/api/learning/session/enter') {
-        assert.ok(modes.includes(body.mode)); assert.ok(['en', 'fr'].includes(body.language));
+        assert.ok(modes.includes(body.mode) || body.mode === 'situations' && body.language === 'fr'); assert.ok(['en', 'fr'].includes(body.language));
         entries.push({ ...body });
         const selected = [...sessions.values()].find(value => value.mode === body.mode && value.language === body.language)
           ?? { id: `french-smoke-${body.language}-${body.mode}-${++sequence}`, mode: body.mode, language: body.language, journal: 0, revision: 0, epoch: 0, activeCall: false };
@@ -90,7 +90,9 @@ async function storedSnapshot(page, sessionId, mode, expectedDraft, field) {
         const tx = database.transaction('snapshots'); const read = tx.objectStore('snapshots').get([userId, sessionId, mode]);
         read.onsuccess = () => {
           const value = read.result;
-          resolve(value && (expectedDraft === null || (mode === 'sentence' ? value.draft : value.drafts[field]) === expectedDraft) ? value : null);
+          const draft = mode === 'situations' ? value?.scenes.find(item => item.id === value.current && item.id === field)?.draft
+            : mode === 'sentence' ? value?.draft : value?.drafts[field];
+          resolve(value && (expectedDraft === null || draft === expectedDraft) ? value : null);
         };
         tx.oncomplete = tx.onabort = () => database.close();
       };
@@ -147,7 +149,7 @@ async function chooseLanguage(page, language) {
   assert.equal(await page.title(), languageLabels[language]);
   if (language === 'fr') {
     await page.getByRole('heading', { name: 'Choisis une leçon', exact: true }).waitFor();
-    assert.deepEqual(await page.locator('.lesson-card h2').allTextContents(), ['Images', 'Verbes', 'Phrases']);
+    assert.deepEqual(await page.locator('.lesson-card h2').allTextContents(), ['Images', 'Verbes', 'Phrases', 'Situations']);
     assert.deepEqual(await page.locator('.home-tools .ll-tool-button > span:last-child').allTextContents(), ['Progrès', 'Ressources']);
     await checkFrenchLayout(page, 'catalog');
   }
@@ -332,7 +334,9 @@ async function activeCallLanguageSwitch(browser, origin, port) {
   } finally { await context.close(); }
 }
 
-(async () => {
+module.exports = { installLanguageSessions, chooseLanguage, home, storedSnapshot, defaults };
+
+if (require.main === module) (async () => {
   const ports = process.argv.slice(2).length ? process.argv.slice(2) : ['5184'];
   for (const port of ports) assert.match(port, /^\d{4,5}$/);
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium', headless: true,

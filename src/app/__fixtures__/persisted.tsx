@@ -31,4 +31,4 @@ const services: PersistedSessionServices = {
     } });
   },
 };
-createRoot(document.getElementById('root')!).render(<StrictMode><App sessionServices={services} renderLesson={(mode, props) => mode === 'sentence' ? null : <VerbLesson {...props} mode={mode} />} /></StrictMode>);
+createRoot(document.getElementById('root')!).render(<StrictMode><App sessionServices={services} renderLesson={(mode, props) => mode === 'sentence' || mode === 'situations' ? null : <VerbLesson {...props} mode={mode} />} /></StrictMode>);

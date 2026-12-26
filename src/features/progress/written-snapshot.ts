@@ -1,3 +1,4 @@
+import type { SituationId, FollowUpId } from '../../content/situation-choices';
 import type { ExerciseIdentity, PracticeEvent, Tense, PracticeVerbForm, VerbDrafts, VerbMode } from '../../contracts';
 export interface SentenceWrittenSnapshot {
   schemaVersion: 1; kind: 'sentence'; userId: string; identity: ExerciseIdentity; sentenceId: string;
@@ -8,7 +9,14 @@ export interface VerbWrittenSnapshot {
   drafts: VerbDrafts;
   records: readonly { form: PracticeVerbForm; revision: number; attemptId: string; finalized: boolean }[];
 }
-export type WrittenPracticeSnapshot = SentenceWrittenSnapshot | VerbWrittenSnapshot;
+export interface SceneProgress {
+  id: SituationId; answers: readonly string[]; draft: string; followUp?: FollowUpId; completedBefore?: true;
+}
+export interface SituationsSnapshot {
+  schemaVersion: 1; kind: 'situations'; userId: string; identity: ExerciseIdentity;
+  current: SituationId; scenes: readonly SceneProgress[];
+}
+export type WrittenPracticeSnapshot = SentenceWrittenSnapshot | VerbWrittenSnapshot | SituationsSnapshot;
 export interface WrittenPracticePort {
   snapshotWrittenPractice(): WrittenPracticeSnapshot | null;
   restoreWrittenPractice(snapshot: unknown): boolean;

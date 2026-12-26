@@ -13,7 +13,8 @@ export async function createBrowserWrittenPractice(options: { userId: string; se
   let initial: WrittenPracticeSnapshot | null;
   try {
     initial = await store.load(scope, options.mode);
-    if (initial) {
+    // The snapshot store checks every saved role-play branch against the authored choices.
+    if (initial && options.mode !== 'situations') {
       // Use the producer's own curriculum/progression validator before resume can succeed.
       // This detached session has no progress sink and never connects its voice adapter.
       const common = { language: options.language ?? 'en', voice: createRealtimeVoiceAdapter(), sessionId: scope.sessionId, writtenPracticeUserId: scope.userId, onComplete: () => {} };

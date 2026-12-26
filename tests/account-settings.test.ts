@@ -34,6 +34,20 @@ function fixture(initial: AccountSettingsEnvelope = envelope(settings())) {
   return { storage, api, reads, writes, remote: () => remote, setRemote(value: AccountSettingsEnvelope) { remote = value; } };
 }
 
+test('a concurrent switch to English keeps its compatible lesson when the local pending choice is French only', async () => {
+  const french = settings({ learningLanguage: 'fr' });
+  const f = fixture(envelope(french));
+  const controller = createAccountSettings({ accountId: 'student', api: f.api, storage: f.storage });
+  await controller.sync();
+  controller.update({ ...french, preferredMode: 'situations' });
+  f.setRemote(envelope(settings({ preferredMode: 'sentence' }), 2));
+  await controller.sync();
+  assert.equal(controller.getSnapshot().syncFailed, false);
+  assert.equal(controller.getSnapshot().settings.learningLanguage, 'en');
+  assert.equal(f.remote().settings?.preferredMode, 'sentence');
+  controller.dispose();
+});
+
 test('authoritative hydration replaces fallback without writing remote preferences', async () => {
   const f = fixture(envelope(settings({ theme: 'dark', helpEnabled: true }), 4));
   f.storage.setItem(SETTINGS_KEY, JSON.stringify(settings({ theme: 'light' })));

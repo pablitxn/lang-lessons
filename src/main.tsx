@@ -9,6 +9,11 @@ import { loadVerbPractice } from './features/verbs/load-practice';
 import { networkHints } from './app/lesson-assets';
 
 async function loadLesson(mode: LessonMode, language: LearningLanguage, preparePicture: boolean): Promise<LessonRenderer> {
+  if (mode === 'situations') {
+    if (language !== 'fr') throw new Error('French practice required');
+    const { SituationsLesson } = await import('./features/situations/SituationsLesson');
+    return (_, props) => <SituationsLesson {...props} />;
+  }
   if (mode === 'sentence') {
     const [{ SentenceLesson }, sentences] = await Promise.all([import('./features/sentences'), loadSentences(language)]);
     return (_, props) => <SentenceLesson {...props} sentences={sentences} />;

@@ -10,7 +10,7 @@ import { sentenceContext } from './helpers/assessment-fixtures';
 const drain = () => new Promise<void>(resolve => setImmediate(resolve));
 
 /** Injected audio references only. No WebRTC, microphone or provider inference. */
-async function setup(t: TestContext, mode: LessonMode) {
+async function setup(t: TestContext, mode: Exclude<LessonMode, 'situations'>) {
   const context = sentenceContext();
   assert.equal(context.mode, 'sentence');
   const { sessionId, sentence } = context;

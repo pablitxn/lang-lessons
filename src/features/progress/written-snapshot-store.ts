@@ -1,17 +1,41 @@
+import { situationChoices, situationIds, replyLimit, followUpSteps, type SituationId, type FollowUpId } from '../../content/situation-choices';
 import { TENSES, FRENCH_VERB_FORMS, VERB_FORMS } from '../../contracts';
 import { parsePracticeEvent } from '../../foundation/progress-batch';
 import { validateProgressScope, type ProgressScope } from './pending-progress-store';
 import { snapshotIdentity, snapshotId, snapshotObject, type WrittenPracticeSnapshot } from './written-snapshot';
 
 type Kind = WrittenPracticeSnapshot['kind'];
-const kinds: readonly Kind[] = ['sentence', 'verb-image', 'verb-visible'];
+const kinds: readonly Kind[] = ['sentence', 'verb-image', 'verb-visible', 'situations'];
 const exact = (value: Record<string, unknown>, keys: readonly string[]) => Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
 const text = (value: unknown) => typeof value === 'string' && value.length <= 1000;
 /** Structural boundary only. Feature restore additionally verifies authored content and progression. */
 export function parseWrittenSnapshot(scope: ProgressScope, value: unknown): WrittenPracticeSnapshot | null {
   validateProgressScope(scope);
   if (!snapshotObject(value) || value.schemaVersion !== 1 || value.userId !== scope.userId || !snapshotIdentity(value.identity, scope.sessionId)) return null;
-  if (value.kind === 'sentence') {
+  if (value.kind === 'situations') {
+    if (!exact(value, ['schemaVersion', 'kind', 'userId', 'identity', 'current', 'scenes'])
+      || !Array.isArray(value.scenes) || value.scenes.length !== situationIds.length
+      || !situationIds.includes(value.current as SituationId)) return null;
+    const seen = new Set();
+    for (const scene of value.scenes) {
+      if (!snapshotObject(scene)) return null;
+      const fields = ['id', 'answers', 'draft'];
+      if (scene.completedBefore === true) fields.push('completedBefore');
+      if (typeof scene.followUp === 'string') fields.push('followUp');
+      if (!exact(scene, fields) || seen.has(scene.id)
+        || !situationIds.includes(scene.id as SituationId) || typeof scene.draft !== 'string' || scene.draft.length > replyLimit
+        || !Array.isArray(scene.answers)) return null;
+      const steps: readonly (readonly string[])[] = situationChoices[scene.id as SituationId];
+      if (typeof scene.followUp === 'string') {
+        if (!Object.hasOwn(followUpSteps, scene.followUp)) return null;
+        const [id, step] = followUpSteps[scene.followUp as FollowUpId];
+        if (scene.id !== id || scene.answers.length !== step) return null;
+      }
+      if (scene.answers.length > steps.length || (scene.answers.length === steps.length && scene.draft)) return null;
+      for (const [index, answer] of scene.answers.entries()) if (!steps[index]?.includes(answer)) return null;
+      seen.add(scene.id);
+    }
+  } else if (value.kind === 'sentence') {
     if (!exact(value, ['schemaVersion','kind','userId','identity','sentenceId','draft','finalized','selectedTense','events'])
       || !snapshotId(value.sentenceId) || !text(value.draft) || typeof value.finalized !== 'boolean'
       || value.selectedTense !== null && !TENSES.includes(value.selectedTense as typeof TENSES[number])
@@ -71,6 +95,9 @@ export function createIndexedDbWrittenSnapshotStore(factory: IDBFactory = indexe
       tx.oncomplete = () => resolve(loaded);
       tx.onerror = () => {};
       tx.onabort = () => reject(new Error('Local written recovery transaction failed.'));
+      // Each write is complete after one put. Start committing before navigation can
+      // interrupt request callbacks. Loads still need a chance to reject invalid data.
+      if (operation === 'save') tx.commit?.();
     });
   }
   return {

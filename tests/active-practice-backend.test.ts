@@ -51,7 +51,7 @@ async function fixture(includeLanguage = true) {
   await guard.query("SELECT pg_advisory_lock(hashtextextended('p2-disposable-fixture',0))");
   const schema = `active_${randomUUID().replaceAll('-', '')}`; await admin.query(`CREATE SCHEMA ${schema}`);
   const pool = new Pool({ connectionString: database, options: `-c search_path=${schema}` });
-  for (const name of ['p2-learning', 'p2-day-projection', 'p2-usage', 'p2-call-history', 'active-practice', 'practice-reentry', ...(includeLanguage ? ['learning-language'] : [])]) await pool.query(await readFile(new URL(`../server/data/migrations/${name}.sql`, import.meta.url), 'utf8'));
+  for (const name of ['p2-learning', 'p2-day-projection', 'p2-usage', 'p2-call-history', 'active-practice', 'practice-reentry', ...(includeLanguage ? ['learning-language', 'french-situations'] : [])]) await pool.query(await readFile(new URL(`../server/data/migrations/${name}.sql`, import.meta.url), 'utf8'));
   await pool.query(await readFile(new URL('../server/broker/receipts.sql', import.meta.url), 'utf8'));
   await pool.query("INSERT INTO learning_users(id,role) VALUES ('alice','student'),('bob','student'),('professor','professor')");
   const active = createActivePracticeRepository(pool, policy);
@@ -65,6 +65,27 @@ async function fixture(includeLanguage = true) {
     },
   };
 }
+
+test('French situations reenter the same open session without permission to start a graded call', isolated, async () => {
+  const f = await fixture();
+  try {
+    const input = { mode: 'situations', language: 'fr', operationId: randomUUID() } as const;
+    const first = await f.active.enter(alice, input, true);
+    assert.ok(first.writtenStreamId);
+    assert.equal(first.session.mode, 'situations');
+    assert.equal(first.session.language, 'fr');
+    assert.equal(first.callState, 'none');
+    const { sessionId, revision } = first.session;
+    await assert.rejects(f.repository.commands.startCall({ sessionId, expectedRevision: revision, operationId: randomUUID() }), /invalid-input/);
+    await assert.rejects(async () => f.enter('situations'), /invalid-input/);
+    await assert.rejects(async () => f.repository.commands.create({ ...input, operationId: randomUUID(), language: 'en' }), /invalid-input/);
+    await assert.rejects(f.pool.query("UPDATE learning_sessions SET language='en' WHERE id=$1", [sessionId]), /learning_sessions_mode_check/);
+    await f.enter('sentence');
+    const again = await f.active.enter(alice, { ...input, operationId: randomUUID() });
+    assert.equal(again.session.sessionId, sessionId);
+    assert.equal(again.session.revision, revision);
+  } finally { await f.cleanup(); }
+});
 
 test('one entry transaction issues one written stream across concurrent replays and a new stream per visit', isolated, async () => {
   const f = await fixture();

@@ -1,6 +1,7 @@
 # French curriculum for Spanish-speaking learners
 
-This pack adds French to the existing three lesson modes. It has 25 useful
+This pack includes three shared lesson modes and [Situations](situations/README.md),
+a French conversation lesson with five everyday settings. It has 25 useful
 third-group/irregular verbs and 162 sentence prompts across nine constructions.
 Every construction has two distinct Spanish prompts for each of the nine
 grammar/vocabulary pairs. The levels describe relative task complexity within
@@ -104,7 +105,7 @@ under CC BY-SA 4.0. Each original course example has separate attribution in the
 adapter, so it is never presented as a Wiktionnaire quotation. Definitions are
 not exhaustive. The original English snapshot is unchanged.
 
-## Real photograph reuse
+## Verb photograph reuse
 
 [`asset-ledger.json`](asset-ledger.json) maps every French verb to three real local
 photographs already reviewed and shipped with English. It preserves the source

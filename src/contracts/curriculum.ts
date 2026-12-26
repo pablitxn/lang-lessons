@@ -13,8 +13,12 @@ export const FRENCH_VERB_FORMS = ['infinitive', 'present', 'participle'] as cons
 export type FrenchVerbForm = (typeof FRENCH_VERB_FORMS)[number];
 export type PracticeVerbForm = VerbForm | FrenchVerbForm;
 export type VerbDrafts = Partial<Record<PracticeVerbForm, string>>;
-export type LessonMode = 'verb-image' | 'verb-visible' | 'sentence';
-export type VerbMode = Exclude<LessonMode, 'sentence'>;
+export type VerbMode = 'verb-image' | 'verb-visible';
+export type LessonMode = VerbMode | 'sentence' | 'situations';
+
+export function isLessonMode(mode: unknown, language: LearningLanguage = 'en'): mode is LessonMode {
+  return mode === 'verb-image' || mode === 'verb-visible' || mode === 'sentence' || (mode === 'situations' && language === 'fr');
+}
 export const PRESENT_TENSES = [
   'present-simple', 'present-continuous', 'present-perfect', 'present-perfect-continuous',
 ] as const;
