@@ -1,9 +1,10 @@
+import { createProtocolFixture } from './helpers/voice-protocol';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { coachInstructions, createRealtimeProtocol, isSafeCoachText } from '../src/voice/protocol';
+import { coachInstructions, isSafeCoachText } from '../src/voice/protocol';
 import { createSentenceHintHandler } from '../server/sentence-hints';
 import { providerSession, type BrokerConfig } from '../server/realtime';
 import { createFeedbackPolicy, type ClosedFeedbackEvidence } from '../server/feedback/policy';
@@ -24,7 +25,7 @@ const verb: FrenchVerbEntry = {
 const french = (): ExerciseContext => ({ sessionId: 'french-session', exerciseId: 'french-exercise', generation: 1, mode: 'verb-image', language: 'fr', verb });
 function protocolFixture() {
   const sent: any[] = []; const events: VoiceEvent[] = [];
-  const protocol = createRealtimeProtocol({ sessionId: 'french-session', send: message => sent.push(message), emit: event => events.push(event), setAudioAllowed() {} });
+  const protocol = createProtocolFixture({ sessionId: 'french-session', send: message => sent.push(message), emit: event => events.push(event), setAudioAllowed() {} });
   protocol.setContext(french());
   const receive = (value: object) => protocol.receive(JSON.stringify(value));
   const request = () => sent.filter(event => event.type === 'response.create').at(-1)?.response;
@@ -157,7 +158,7 @@ test('accepted French written reviews use only authoritative French tense values
 });
 
 test('provider session defaults to English and accepts only the canonical French binding', () => {
-  const config: BrokerConfig = { enabled: false, apiKey: '', model: 'fixture', allowedOrigins: [origin], maxDurationSeconds: 600 };
+  const config: BrokerConfig = { enabled: false, apiKey: '', model: 'gpt-live-1.2', allowedOrigins: [origin], maxDurationSeconds: 600 };
   assert.match(providerSession(config).instructions, /English tutor/);
   assert.match(providerSession(config, 'fr').instructions, /French tutor/);
   assert.match(providerSession(config, 'fr').instructions, /Spanish/);

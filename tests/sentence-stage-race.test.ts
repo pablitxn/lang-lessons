@@ -13,7 +13,7 @@ test('speech begun before translation acceptance cannot acquire explanation obli
   const listeners = new Set<(event: VoiceEvent) => void>();
   const events: VoiceEvent[] = []; const inputs: LearnerInput[] = []; const requests: Record<string, unknown>[] = [];
   const emit = (event: VoiceEvent) => { events.push(event); for (const listener of listeners) listener(event); };
-  const protocol = createRealtimeProtocol({ sessionId, clock, setAudioAllowed() {}, send: message => requests.push(message as Record<string, unknown>), emit });
+  const protocol = createRealtimeProtocol({ sessionId, clock, playback: { speak() {}, interrupt() {} }, setAudioAllowed() {}, send: message => requests.push(message as Record<string, unknown>), emit });
   const voice: VoiceAdapter = {
     mode: 'openai-realtime',
     async connect() { emit({ type: 'state', eventId: 'ready', sessionId, state: 'ready' }); },
@@ -30,7 +30,7 @@ test('speech begun before translation acceptance cannot acquire explanation obli
   const session = createSentenceSession({ voice: runtime.voice, sessionId, clock, difficulty: sentence.difficulty, claimUtterance: runtime.claimUtterance,
     sentences: [sentence], random: () => 0, onComplete() {} });
   const receive = (event: object) => protocol.receive(JSON.stringify(event));
-  const lastRequest = () => ((requests.filter(event => event.type === 'response.create').at(-1)!.response as Record<string, unknown>).metadata as { request_id: string }).request_id;
+  const lastRequest = () => requests.filter(message => typeof message.requestId === 'string').at(-1)!.requestId as string;
   const finish = (requestId: string, obligations: readonly string[]) => receive({ type: 'response.done', response: {
     id: `provider-${requestId}`, metadata: { request_id: requestId }, status: 'completed', usage: { input_token_details: { audio_tokens: 10 } },
     output: [{ type: 'function_call', name: 'report_lesson_result', arguments: JSON.stringify({

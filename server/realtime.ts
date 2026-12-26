@@ -1,3 +1,6 @@
+import { LIVE_MODEL } from '../src/foundation/live-model';
+import { situationLines } from '../src/content/situation-lines';
+import { streamSituationSpeech, type SituationSpeech } from './situation-voice';
 import type { ProviderCapture } from './provider-capture';
 import { createLiveAssessment, type LiveAssessment } from './live-assessment';
 import { liveInstructions } from './live-instructions';
@@ -19,7 +22,7 @@ import { readBoundedJsonResponse } from '../src/platform/bounded-json';
 export interface BrokerConfig {
   enabled: boolean;
   apiKey: string;
-  model: string;
+  model: typeof LIVE_MODEL;
   assessmentModel?: string;
   hintModel?: string;
   allowedOrigins: readonly string[];
@@ -28,7 +31,7 @@ export interface BrokerConfig {
 export function readBrokerConfig(environment: NodeJS.ProcessEnv): BrokerConfig {
   return {
     enabled: environment.ALLOW_PAID_VOICE === '1', apiKey: environment.OPENAI_API_KEY ?? '',
-    model: environment.OPENAI_LIVE_MODEL || 'gpt-live-1.1',
+    model: LIVE_MODEL,
     assessmentModel: environment.OPENAI_REALTIME_MODEL || 'gpt-realtime-2.1',
     hintModel: environment.OPENAI_HINT_MODEL || 'gpt-6-luna',
     allowedOrigins: ['http://127.0.0.1:5174', 'http://localhost:5174', 'http://127.0.0.1:4174', 'http://localhost:4174'],
@@ -36,6 +39,7 @@ export function readBrokerConfig(environment: NodeJS.ProcessEnv): BrokerConfig {
   };
 }
 export function providerSession(config: BrokerConfig, language: LearningLanguage = 'en') {
+  if (config.model !== LIVE_MODEL) throw new Error('Unsupported Live voice model.');
   return { model: config.model, store: false, instructions: liveInstructions(language),
     audio: { output: { voice: 'calandria' } }, delegation: { type: 'client' } };
 }
@@ -73,7 +77,9 @@ async function readBody(request: IncomingMessage, limit = 65536): Promise<unknow
 }
 /** Loopback broker; account-enabled composition supplies canonical authorization and durable receipts. */
 export function createRealtimeServer(config: BrokerConfig, fetcher: typeof fetch = fetch, telemetry?: PhoenixTelemetry, application?: (request: IncomingMessage, response: ServerResponse) => Promise<boolean>, authority?: BrokerAuthority, capture?: ProviderCapture,
-  startAssessment: typeof createLiveAssessment = createLiveAssessment) {
+  startAssessment: typeof createLiveAssessment = createLiveAssessment,
+  speakLine: (speech: SituationSpeech) => Promise<void> = streamSituationSpeech) {
+  const speaking = new Set<string>();
   const sentenceHint = createSentenceHintHandler({ apiKey: config.apiKey,
     model: config.hintModel || 'gpt-6-luna', allowedOrigins: config.allowedOrigins }, fetcher);
   const verbWriting = createVerbWritingHandler({ apiKey: config.apiKey,
@@ -186,13 +192,47 @@ export function createRealtimeServer(config: BrokerConfig, fetcher: typeof fetch
       } catch { reply(response, 400, { error: 'Invalid telemetry.' }); }
       return;
     }
-    if (request.url !== '/api/realtime/session' && !ending && !events && !assessment) { reply(response, 404, { error: 'Not found.' }); return; }
+    const situation = request.url === '/api/realtime/situation-speech';
+    if (request.url !== '/api/realtime/session' && !ending && !events && !assessment && !situation) { reply(response, 404, { error: 'Not found.' }); return; }
     if (request.method !== 'POST') { reply(response, 405, { error: 'POST required.' }); return; }
     if (!request.headers.origin || !config.allowedOrigins.includes(request.headers.origin)
       || request.headers['sec-fetch-site'] === 'cross-site') { reply(response, 403, { error: 'Origin not allowed.' }); return; }
     if (!config.enabled || !config.apiKey) { reply(response, 503, { error: 'Real voice is not enabled on this local server.' }); return; }
     if (request.headers['content-type']?.split(';')[0] !== 'application/json') { reply(response, 415, { error: 'JSON required.' }); return; }
     if (Number(request.headers['content-length'] ?? 0) > 65536) { reply(response, 413, { error: 'Request too large.' }); return; }
+    if (situation) {
+      if (!actor || !authority?.authorizeSituationSpeech) { reply(response, 403, { error: 'Practice access required.' }); return; }
+      const body = await readBody(request, 1024).catch(() => null);
+      if (!body || typeof body !== 'object' || Object.keys(body).length !== 2
+        || !('sessionId' in body) || typeof body.sessionId !== 'string'
+        || !('lineId' in body) || typeof body.lineId !== 'string' || !situationLines.has(body.lineId)) {
+        reply(response, 400, { error: 'A valid situation line is required.' }); return;
+      }
+      try { await authority.authorizeSituationSpeech(actor, body.sessionId); }
+      catch { reply(response, 403, { error: 'Practice access denied.' }); return; }
+      if (response.destroyed || request.aborted) return;
+      if (speaking.has(actor.userId) || speaking.size >= 8) { reply(response, 429, { error: 'Voice is busy.' }); return; }
+      speaking.add(actor.userId);
+      const controller = new AbortController();
+      response.once('close', () => controller.abort());
+      try {
+        await speakLine({ apiKey: config.apiKey, line: situationLines.get(body.lineId)!, signal: controller.signal,
+          write(audio) {
+            if (response.destroyed || response.writableLength > 96000) throw new Error('Playback stopped.');
+            if (!response.headersSent) response.writeHead(200, {
+              'Content-Type': 'audio/pcm;rate=24000', 'Cache-Control': 'private, no-store, no-transform',
+              'X-Content-Type-Options': 'nosniff', 'X-Accel-Buffering': 'no', 'X-Voice-Model': LIVE_MODEL,
+            });
+            response.write(audio);
+          },
+        });
+        response.end();
+      } catch {
+        if (response.headersSent) response.destroy();
+        else reply(response, 502, { error: 'Live speech unavailable.' });
+      } finally { speaking.delete(actor.userId); }
+      return;
+    }
     if (ending || events || assessment) {
       try {
         const body = await readBody(request);
@@ -304,7 +344,10 @@ export function createRealtimeServer(config: BrokerConfig, fetcher: typeof fetch
       if (created.binding && created.callId) await authority!.created(created.binding, `live:${created.callId}`);
       const sdp = transport && typeof transport === 'object' && 'type' in transport && transport.type === 'webrtc'
         && 'sdp' in transport ? transport.sdp : null;
-      if (disconnected || typeof sdp !== 'string' || sdp.length > 60000 || !sdp.startsWith('v=0') || !created.callId) {
+      // Some SDP answers only carry the ID. The browser independently requires
+      // the resolved model on session.started before it can open playback.
+      const wrongModel = session && typeof session === 'object' && 'model' in session && session.model !== LIVE_MODEL;
+      if (disconnected || wrongModel || typeof sdp !== 'string' || sdp.length > 60000 || !sdp.startsWith('v=0') || !created.callId) {
         if (created.callId) await endSession(created);
         sessionTrace?.setup('failed'); sessionTrace?.end('failed'); setupComplete = true;
         reply(response, 502, { error: 'The voice provider returned an invalid session.' }); return;

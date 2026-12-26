@@ -6,7 +6,7 @@ import { createLivePlayback } from '../src/voice/live';
 import { createRealtimeVoiceAdapter } from '../src/voice/realtime';
 import { sentenceContext } from './helpers/assessment-fixtures';
 
-const started = { type: 'session.started', session: { id: 'live_fixture', model: 'gpt-live-1.1' } };
+const started = { type: 'session.started', session: { id: 'live_fixture', model: 'gpt-live-1.2' } };
 const drain = () => new Promise<void>(resolve => setImmediate(resolve));
 
 /** Separate mock transports let the assessment stream beat the WebRTC data channel. */

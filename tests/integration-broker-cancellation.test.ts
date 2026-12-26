@@ -21,7 +21,7 @@ test('cancel during broker reservation rejects the undispatched receipt and rele
   };
   const provider: typeof fetch = async () => { providerCalls++; return liveAnswer('live_mock'); };
   const origin = 'http://127.0.0.1:5200';
-  const server = createRealtimeServer({ enabled: true, apiKey: 'mock-only', model: 'fixture', allowedOrigins: [origin], maxDurationSeconds: 600 }, provider, undefined, undefined, authority, undefined, mockAssessment);
+  const server = createRealtimeServer({ enabled: true, apiKey: 'mock-only', model: 'gpt-live-1.2', allowedOrigins: [origin], maxDurationSeconds: 600 }, provider, undefined, undefined, authority, undefined, mockAssessment);
   server.listen(0, '127.0.0.1'); await once(server, 'listening'); const address = server.address(); assert.ok(address && typeof address !== 'string');
   let sawClose!: () => void; const closed = new Promise<void>(resolve => sawClose = resolve);
   server.on('request', (_request, response) => response.once('close', sawClose));
@@ -58,7 +58,7 @@ test('disconnect during Live receipt storage waits for persistence before orphan
     async rejected() { order.push('rejected'); },
     async authorizeRelease() { throw new Error('Unused fixture path'); },
   };
-  const server = createRealtimeServer({ enabled: true, apiKey: 'mock-only', model: 'fixture', allowedOrigins: [origin], maxDurationSeconds: 600 },
+  const server = createRealtimeServer({ enabled: true, apiKey: 'mock-only', model: 'gpt-live-1.2', allowedOrigins: [origin], maxDurationSeconds: 600 },
     async url => {
       if (String(url).endsWith('/hangup')) { order.push('hangup'); return new Response(null); }
       return liveAnswer();

@@ -11,6 +11,7 @@ import { expireOutstandingCalls } from './lifetime';
 export interface BrokerBinding { readonly identity: AuthenticatedIdentity; readonly segment: CallSegmentRef; readonly tokenDigest: string; readonly language?: LearningLanguage }
 export interface BrokerAuthority {
   authenticate(request: IncomingMessage): Promise<AuthenticatedIdentity>;
+  authorizeSituationSpeech?(identity: AuthenticatedIdentity, sessionId: string): Promise<void>;
   authorizeSentenceHint?(identity: AuthenticatedIdentity, sessionId: string, language: LearningLanguage): Promise<void>;
   authorizeVerbWriting?(identity: AuthenticatedIdentity, exercise: ExerciseIdentity, language: LearningLanguage): Promise<void>;
   authorizeSentenceRewrite?(identity: AuthenticatedIdentity, exercise: ExerciseIdentity, language: LearningLanguage): Promise<void>;
@@ -63,6 +64,16 @@ export function createBrokerAuthority(options: {
       const identity = await options.auth.identity(headers);
       await transaction(pool, async client => { await authorize(client, identity, access, 'practice:own'); });
       return identity;
+    },
+    async authorizeSituationSpeech(identity, sessionId) {
+      requireId(sessionId);
+      await transaction(pool, async client => {
+        await authorize(client, identity, access, 'practice:own');
+        const session = await client.query("SELECT 1 FROM learning_sessions WHERE id=$1 AND user_id=$2 AND status='open' AND mode='situations' AND language='fr' FOR SHARE", [sessionId, identity.userId]);
+        if (!session.rowCount) throw new RepositoryError('not-found');
+        if (options.activePractice) await requireActivePractice(client, identity.userId, sessionId);
+        await requireNoOutstandingCall(client, identity.userId);
+      });
     },
     async authorizeSentenceHint(identity, sessionId, language) {
       requireId(sessionId);

@@ -34,9 +34,7 @@ export function LearningCredits({ language = 'en' }: { language?: LearningLangua
     </p>)}
     {french ? <>
       <h4>Voix de la leçon Situations</h4>
-      <p>Dialogues originaux synthétisés avec <a href="https://huggingface.co/rhasspy/piper-voices" target="_blank" rel="noreferrer">Piper</a>, puis normalisés et encodés en AAC.</p>
-      <p>Gare et hôtel · <a href="https://datashare.ed.ac.uk/handle/10283/2353" target="_blank" rel="noreferrer">SIWIS</a> (J. Yamagishi, P.-E. Honnet, P. Garner et A. Lazaridis, 2017) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>.</p>
-      <p>Boulangerie, café et téléphone · ISIR, UPMC (<a href="https://github.com/marytts/upmc-jessica-data" target="_blank" rel="noreferrer">Jessica</a> et <a href="https://github.com/marytts/upmc-pierre-data" target="_blank" rel="noreferrer">Pierre</a>) · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>.</p>
+      <p>Les voix sont générées en direct par GPT-Live 1.2 d’OpenAI à partir des dialogues de la leçon.</p>
       <h4>Photographies de la leçon Situations</h4>
       <p>{situationPhotos.assets.map((photo, index) => <span key={photo.asset_id}>
         {index > 0 && ' · '}<a href={photo.source_url} target="_blank" rel="noreferrer">{photo.creator}</a>

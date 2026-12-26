@@ -19,14 +19,15 @@ Page hide cancels pending startup. Opening a lesson never warms up the mic.
 At hangup the client reports call time while reading the current revision.
 It waits for both operations and rechecks ownership before stopping the segment.
 
-### GPT-Live 1.1 conversation and oral assessment
+### GPT-Live 1.2 conversation and oral assessment
 
 The broker exchanges SDP with [Live WebRTC](https://developers.openai.com/api/docs/guides/voice-webrtc?api=live)
-through `POST /v1/live/sessions`. It selects `gpt-live-1.1`, Calandria,
+through `POST /v1/live/sessions`. It selects `gpt-live-1.2`, Calandria,
 client delegation and `store: false`. The app uses one microphone and one
 WebRTC connection. It requests mono input, echo cancellation, noise suppression
 and automatic gain control. Browser support determines the effective settings.
-The connection is ready after `session.started`. The browser still uses the
+The connection is ready after `session.started` confirms a valid Live session ID
+and exactly `gpt-live-1.2`. An unsupported provider or model fails startup. The browser still uses the
 `openai-realtime` adapter identifier to preserve existing lesson integrations.
 
 Before translation acceptance and throughout verb practice, Live can
@@ -82,35 +83,34 @@ without repeating speech or undoing an interruption. If the verdict
 finishes the exercise, an active reply can finish in the same exercise
 without publishing previous-stage captions into the completion screen.
 
-The [fixed speech player](https://developers.openai.com/api/docs/guides/live-conversations#greet-before-the-caller-speaks)
-uses application-authored Calandria lines. Nine prompts cover two invitations
-to explain, three reviewed hints, explanation completion, two verb prompts
-and a request for clarification. Another 24 teaching points cover English
-tense formation, time references, auxiliaries and subject agreement. Only
-a validated line with an exact text and voice match can take this path.
-The player requests same-origin AAC files as needed with SHA-256 integrity
-checks and ordinary HTTP caching. The call
-can reuse its decoded buffer. Data Saver skips new loads when reported.
-The 280 ms deadline for directed lines includes download, decoding and audio readiness.
-Missing or blocked audio and slower repeats use Live. A cancelled line
-cannot start later or trigger a second fallback.
+The browser directs all spoken feedback through Live. The same validated
+text can be spoken again at a slower pace. The player accepts only the
+current turn and closes on interruption, navigation or hangup. The assessor
+cannot open or close playback through an audio buffer event. Previously
+recorded lines, browser speech synthesis and alternate speech models are
+not used. See the [Live checks](evidence/2026-12-26-live-1-2.md).
 
-On an unambiguously matched English translation, the discussion player
-may use up to 420 characters of input fragments from the current turn to
-choose a teaching point. The candidate can change as the learner continues.
-The phone prepares that asset and samples level on the existing microphone
-with Web Audio. After detecting speech it needs 360 ms of fresh quiet
-samples or the assessor's speech stop before playing. This meter has no
-speaker output. Cancellation disconnects it and aborts pending requests.
-If the topic is unclear, the learner self-corrects or the selected audio
-is unavailable, ordinary Live discussion remains available. The fragments
-are discarded with the turn and cannot contribute to assessment.
+### French Situations
 
-WebRTC output stays muted during local playback. The microphone remains
-available for interruption unless the learner muted it. Outside discussion,
-a quiet update informs Live of the line for repeat requests. Interrupt,
-stage changes, hangup and voice detection cancel the owned source.
-Hangup clears the decoded buffers and closes the audio context.
+`POST /api/realtime/situation-speech` accepts a session ID and one authored
+line ID. The broker verifies student access to the active French Situations
+session and checks for outstanding calls. It allows one stream per learner
+and at most eight simultaneous lines per process. Each authorized request
+starts a [Live WebSocket](https://developers.openai.com/api/docs/guides/voice-websockets?api=live)
+with the role's voice and 40 ms frames of silence. No microphone, assessment,
+learner reply, credentials or draft accompanies the script.
+
+The server checks the model, audio format and voice before accepting audio.
+It holds the leading samples for a matching caption, streams 24 kHz mono
+PCM16 over a private, non-cacheable response and closes after the expected
+words and a silent tail. A divergence, cancellation, timeout or transport
+failure ends playback without retry. A later caption cannot recall already
+played samples. The stream is bounded to 20 seconds of audio and a 22-second
+server deadline. The browser schedules consecutive blocks on one Web Audio
+clock and cancels pending audio on stop, hiding the page or switching scenes.
+The learner can continue by typing.
+
+### Oral assessment
 
 Following the [OpenAI audio-dependent migration guidance](https://developers.openai.com/api/docs/guides/live-migration#preserve-decisions-that-depend-on-audio),
 a server [sideband](https://developers.openai.com/api/docs/guides/voice-server-controls?api=live#receive-reflected-audio)
@@ -298,7 +298,8 @@ Without both server-only
 `OPENAI_API_KEY` and `ALLOW_PAID_VOICE=1`, session creation returns 503 and makes
 no provider call. The normal dev/preview servers proxy `/api/realtime` locally.
 Use an ignored env file and explicit paid-call scope; do not commit an env file
-or put credentials in `VITE_*`. `OPENAI_LIVE_MODEL` selects the conversational model.
+or put credentials in `VITE_*`. The spoken model is fixed in
+[`live-model.ts`](../src/foundation/live-model.ts). Legacy voice overrides are ignored.
 `OPENAI_REALTIME_MODEL` selects the acoustic assessor. Both sessions and
 transcription can contribute to cost. Set account limits accordingly.
 
@@ -367,8 +368,7 @@ rendering with injected media/peer objects and intercepted broker responses, wit
 no physical microphone access or provider calls.
 None of these categories is real-voice evidence.
 
-Protocol design references (checked 2026-10-16):
-[official WebRTC guide](https://developers.openai.com/api/docs/guides/realtime-webrtc)
-and [official conversation guide](https://developers.openai.com/api/docs/guides/realtime-conversations).
-The teardown implementation uses the [official hangup endpoint](https://developers.openai.com/api/reference/resources/realtime/subresources/calls/methods/hangup)
-(checked 2026-10-17); injected transport checks do not establish real provider behavior.
+See the [Live WebRTC guide](https://developers.openai.com/api/docs/guides/voice-webrtc?api=live)
+and the [Live conversations guide](https://developers.openai.com/api/docs/guides/live-conversations).
+The broker uses `/v1/live/sessions/{id}/hangup` for current calls. Older
+durable receipts retain their original teardown path.

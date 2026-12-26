@@ -7,7 +7,7 @@ import { useWrittenActivity, type WrittenActivityBinding } from '../progress/use
 import type { SceneProgress, SituationsSnapshot, WrittenPracticeBinding } from '../progress/written-snapshot';
 import { parseWrittenSnapshot } from '../progress/written-snapshot-store';
 import { afterReply, newScenes, lineFor, respond, turnFor, writingNote } from './dialogue';
-import { scenes } from './scenes';
+import { scenes } from '../../content/situation-scenes';
 import { ReplyForm, RoleIcon } from './RoleControls';
 import { useRoleAudio } from './use-role-audio';
 import './situations.css';
@@ -68,8 +68,8 @@ function Summary({ progress, next, restart, dialogue }: {
   </section>;
 }
 
-function Conversation({ progress, all, select, paused, update, activity }: {
-  progress: SceneProgress; all: readonly SceneProgress[]; select(id: SituationId): void;
+function Conversation({ sessionId, progress, all, select, paused, update, activity }: {
+  sessionId: string; progress: SceneProgress; all: readonly SceneProgress[]; select(id: SituationId): void;
   paused: boolean; update(next: SceneProgress): void; activity: WrittenActivityBinding | undefined;
 }) {
   const { id, answers, draft } = progress;
@@ -87,7 +87,7 @@ function Conversation({ progress, all, select, paused, update, activity }: {
   const reply = dictated ?? draft;
   const line = lineFor(progress);
   const sounds = useInterfaceSounds();
-  const audio = useRoleAudio(paused, text => {
+  const audio = useRoleAudio(sessionId, paused, text => {
     if (activity && !activity.canWrite()) return;
     const combined = draft.trim() ? draft.trimEnd() + ' ' + text : text;
     if (combined.length > replyLimit) {
@@ -230,7 +230,7 @@ export function SituationsLesson({ sessionId, practicePaused, writtenPractice, w
   }
   const current = snapshot.scenes.find(item => item.id === snapshot.current)!;
   return <div ref={activity}>
-    <Conversation key={current.id} progress={current} all={snapshot.scenes} paused={practicePaused} activity={writtenActivity}
+    <Conversation key={current.id} sessionId={sessionId} progress={current} all={snapshot.scenes} paused={practicePaused} activity={writtenActivity}
       select={id => { if (id !== current.id) save({ ...snapshot, current: id }); }}
       update={next => save({ ...snapshot, scenes: snapshot.scenes.map(item => item.id === next.id ? next : item) })} />
   </div>;

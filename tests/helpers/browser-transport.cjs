@@ -192,7 +192,8 @@ async function installBrowserTransport(context, origin, options = {}) {
       async setLocalDescription() {}
       async setRemoteDescription() {
         this.connectionState = 'connected'; this.channel.readyState = 'open'; this.channel.onopen?.();
-        fixture.live({ type: 'session.started', session: { id: `live_fixture_${fixture.peers.length}`, model: 'gpt-live-1.1' } });
+        fixture.live({ type: 'session.started', session: { id: `live_fixture_${fixture.peers.length}`,
+          model: 'gpt-live-1.2', audio: { output: { voice: 'calandria' } } } });
       }
       close() { this.closed = true; this.connectionState = 'closed'; }
     };

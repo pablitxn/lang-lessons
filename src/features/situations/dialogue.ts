@@ -1,6 +1,6 @@
 import type { SceneProgress } from '../progress/written-snapshot';
 import { situationIds, type FollowUpId } from '../../content/situation-choices';
-import { scenes, followUps, type Turn } from './scenes';
+import { scenes, followUps, type Turn } from '../../content/situation-scenes';
 
 const numbers: Record<string, string> = {
   deux: '2', cinq: '5', six: '6', quatorze: '14', quinze: '15', seize: '16',

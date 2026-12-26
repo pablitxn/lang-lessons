@@ -234,7 +234,10 @@ A read can still abort the transaction if the stored snapshot is invalid.
 the account and session scope. It stores one typed draft per scene, the active
 scene, authored branch and follow-up IDs, and replay status. Browser dictation,
 recordings and the in-memory exchange never enter the queue. The lesson has
-no graded obligations and the server rejects tutor calls for these sessions.
+no graded obligations and the server rejects graded tutor calls for these sessions.
+For character playback the authenticated broker checks the learner's current
+French lesson and resolves an authored line ID. A bounded GPT-Live 1.2 session
+streams speech over same-origin HTTP. No learner audio enters that session.
 
 All exercise routes use the remaining viewport height for a stable scroll
 region below the header and lesson navigation. The practice sheet fits its
@@ -301,7 +304,7 @@ checkout concerned setup; the later implementation mandate now authorizes code.
 | State | Feature-owned React state; shared pure contract policies; one root voice session | Cross-device synchronization is authorized |
 | Persistence | Versioned localStorage for non-sensitive preferences only; memory for lesson evidence | Durable progress requirements and deletion policy are agreed |
 | Voice | Provider-neutral adapter; live WebRTC in the application; deterministic adapters only in tests; transport through a same-origin server SDP broker | Comparative real-audio evaluations justify a provider change |
-| Voice provider | GPT-Live 1.1 with a parallel Realtime audio assessor | Compare time to speech, interruptions, evidence quality and cost |
+| Voice provider | GPT-Live 1.2 with a parallel Realtime audio assessor | Compare time to speech, interruptions, evidence quality and cost |
 | Backend | Minimal Node HTTP broker for local opt-in voice; no database or account system; optional content-free Phoenix/OTLP tracing | Public hosting/authentication are selected |
 | Hosting | Loopback-only local dev/build preview; no deployment target | Separate deployment mandate |
 | Sentence advancement | Explicit Continue only after translation and explanation | Product owner decides EN-Q07 |
@@ -436,7 +439,9 @@ a separate visibility state and must preserve current stage and evidence.
 ## Voice, cost and privacy boundary
 
 The browser sends a single microphone stream via [Live WebRTC](https://developers.openai.com/api/docs/guides/voice-webrtc?api=live).
-The same-origin broker creates a GPT-Live 1.1 session through `/v1/live/sessions`.
+The same-origin broker creates a GPT-Live 1.2 session through `/v1/live/sessions`.
+The spoken model is fixed in the shared Live module and verified at session
+start. The browser has no local speech library or alternate voice transport.
 Only the server can attach the audio assessor. It forwards reflected microphone
 audio to the independent Realtime session for structured oral assessment.
 The browser gates playback by stage. Spoken grammar discussion may run

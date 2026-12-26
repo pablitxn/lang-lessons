@@ -255,7 +255,7 @@ test('the hint broker authenticates and fails closed without sentence hint autho
     reserve: async () => { throw new Error('Unused'); }, isEnded: async () => false,
     created: async () => {}, ended: async () => {}, rejected: async () => {}, authorizeRelease: async () => { throw new Error('Unused'); },
   };
-  const app = createRealtimeServer({ ...config, enabled: false, maxDurationSeconds: 600 },
+  const app = createRealtimeServer({ ...config, model: 'gpt-live-1.2', enabled: false, maxDurationSeconds: 600 },
     async () => { calls++; return answer(); }, undefined, undefined, authority);
   await new Promise<void>(resolve => app.listen(0, '127.0.0.1', resolve));
   t.after(() => { app.closeAllConnections(); app.close(); });
