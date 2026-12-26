@@ -11,6 +11,15 @@ import { createSentenceWrittenPractice } from '../src/features/sentences/written
 import { compareWrittenTranslation } from '../src/features/sentences/written-comparison';
 import { parseWrittenSnapshot } from '../src/features/progress/written-snapshot-store';
 import { progressItems } from '../src/ui/mobile/presentation';
+import { lessonError } from '../src/app/lesson-messages';
+
+test('French lesson errors explain recovery and keep unknown service messages out of the interface', () => {
+  const unsaved = 'Progress could not be saved. Your session remains open.';
+  assert.equal(lessonError('en', unsaved), unsaved);
+  assert.equal(lessonError('fr', unsaved), 'Impossible d’enregistrer tes progrès. Ta session reste ouverte.');
+  assert.equal(lessonError('fr', ''), '');
+  assert.equal(lessonError('fr', 'Unexpected service response'), 'Un problème est survenu pendant l’appel. Réessaie.');
+});
 
 const verbSession = (language: 'en' | 'fr', mode: 'verb-image' | 'verb-visible' = 'verb-image', sessionId = `${language}-practice`) => {
   const voice = new VerbFixtureAdapter(sessionId, true);

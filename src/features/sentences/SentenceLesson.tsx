@@ -7,7 +7,7 @@ import { getLanguage, isQuiet, type LessonModuleProps, type SentenceEntry, type 
 import { Icon } from '../../ui/Icon';
 import { LoadingStatus } from '../../ui/LoadingStatus';
 import { Notice } from '../../ui/Notice';
-import { PracticeLayout, useExerciseNavigation, ProgressDialog, ReferenceTable, SentencePrompt } from '../../ui/mobile';
+import { practiceFeedback, PracticeLayout, useExerciseNavigation, ProgressDialog, ReferenceTable, SentencePrompt } from '../../ui/mobile';
 import { createSentenceSession, matchingSentences, type SentenceSession } from './practice-session';
 import './sentences.css';
 import { getTenseGuide } from '../../content/tense-guide';
@@ -42,7 +42,7 @@ export function SentenceLesson(props: SentenceLessonProps) {
   const navigation = useExerciseNavigation();
   const { settings, voice, sessionId } = props;
   const language = settings.learningLanguage ?? 'en';
-  const localize = (english: string, spanish: string) => language === 'fr' ? spanish : english;
+  const localize = (english: string, french: string) => language === 'fr' ? french : english;
   const sentences = props.sentences ?? use(loadSentences(language));
   const writeGate = useRef(props.canWrite); writeGate.current = props.canWrite;
   const complete = useRef(props.onComplete); complete.current = props.onComplete;
@@ -93,10 +93,10 @@ export function SentenceLesson(props: SentenceLessonProps) {
     ? reviewedTense?.key === reviewedPracticeKey ? reviewedTense.result : undefined : tenseResult;
   if (!view || !session || view.assessment.context.mode !== 'sentence' || getLanguage(view.assessment.context) !== language) {
     return <div className="ll-sentences">{matchingSentences(settings.difficulty, sentences, settings.sentenceTense).length
-      ? <LoadingStatus>{localize('Preparing your sentence…', 'Preparando tu frase…')}</LoadingStatus>
-      : <Notice title={localize('No sentences match these settings', 'No hay frases para esta selección')}>
+      ? <LoadingStatus>{localize('Preparing your sentence…', 'Préparation de ta phrase…')}</LoadingStatus>
+      : <Notice title={localize('No sentences match these settings', 'Aucune phrase ne correspond à ces critères')}>
         {localize(`Try a different tense or change grammar (${settings.difficulty.grammar}) or vocabulary (${settings.difficulty.vocabulary}) in Preferences.`,
-          `En Preferencias, elegí otro tiempo verbal o cambiá el nivel de gramática (${settings.difficulty.grammar}) o vocabulario (${settings.difficulty.vocabulary}).`)}
+          `Dans les préférences, choisis un autre temps ou change le niveau de grammaire (${settings.difficulty.grammar}) ou de vocabulaire (${settings.difficulty.vocabulary}).`)}
       </Notice>}</div>;
   }
   const snapshot = view.assessment;
@@ -115,26 +115,26 @@ export function SentenceLesson(props: SentenceLessonProps) {
     || snapshot.systemError === 'Voice is unavailable. Please retry when connected.' || snapshot.systemError === 'Voice is unavailable. Your accepted work is preserved.');
   const rows = !showTools ? [] : stage === 'translation'
     ? language === 'fr'
-      ? [['Consigna', 'Leé la frase en español.'], ['Tu respuesta', 'Escribí o decí una frase completa en francés con tus propias palabras. Conservá los acentos y las elisiones.'], ['Si el audio no se entiende', 'Repetí o aclará; la incertidumbre no es un error.']]
+      ? [['Consigne', 'Lis la phrase en espagnol.'], ['Ta réponse', 'Écris ou dis une phrase complète en français avec tes propres mots. Respecte les accents et les élisions.'], ['Si le son manque de clarté', 'Répète ou précise ta réponse. Cela ne compte pas comme une erreur.']]
       : [['Message', 'Read the Spanish sentence.'], ['Your response', 'Write or speak a complete English sentence using your own words.'], ['If audio is unclear', 'Repeat or clarify; uncertainty is not a mistake.']]
-    : getTenseGuide(language).map(item => [item.label, item.guidance]);
+    : getTenseGuide(language).map(item => [item.label, language === 'fr' ? <span lang="es">{item.guidance}</span> : item.guidance]);
 
-  return <SentenceActivity sessionId={sessionId} binding={props.writtenActivity}><div className="ll-sentences" data-exercise-id={snapshot.exerciseId} data-stage={stage} data-language={language}>
-    <PracticeLayout exerciseId={snapshot.exerciseId} navigation={navigation} controls={<div className="ll-actions">
+  return <SentenceActivity sessionId={sessionId} binding={props.writtenActivity}><div className="ll-sentences" lang={language} data-exercise-id={snapshot.exerciseId} data-stage={stage} data-language={language}>
+    <PracticeLayout language={language} exerciseId={snapshot.exerciseId} navigation={navigation} controls={<div className="ll-actions">
       <ProgressDialog language={language} mode="sentence" identity={snapshot} evidence={snapshot.evidence}
         onHoldChange={session.setPresentationHold} controls={props.sessionControls}>
-        <p className="ll-written-progress">{localize('Written translation: ', 'Traducción escrita: ')}{acceptedReview || writtenResult?.status === 'matched' ? localize('Checked', 'Comprobado') : writtenHint?.review?.status === 'needs-revision' ? localize('Review the highlighted text', 'Revisá el texto resaltado') : localize('Not checked', 'Sin comprobar')}</p>
-        <p className="ll-written-progress">{localize('Written tense: ', 'Tiempo escrito: ')}{displayedTenseResult?.correct ? localize('Checked', 'Comprobado') : displayedTenseResult ? localize('Try another tense', 'Probá otro tiempo') : localize('Not checked', 'Sin comprobar')}</p>
+        <p className="ll-written-progress">{localize('Written translation: ', 'Traduction écrite : ')}{acceptedReview || writtenResult?.status === 'matched' ? localize('Checked', 'Validée') : writtenHint?.review?.status === 'needs-revision' ? localize('Review the highlighted text', 'Vérifie le texte surligné') : localize('Not checked', 'À vérifier')}</p>
+        <p className="ll-written-progress">{localize('Written tense: ', 'Temps choisi : ')}{displayedTenseResult?.correct ? localize('Checked', 'Validé') : displayedTenseResult ? localize('Try another tense', 'Essaie un autre temps') : localize('Not checked', 'À vérifier')}</p>
       </ProgressDialog>
-      <ReferenceTable language={language} title={localize("Sentence practice guide", "Guía de práctica de frases")} caption={stage === 'translation' ? localize('Meaning-focused practice guide', 'Guía centrada en el significado') : localize('Structures for your explanation', 'Estructuras para tu explicación')}
-        columns={language === 'fr' ? ['Objetivo', 'Orientación'] : ['Focus', 'Guidance']} rows={rows} onHoldChange={session.setPresentationHold} controls={props.sessionControls} />
+      <ReferenceTable language={language} title={localize("Sentence practice guide", "Guide de traduction")} caption={stage === 'translation' ? localize('Meaning-focused practice guide', 'Comment rendre le sens de la phrase') : localize('Structures for your explanation', 'Structures pour ton explication')}
+        columns={language === 'fr' ? ['Objectif', 'Conseils'] : ['Focus', 'Guidance']} rows={rows} onHoldChange={session.setPresentationHold} controls={props.sessionControls} />
     </div>}>
-      {progressError && <Notice className="ll-save-warning" tone="warning">{localize('Progress could not be saved. Your current practice remains available.', 'No se pudo guardar el progreso. Tu práctica actual sigue disponible.')}</Notice>}
+      {progressError && <Notice className="ll-save-warning" tone="warning">{localize('Progress could not be saved. Your current practice remains available.', 'Impossible d’enregistrer ta progression. Tu peux continuer cet exercice.')}</Notice>}
       <WrittenTranslation identity={snapshot} language={language} key={`${snapshot.exerciseId}:${view.writtenRestoreVersion}`}
         draft={view.written.draft} result={writtenResult} onDraftChange={session.editWritten}
         onFinalize={session.finalizeWritten} onInvalidate={session.invalidateWritten}
         sentence={sentence} helpEnabled={settings.helpEnabled} hint={writtenHint}
-        navigation={stage !== 'complete' && <button type="button" className="ll-button ll-next" ref={navigation.nextButton} data-skip-written-check onClick={() => navigation.move(session.skip)} disabled={view.nextPoolSize === 0} aria-label={localize("Next sentence", "Siguiente frase")} title={localize("Next sentence", "Siguiente frase")}>
+        navigation={stage !== 'complete' && <button type="button" className="ll-button ll-next" ref={navigation.nextButton} data-skip-written-check onClick={() => navigation.move(session.skip)} disabled={view.nextPoolSize === 0} aria-label={localize("Next sentence", "Phrase suivante")} title={localize("Next sentence", "Phrase suivante")}>
           <Icon name="arrowRight" />
         </button>} />
       {writtenResult?.status === 'matched' && writtenResult.matchedAlternative && <WrittenTense language={language} focusAction={tenseFocus(sentence.id)}
@@ -149,21 +149,21 @@ export function SentenceLesson(props: SentenceLessonProps) {
           if (currentReviewedKey.current === reviewedPracticeKey) setReviewedTense({ key: reviewedPracticeKey, result });
         }} />}
       {view.nextPoolSize === 0
-        ? <Notice tone="warning">{localize('No sentences match these settings. Change the difficulty or tense in Preferences. Your current work is preserved.', 'No hay frases para esta selección. Cambiá la dificultad o el tiempo en Preferencias. Tu trabajo actual se conserva.')}</Notice>
+        ? <Notice tone="warning">{localize('No sentences match these settings. Change the difficulty or tense in Preferences. Your current work is preserved.', 'Aucune phrase ne correspond à ces critères. Change la difficulté ou le temps dans les préférences. Ton travail est conservé.')}</Notice>
         : (changedDifficulty || changedTense) && <Notice>{changedDifficulty && changedTense
-          ? localize('Your new settings apply to the next sentence. Your current work is preserved.', 'La nueva selección se aplica a la próxima frase. Tu trabajo actual se conserva.')
+          ? localize('Your new settings apply to the next sentence. Your current work is preserved.', 'Tes nouveaux réglages s’appliqueront à la prochaine phrase. Ton travail est conservé.')
           : changedDifficulty
-            ? localize('New difficulty settings apply to the next prompt. Your current work is preserved.', 'La nueva dificultad se aplica a la próxima frase. Tu trabajo actual se conserva.')
-            : localize('The selected tense applies to the next prompt. Your current work is preserved.', 'El tiempo elegido se aplica a la próxima frase. Tu trabajo actual se conserva.')}</Notice>}
+            ? localize('New difficulty settings apply to the next prompt. Your current work is preserved.', 'Le nouveau niveau de difficulté s’appliquera à la prochaine phrase. Ton travail est conservé.')
+            : localize('The selected tense applies to the next prompt. Your current work is preserved.', 'Le temps choisi s’appliquera à la prochaine phrase. Ton travail est conservé.')}</Notice>}
       <fieldset className="ll-sentence-actions" disabled={stage === 'complete' ? !canNext : busy}>
         <SentencePrompt language={language} stage={stage} onHint={() => session.requestHint()} onNext={() => navigation.move(session.next)}
           showHint={settings.helpEnabled && snapshot.interaction.connection === 'ready' && snapshot.interaction.intent === 'practice'} />
       </fieldset>
-      {stage !== 'translation' && !snapshot.completed && <button type="button" className="ll-button" onClick={() => session.reviseTranslation()}>{localize('Revise my translation', 'Revisar mi traducción')}</button>}
-      {snapshot.hintPending && <LoadingStatus>{localize('Preparing a hint…', 'Preparando una pista…')}</LoadingStatus>}
+      {stage !== 'translation' && !snapshot.completed && <button type="button" className="ll-button" onClick={() => session.reviseTranslation()}>{localize('Revise my translation', 'Modifier ma traduction')}</button>}
+      {snapshot.hintPending && <LoadingStatus>{localize('Preparing a hint…', 'Préparation d’un indice…')}</LoadingStatus>}
       {!snapshot.hintPending && snapshot.hint && <Notice className="ll-hint">{snapshot.hint.text}</Notice>}
       {view.notice && view.hintOrigin !== 'authored-fallback' && <Notice>{view.notice}</Notice>}
-      {snapshot.systemError && !errorInHeader && <Notice tone="warning" role="alert">{snapshot.systemError}</Notice>}
+      {snapshot.systemError && !errorInHeader && <Notice tone="warning" role="alert">{practiceFeedback(language, snapshot.systemError)}</Notice>}
     </PracticeLayout>
   </div></SentenceActivity>;
 }

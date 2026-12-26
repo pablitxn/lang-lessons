@@ -14,6 +14,11 @@ if (args.some(arg => !['--voice', '--no-voice'].includes(arg)) || args.length > 
   process.exit(1);
 }
 const voiceOverride = args.includes('--voice') ? '1' : args.includes('--no-voice') ? '0' : undefined;
+const brokerPort = Number(process.env.VOICE_BROKER_PORT ?? 8787);
+if (!Number.isInteger(brokerPort) || brokerPort < 1024 || brokerPort > 65535 || brokerPort === 5174) {
+  console.error('Choose an available VOICE_BROKER_PORT between 1024 and 65535 other than 5174.');
+  process.exit(1);
+}
 if (!existsSync(new URL('../node_modules/vite/bin/vite.js', import.meta.url))) {
   console.error('Dependencies are missing. Run npm ci first.');
   process.exit(1);
@@ -34,7 +39,7 @@ async function checkPort(port) {
 
 try {
   await checkPort(5174);
-  await checkPort(8787);
+  await checkPort(brokerPort);
 } catch (error) {
   console.error(error.message);
   process.exit(1);
@@ -73,9 +78,9 @@ process.once('SIGINT', () => stop(0));
 process.once('SIGTERM', () => stop(0));
 
 // Load server credentials in the broker without reading them into this launcher.
-const brokerEnvironment = { ...process.env, VOICE_BROKER_PORT: '8787' };
+const brokerEnvironment = { ...process.env, VOICE_BROKER_PORT: String(brokerPort) };
 if (voiceOverride !== undefined) brokerEnvironment.ALLOW_PAID_VOICE = voiceOverride;
-start('voice broker', ['--env-file-if-exists=accounts.local/app.env', '--env-file-if-exists=.env.local', '--import', 'tsx', 'server/index.ts'], brokerEnvironment);
+start('voice broker', ['--env-file-if-exists=accounts.local/app.env', '--env-file-if-exists=.env.local', '--import', 'tsx', 'server/index.ts', '--local-dev'], brokerEnvironment);
 const frontendEnvironment = { ...process.env };
 delete frontendEnvironment.OPENAI_API_KEY;
 start('frontend', ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1'], frontendEnvironment);

@@ -15,12 +15,12 @@ const revision = (text: string, hint: string): WrittenTranslationReview => ({ st
 async function assertNoOralEvidence(page: any, writtenTense?: 'checked' | 'retry' | 'empty') {
   assert.equal(await page.getByTestId('completion-count').innerText(), '0');
   assert.equal(await page.locator('.ll-sentences').getAttribute('data-stage'), 'translation');
-  await page.getByRole('button', { name: /^(Your progress|Tu progreso)$/ }).click();
-  assert.match(await page.locator('.ll-progress-count').innerText(), /^0\s+(?:of|de) 4\b/);
+  await page.getByRole('button', { name: /^(Your progress|Ta progression)$/ }).click();
+  assert.match(await page.locator('.ll-progress-count').innerText(), /^0\s+(?:of|sur) 4\b/);
   if (writtenTense) assert.match(await page.locator('.ll-written-progress').nth(1).innerText(), writtenTense === 'checked'
-    ? /Written tense: Checked|Tiempo escrito: Comprobado/
-    : writtenTense === 'retry' ? /Written tense: Try another tense|Tiempo escrito: Probá otro tiempo/
-      : /Written tense: Not checked|Tiempo escrito: Sin comprobar/);
+    ? /Written tense: Checked|Temps choisi\s*: Validé/
+    : writtenTense === 'retry' ? /Written tense: Try another tense|Temps choisi\s*: Essaie un autre temps/
+      : /Written tense: Not checked|Temps choisi\s*: À vérifier/);
   await page.keyboard.press('Escape');
   assert.deepEqual(await page.evaluate(() => ({ inputs: window.sentenceFixture.voice.inputs.length,
     hints: window.sentenceFixture.voice.hints.length, connects: window.sentenceFixture.voice.connects })), { inputs: 0, hints: 0, connects: 0 });
@@ -67,7 +67,7 @@ test('translation review accepts natural variants and annotates only model-valid
       await page.addInitScript((sample: number) => { Math.random = () => sample; }, (target + .5) / pool.length);
       await page.goto(`${origin}/src/features/sentences/__fixtures__/preview.html?language=${scenario.language}&grammar=1&tense=${scenario.tense}&help=${scenario.help ? '1' : '0'}`, { waitUntil: 'networkidle' });
       const lesson = page.locator('.ll-sentences[data-exercise-id]'); await lesson.waitFor();
-      const field = lesson.getByRole('textbox', { name: scenario.language === 'fr' ? 'Traducción al francés' : 'English translation', exact: true });
+      const field = lesson.getByRole('textbox', { name: scenario.language === 'fr' ? 'Traduction en français' : 'English translation', exact: true });
       const grammar = lesson.locator('.sentences-explanation');
       const choice = lesson.getByRole('combobox');
       const annotation = lesson.locator('.ll-spelling');
@@ -93,11 +93,11 @@ test('translation review accepts natural variants and annotates only model-valid
         assert.equal(await annotation.locator('.ll-outcome-icon svg[data-icon="check"]').count(), 1);
         assert.equal(await lesson.locator('.ll-incorrect, [data-gap], .sentences-error-trigger').count(), 0);
         await choice.waitFor(); assert.equal(await grammar.count(), 0, 'The learner must still identify the actual tense');
-        await lesson.getByRole('button', { name: 'Escribe otros ejemplos', exact: true }).waitFor();
-        await choice.click(); await page.getByRole('option', { name: scenario.language === 'fr' ? 'Présent · presente' : 'Future simple · will', exact: true }).click();
+        await lesson.getByRole('button', { name: scenario.language === 'fr' ? 'Écris d’autres exemples' : 'Escribe otros ejemplos', exact: true }).waitFor();
+        await choice.click(); await page.getByRole('option', { name: scenario.language === 'fr' ? 'Présent' : 'Future simple · will', exact: true }).click();
         assert.equal(await lesson.locator('.sentences-tense').getAttribute('data-status'), 'incorrect'); assert.equal(await grammar.count(), 0);
         await assertNoOralEvidence(page, 'retry');
-        await choice.click(); await page.getByRole('option', { name: scenario.language === 'fr' ? 'Futur simple · futuro' : 'Future continuous', exact: true }).click();
+        await choice.click(); await page.getByRole('option', { name: scenario.language === 'fr' ? 'Futur simple' : 'Future continuous', exact: true }).click();
         await grammar.waitFor(); assert.equal(await grammar.locator('blockquote').innerText(), draft);
         assert.equal(await grammar.getByText(grammarText, { exact: true }).count(), 1);
         await assertNoOralEvidence(page, 'checked');
@@ -210,16 +210,16 @@ test('translation review accepts natural variants and annotates only model-valid
       await page.route('**/api/**', (route: any) => { requests.push(route.request().url()); return route.abort(); });
       await page.addInitScript((sample: number) => { Math.random = () => sample; }, (index + .5) / pool.length);
       await page.goto(`${origin}/src/features/sentences/__fixtures__/preview.html?language=fr&grammar=${grammar}&tense=${tense}&help=1`, { waitUntil: 'networkidle' });
-      const field = page.getByRole('textbox', { name: 'Traducción al francés' });
+      const field = page.getByRole('textbox', { name: 'Traduction en français' });
       const answer = sentence.alternatives[0]!.text;
       await page.getByText(sentence.spanish, { exact: true }).waitFor();
       if (grammar === 3) {
         await field.fill(answer.replace(' ?', '.')); await field.press('Enter');
-        await page.locator('.sentences-review-status').filter({ hasText: /signo final/ }).waitFor();
+        await page.locator('.sentences-review-status').filter({ hasText: /ponctuation finale/ }).waitFor();
         assert.equal(await page.getByRole('combobox').count(), 0);
       }
       await field.fill(answer); await field.press('Enter');
-      const chooser = page.getByRole('combobox', { name: 'Tiempo verbal' });
+      const chooser = page.getByRole('combobox', { name: 'Temps du verbe' });
       await chooser.waitFor();
       if (grammar === 2) {
         const description = await chooser.getAttribute('aria-describedby');

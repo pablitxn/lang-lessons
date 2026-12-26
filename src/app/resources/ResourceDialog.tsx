@@ -35,12 +35,13 @@ function Book({ language, close }: { language: LearningLanguage; close(): void }
     return () => { active = false; };
   }, [language, attempt]);
   if (book && book !== 'error') return <book.Reader library={book.library} />;
-  return <div className="resource-loading" lang="es">
+  const fr = language === 'fr';
+  return <div className="resource-loading" lang={fr ? 'fr' : 'es'}>
     {book === 'error' ? <>
-      <p role="alert">No se pudieron cargar los recursos.</p>
-      <button className="ll-button" onClick={() => { setBook(undefined); setAttempt(attempt + 1); }}>Reintentar</button>
-    </> : <LoadingStatus>Cargando recursos…</LoadingStatus>}
-    <button className="ll-button" onClick={close}>Cerrar</button>
+      <p role="alert">{fr ? 'Impossible de charger les ressources.' : 'No se pudieron cargar los recursos.'}</p>
+      <button className="ll-button" onClick={() => { setBook(undefined); setAttempt(attempt + 1); }}>{fr ? 'Réessayer' : 'Reintentar'}</button>
+    </> : <LoadingStatus>{fr ? 'Chargement des ressources…' : 'Cargando recursos…'}</LoadingStatus>}
+    <button className="ll-button" onClick={close}>{fr ? 'Fermer' : 'Cerrar'}</button>
   </div>;
 }
 
@@ -49,7 +50,7 @@ export function ResourceDialog({ language }: { language: LearningLanguage }) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
-  const title = language === 'fr' ? 'Recursos' : 'Resources';
+  const title = language === 'fr' ? 'Ressources' : 'Resources';
   function prepare() {
     if (!networkHints()?.saveData) void getReader(language);
   }

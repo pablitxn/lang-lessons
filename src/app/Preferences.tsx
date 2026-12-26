@@ -25,9 +25,9 @@ function Credits({ language }: { language: LearnerSettings['learningLanguage'] }
   if (Content) return <Content language={language} />;
   if (failed) return <Notice tone="error" actions={
     <button type="button" className="quiet-button" onClick={() => { setFailed(false); setAttempt(value => value + 1); }}>
-      {french ? 'Reintentar' : 'Try again'}
-    </button>}>{french ? 'No se pudieron cargar los créditos.' : 'Credits could not be loaded.'}</Notice>;
-  return <LoadingStatus>{french ? 'Cargando créditos…' : 'Loading credits…'}</LoadingStatus>;
+      {french ? 'Réessayer' : 'Try again'}
+    </button>}>{french ? 'Impossible de charger les crédits.' : 'Credits could not be loaded.'}</Notice>;
+  return <LoadingStatus>{french ? 'Chargement des crédits…' : 'Loading credits…'}</LoadingStatus>;
 }
 
 type MicrophonePermission = PermissionState | 'unknown' | 'unavailable' | 'missing' | 'busy' | 'failed';
@@ -42,26 +42,26 @@ const PERMISSION_LABELS: Record<MicrophonePermission, string> = {
   failed: 'The microphone check didn’t finish. Try again.',
 };
 
-const PERMISSION_LABELS_ES: Record<MicrophonePermission, string> = {
-  granted: 'El acceso al micrófono está permitido.',
-  denied: 'El acceso al micrófono está bloqueado. Habilitalo en la configuración del sitio en tu navegador y volvé a intentarlo.',
-  prompt: 'El navegador te pedirá acceso al micrófono cuando inicies una llamada.',
-  unknown: 'Tu navegador administra el permiso del micrófono.',
-  unavailable: 'El micrófono no está disponible en este navegador.',
-  missing: 'No encontramos un micrófono. Conectá uno y volvé a intentarlo.',
-  busy: 'El micrófono está ocupado. Cerrá las otras apps que lo estén usando y volvé a intentarlo.',
-  failed: 'No pudimos comprobar el micrófono. Volvé a intentarlo.',
+const PERMISSION_LABELS_FR: Record<MicrophonePermission, string> = {
+  granted: 'L’accès au micro est autorisé.',
+  denied: 'L’accès au micro est bloqué. Autorise-le dans les paramètres du site de ton navigateur, puis réessaie.',
+  prompt: 'Ton navigateur te demandera l’accès au micro au début de l’appel.',
+  unknown: 'Ton navigateur gère l’accès au micro.',
+  unavailable: 'Ce navigateur ne permet pas d’accéder au micro.',
+  missing: 'Aucun micro détecté. Branche un micro et réessaie.',
+  busy: 'Le micro est occupé. Ferme les autres applications qui l’utilisent et réessaie.',
+  failed: 'Le test du micro a échoué. Réessaie.',
 };
 
 const notices = new Map([
-  ['Your preferences are waiting to sync.', 'Tus preferencias están pendientes de sincronización.'],
-  ['Saving preferences…', 'Guardando preferencias…'],
-  ['Preferences saved.', 'Preferencias guardadas.'],
-  ['Preferences saved on this device.', 'Preferencias guardadas en este dispositivo.'],
-  ['Preferences changed for this visit. Device storage is unavailable.', 'El almacenamiento no está disponible. Los cambios se aplican solo a esta visita.'],
-  ['Preferences saved on this device. They will sync when you reconnect.', 'Preferencias guardadas en este dispositivo. Se sincronizarán cuando vuelvas a conectarte.'],
-  ['Preferences changed for this visit. Reconnect to save them to your account.', 'Los cambios se aplican a esta visita. Volvé a conectarte para guardarlos en tu cuenta.'],
-  ['Your account preferences could not be synced. Try again when you reconnect.', 'No se pudieron sincronizar tus preferencias. Volvé a intentarlo cuando te conectes.'],
+  ['Your preferences are waiting to sync.', 'Tes préférences sont en attente de synchronisation.'],
+  ['Saving preferences…', 'Enregistrement des préférences…'],
+  ['Preferences saved.', 'Préférences enregistrées.'],
+  ['Preferences saved on this device.', 'Préférences enregistrées sur cet appareil.'],
+  ['Preferences changed for this visit. Device storage is unavailable.', 'Le stockage est indisponible. Tes modifications ne s’appliquent qu’à cette session.'],
+  ['Preferences saved on this device. They will sync when you reconnect.', 'Tes préférences sont enregistrées sur cet appareil. Elles seront synchronisées dès que tu seras de nouveau en ligne.'],
+  ['Preferences changed for this visit. Reconnect to save them to your account.', 'Tes modifications s’appliquent à cette session. Reconnecte-toi pour les enregistrer dans ton compte.'],
+  ['Your account preferences could not be synced. Try again when you reconnect.', 'Impossible de synchroniser tes préférences. Réessaie quand tu seras de nouveau en ligne.'],
 ]);
 
 export function Preferences({ settings, onChange: applyChange, onClose, notice, profile, onSignOut, signingOut,
@@ -72,9 +72,10 @@ export function Preferences({ settings, onChange: applyChange, onClose, notice, 
   profile?: ReactNode; onSignOut?: (() => void) | undefined; signingOut?: boolean;
 }) {
   const french = settings.learningLanguage === 'fr';
-  const localize = (en: string, es: string) => french ? es : en;
+  const localize = (en: string, fr: string) => french ? fr : en;
+  const languageLabel = french ? 'Langue d’apprentissage' : 'Idioma de aprendizaje';
   const difficultyLabel = (dimension: 'grammar' | 'vocabulary') => dimension === 'grammar'
-    ? localize('Grammar difficulty', 'Dificultad de gramática') : localize('Vocabulary difficulty', 'Dificultad de vocabulario');
+    ? localize('Grammar difficulty', 'Niveau de grammaire') : localize('Vocabulary difficulty', 'Niveau de vocabulaire');
   const dialog = useRef<HTMLDialogElement>(null);
   const [permission, setPermission] = useState<MicrophonePermission>('unknown');
   const [checking, setChecking] = useState(false);
@@ -153,22 +154,22 @@ export function Preferences({ settings, onChange: applyChange, onClose, notice, 
 
   return <dialog ref={dialog} className="preferences-dialog" aria-labelledby="preferences-title"
     onCancel={event => { event.preventDefault(); onClose(); }}>
-    <div className="preferences-heading"><h2 id="preferences-title">{localize('Preferences', 'Preferencias')}</h2>
+    <div className="preferences-heading"><h2 id="preferences-title">{localize('Preferences', 'Préférences')}</h2>
       <div className="preference-sync" role="status">
         {edited && !warning && notice && section !== 'profile' && <>
           <Icon name={saving ? 'pending' : 'check'} size={16} />
           <span className="sr-only">{localizedNotice}</span>
-          <span aria-hidden="true">{saving ? localize('Saving…', 'Guardando…') : localize('Saved', 'Guardado')}</span>
+          <span aria-hidden="true">{saving ? localize('Saving…', 'Enregistrement…') : localize('Saved', 'Enregistré')}</span>
         </>}
       </div>
-      <button className="preferences-close" aria-label={localize('Close preferences', 'Cerrar preferencias')} onClick={onClose}>
+      <button className="preferences-close" aria-label={localize('Close preferences', 'Fermer les préférences')} onClick={onClose}>
         <Icon name="close" size={20} />
       </button></div>
     {warning && <Notice className="preference-warning" tone="warning" actions={syncFailed &&
       <button type="button" className="quiet-button" disabled={retrying} onClick={() => {
         setEdited(true); setRetrying(true);
         void onRetrySync().finally(() => setRetrying(false));
-      }}>{retrying ? localize('Syncing…', 'Sincronizando…') : localize('Retry sync', 'Reintentar')}</button>}>
+      }}>{retrying ? localize('Syncing…', 'Synchronisation…') : localize('Retry sync', 'Réessayer')}</button>}>
       {localizedNotice}
     </Notice>}
     <div className="preferences-layout">
@@ -184,13 +185,13 @@ export function Preferences({ settings, onChange: applyChange, onClose, notice, 
         event.preventDefault();
         choices[next]?.focus();
       }}>
-      <nav className="preferences-nav" aria-label={localize('Preferences sections', 'Secciones de preferencias')}>
+      <nav className="preferences-nav" aria-label={localize('Preferences sections', 'Rubriques des préférences')}>
         {([
-          ['profile', localize('Profile', 'Perfil')],
-          ['appearance', localize('Appearance', 'Apariencia')],
-          ['sounds', localize('Sounds', 'Sonidos')],
-          ['voice', localize('Voice', 'Voz')],
-          ['learning', localize('Learning', 'Aprendizaje')],
+          ['profile', localize('Profile', 'Profil')],
+          ['appearance', localize('Appearance', 'Apparence')],
+          ['sounds', localize('Sounds', 'Sons')],
+          ['voice', localize('Voice', 'Voix')],
+          ['learning', localize('Learning', 'Apprentissage')],
         ] as const).filter(([id]) => id !== 'profile' || Boolean(profile || onSignOut)).map(([id, label]) =>
           <button key={id} type="button" aria-current={section === id ? 'page' : undefined}
             aria-controls="preferences-content" title={label} onClick={() => showSection(id)}>
@@ -199,74 +200,76 @@ export function Preferences({ settings, onChange: applyChange, onClose, notice, 
           </button>)}
       </nav>
       <div className="preferences-sidebar-footer">
-        <button type="button" aria-current={section === 'credits' ? 'page' : undefined} aria-controls="preferences-content" title={localize('Credits', 'Créditos')}
+        <button type="button" aria-current={section === 'credits' ? 'page' : undefined} aria-controls="preferences-content" title={localize('Credits', 'Crédits')}
           onClick={() => showSection('credits')}>
-          <Icon name="credits" size={27} /><span>{localize('Credits', 'Créditos')}</span>
+          <Icon name="credits" size={27} /><span>{localize('Credits', 'Crédits')}</span>
         </button>
-      {onSignOut && <button type="button" disabled={signingOut} onClick={onSignOut} title={localize('Sign out', 'Cerrar sesión')}>
+      {onSignOut && <button type="button" disabled={signingOut} onClick={onSignOut} title={localize('Sign out', 'Se déconnecter')}>
         <Icon name="signOut" size={27} />
-        <span>{signingOut ? localize('Signing out…', 'Cerrando sesión…') : localize('Sign out', 'Cerrar sesión')}</span>
+        <span>{signingOut ? localize('Signing out…', 'Déconnexion…') : localize('Sign out', 'Se déconnecter')}</span>
       </button>}
       </div>
       </div>
       <div id="preferences-content" className="preferences-content" ref={content}>
         {section === 'credits' && <Credits language={settings.learningLanguage} />}
         {section === 'profile' && <section className="preferences-section" aria-labelledby="profile-title">
-          <h3 id="profile-title">{localize('Profile', 'Perfil')}</h3>
+          <h3 id="profile-title">{localize('Profile', 'Profil')}</h3>
           {profile}
         </section>}
         {section === 'appearance' && <section className="preferences-section" aria-labelledby="appearance-title">
-          <h3 id="appearance-title">{localize('Appearance', 'Apariencia')}</h3>
-          <p className="muted">{localize('Choose a theme or follow your device settings.', 'Elegí un tema o usá la configuración del dispositivo.')}</p>
-          <label className="setting-row theme-row"><span><i aria-hidden="true" className="theme-sample" data-theme-choice={settings.theme} />{localize('Theme', 'Tema')}</span><select aria-label={localize('Theme', 'Tema')} value={settings.theme} onChange={event => onChange({ ...settings, theme: event.target.value as LearnerSettings['theme'] })}>
-            <option value="system">{localize('System', 'Sistema')}</option><option value="light">{localize('Light', 'Claro')}</option><option value="dark">{localize('Dark', 'Oscuro')}</option>
+          <h3 id="appearance-title">{localize('Appearance', 'Apparence')}</h3>
+          <p className="muted">{localize('Choose a theme or follow your device settings.', 'Choisis un thème ou utilise celui de ton appareil.')}</p>
+          <label className="setting-row theme-row"><span><i aria-hidden="true" className="theme-sample" data-theme-choice={settings.theme} />{localize('Theme', 'Thème')}</span><select aria-label={localize('Theme', 'Thème')} value={settings.theme} onChange={event => onChange({ ...settings, theme: event.target.value as LearnerSettings['theme'] })}>
+            <option value="system">{localize('System', 'Système')}</option><option value="light">{localize('Light', 'Clair')}</option><option value="dark">{localize('Dark', 'Sombre')}</option>
           </select></label>
-          <AppIconPicker value={settings.appIcon} spanish={french} onChange={appIcon => onChange({ ...settings, appIcon })} />
+          <AppIconPicker value={settings.appIcon} french={french} onChange={appIcon => onChange({ ...settings, appIcon })} />
         </section>}
         {section === 'sounds' && <SoundPreferences settings={settings} onChange={onChange} />}
         {section === 'voice' && <section className="preferences-section" aria-labelledby="microphone-title">
-          <h3 id="microphone-title">{localize('Voice', 'Voz')}</h3>
-          <p className="muted">{localize('Calls are optional. You can always practice by writing.', 'Las llamadas son opcionales. Siempre podés practicar por escrito.')}</p>
+          <h3 id="microphone-title">{localize('Voice', 'Voix')}</h3>
+          <p className="muted">{localize('Calls are optional. You can always practice by writing.', 'Les appels sont facultatifs. Tu peux toujours t’entraîner à l’écrit.')}</p>
           <div className="microphone-panel" data-state={checking ? 'checking' : microphoneFailed ? 'warning' : permission}>
             <div className="microphone-symbol"><Icon name="voice" size={40} /></div>
             <div className="microphone-copy">
-              <h4>{localize('Microphone', 'Micrófono')}</h4>
-              <p role="status">{checking ? localize('Allow access in your browser if prompted.', 'Si el navegador te pide permiso, aceptalo para comprobar el acceso.')
-                : (french ? PERMISSION_LABELS_ES : PERMISSION_LABELS)[permission]}</p>
+              <h4>{localize('Microphone', 'Micro')}</h4>
+              <p role="status">{checking ? localize('Allow access in your browser if prompted.', 'Si ton navigateur te le demande, autorise l’accès au micro.')
+                : (french ? PERMISSION_LABELS_FR : PERMISSION_LABELS)[permission]}</p>
             </div>
             {permission !== 'unavailable' && <button type="button" disabled={checking} onClick={() => void checkMicrophone()}>
-              {checking ? localize('Checking microphone…', 'Comprobando micrófono…') : localize('Check microphone access', 'Comprobar acceso al micrófono')}</button>}
+              {checking ? localize('Checking microphone…', 'Test du micro…') : localize('Check microphone access', 'Vérifier l’accès au micro')}</button>}
           </div>
-          <p className="microphone-hint muted">{localize('This check releases the microphone immediately. It won’t start a call.', 'La prueba libera el micrófono de inmediato y no inicia una llamada.')}</p>
+          <p className="microphone-hint muted">{localize('This check releases the microphone immediately. It won’t start a call.', 'Le micro se désactive aussitôt après le test. Aucun appel n’est lancé.')}</p>
         </section>}
         {section === 'learning' && <section className="preferences-section" aria-labelledby="learning-title">
-          <h3 id="learning-title">{localize('Learning', 'Aprendizaje')}</h3>
-          <label className="setting-row" lang="es"><span>Idioma de aprendizaje</span><select aria-label="Idioma de aprendizaje" aria-describedby="language-note" value={settings.learningLanguage}
+          <h3 id="learning-title">{localize('Learning', 'Apprentissage')}</h3>
+          <label className="setting-row" lang={french ? 'fr' : 'es'}><span>{languageLabel}</span><select aria-label={languageLabel} aria-describedby="language-note" value={settings.learningLanguage}
             onChange={event => onChange({ ...settings, learningLanguage: event.target.value as LearnerSettings['learningLanguage'], sentenceTense: 'all' })}>
-            <option value="en">Inglés</option><option value="fr">Francés</option>
+            <option value="en">{french ? 'Anglais' : 'Inglés'}</option><option value="fr">{french ? 'Français' : 'Francés'}</option>
           </select></label>
-          <p className="muted setting-note" id="language-note" lang="es">Cada idioma guarda tu progreso por separado.</p>
-          <label className="setting-row"><span>{localize('Sentence tenses', 'Tiempos verbales')}</span><select aria-label={localize('Sentence tenses', 'Tiempos verbales')} aria-describedby="tense-note" value={settings.sentenceTense}
+          <p className="muted setting-note" id="language-note" lang={french ? 'fr' : 'es'}>
+            {french ? 'Ta progression est enregistrée séparément pour chaque langue.' : 'Cada idioma guarda tu progreso por separado.'}
+          </p>
+          <label className="setting-row"><span>{localize('Sentence tenses', 'Temps verbaux')}</span><select aria-label={localize('Sentence tenses', 'Temps verbaux')} aria-describedby="tense-note" value={settings.sentenceTense}
             onChange={event => onChange({ ...settings, sentenceTense: event.target.value as LearnerSettings['sentenceTense'] })}>
-            <option value="all">{settings.learningLanguage === 'fr' ? 'Todos los tiempos franceses' : 'All English tenses'}</option>
+            <option value="all">{localize('All English tenses', 'Tous les temps')}</option>
             {getTenseGuide(settings.learningLanguage).map(item => <option key={item.tense} value={item.tense}>{item.label}</option>)}
           </select></label>
-          <p className="muted setting-note" id="tense-note" lang={settings.learningLanguage === 'fr' ? 'es' : 'en'}>
-            {settings.learningLanguage === 'fr' ? 'Se aplica a la próxima frase. Los verbos conservan sus tres formas.' : 'Applies to the next sentence. Verb lessons keep all three forms.'}
+          <p className="muted setting-note" id="tense-note" lang={settings.learningLanguage}>
+            {localize('Applies to the next sentence. Verb lessons keep all three forms.', 'Ce choix s’applique à la prochaine phrase. Les exercices de verbes gardent les trois formes.')}
           </p>
-          <h4 className="learning-group">{localize('Difficulty', 'Dificultad')}</h4>
+          <h4 className="learning-group">{localize('Difficulty', 'Difficulté')}</h4>
           <div className="settings-grid">{(['grammar', 'vocabulary'] as const).map(dimension => <label key={dimension}>
             <span className="label-title">{difficultyLabel(dimension)}</span>
             <select aria-label={difficultyLabel(dimension)} value={settings.difficulty[dimension]} onChange={event => onChange({ ...settings, difficulty: { ...settings.difficulty, [dimension]: Number(event.target.value) as 1 | 2 | 3 } })}>
-              <option value="1">{localize('1 · Start gently', '1 · Empezá de a poco')}</option><option value="2">{localize('2 · Build confidence', '2 · Ganá confianza')}</option><option value="3">{localize('3 · Add a challenge', '3 · Sumá un desafío')}</option>
+              <option value="1">{localize('1 · Start gently', '1 · Débutant')}</option><option value="2">{localize('2 · Build confidence', '2 · Intermédiaire')}</option><option value="3">{localize('3 · Add a challenge', '3 · Avancé')}</option>
             </select></label>)}</div>
-          <h4 className="learning-group">{localize('Hints and corrections', 'Ayuda y correcciones')}</h4>
-          <label className="check-label"><input type="checkbox" aria-describedby="help-note" checked={settings.helpEnabled} onChange={event => onChange({ ...settings, helpEnabled: event.target.checked })} />{localize('Offer help after written corrections', 'Ofrecer ayuda y revisar otras traducciones')}</label>
+          <h4 className="learning-group">{localize('Hints and corrections', 'Aide et corrections')}</h4>
+          <label className="check-label"><input type="checkbox" aria-describedby="help-note" checked={settings.helpEnabled} onChange={event => onChange({ ...settings, helpEnabled: event.target.checked })} />{localize('Offer help after written corrections', 'Proposer de l’aide et vérifier les autres traductions')}</label>
           <p className="muted setting-note" id="help-note">{localize(
             'When enabled, translations that do not match a local example are sent to the tutor for review. Otherwise they stay unchecked.',
-            'Al activar la ayuda, las traducciones que no coinciden con un ejemplo local se envían al tutor para su revisión. Si la desactivás, quedan sin comprobar.',
+            'Si tu actives cette option, les traductions qui ne correspondent à aucun exemple de l’application sont envoyées au tuteur pour vérification. Sinon, elles restent sans vérification.',
           )}</p>
-          <label className="check-label"><input type="checkbox" checked={settings.untimedHelp} onChange={event => onChange({ ...settings, untimedHelp: event.target.checked })} />{localize('Keep sound-help offers available until dismissed', 'Mantener la ayuda de pronunciación hasta que la cierres')}</label>
+          <label className="check-label"><input type="checkbox" checked={settings.untimedHelp} onChange={event => onChange({ ...settings, untimedHelp: event.target.checked })} />{localize('Keep sound-help offers available until dismissed', 'Garder l’aide à la prononciation visible jusqu’à ce que tu la fermes')}</label>
         </section>}
       </div>
     </div>

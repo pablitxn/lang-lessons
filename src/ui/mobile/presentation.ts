@@ -28,9 +28,9 @@ export const STATUS_TEXT: Readonly<Record<EvidenceStatus, string>> = {
   'not-attempted': 'To do', processing: 'Checking', uncertain: 'Needs clarification', incorrect: 'Try again', accepted: 'Done',
 };
 export const OBLIGATION_TEXT: Readonly<Record<Obligation, string>> = {
-  'spelling:infinitive': 'Escritura del infinitivo', 'spelling:present': 'Escritura del presente (je)',
-  'pronunciation:infinitive': 'Pronunciación del infinitivo', 'pronunciation:present': 'Pronunciación del presente (je)',
-  'sentence:infinitive': 'Oración con infinitivo', 'sentence:present': 'Oración en presente',
+  'spelling:infinitive': 'Orthographe de l’infinitif', 'spelling:present': 'Orthographe du présent avec « je »',
+  'pronunciation:infinitive': 'Prononciation de l’infinitif', 'pronunciation:present': 'Prononciation du présent avec « je »',
+  'sentence:infinitive': 'Phrase avec l’infinitif', 'sentence:present': 'Phrase au présent',
   'spelling:base': 'Base spelling', 'spelling:past': 'Past spelling', 'spelling:participle': 'Past participle spelling',
   meaning: 'Spanish meaning', 'pronunciation:base': 'Base pronunciation', 'pronunciation:past': 'Past pronunciation',
   'pronunciation:participle': 'Past participle pronunciation', 'sentence:base': 'Original base sentence',
@@ -38,12 +38,28 @@ export const OBLIGATION_TEXT: Readonly<Record<Obligation, string>> = {
   translation: 'Oral translation', tense: 'Tense identification', structure: 'Structure explanation', 'meaning-fit': 'Meaning and why it fits',
 };
 
+// Keep authored and provider feedback intact. Only translate built-in assessment messages.
+const frenchFeedback = new Map([
+  ['Correct form.', 'Forme correcte.'],
+  ['Check the highlighted letters and missing-letter markers.', 'Vérifie les lettres surlignées et les marques signalant les lettres manquantes.'],
+  ['Enter a short spelling attempt before checking this field.', 'Saisis une réponse courte avant de vérifier ce champ.'],
+  ['Spelling guidance is unavailable.', 'L’aide à l’orthographe est indisponible.'],
+  ['This response needs valid audio evidence or a fresh typed spelling attempt.', 'Répète ta réponse à voix haute ou saisis-la à nouveau.'],
+  ['Voice is unavailable. Please retry when connected.', 'Les appels sont indisponibles. Réessaie une fois la connexion rétablie.'],
+]);
+
+export function practiceFeedback(language: LearningLanguage, message: string) {
+  return language === 'fr' ? frenchFeedback.get(message) ?? message : message;
+}
+
 export function progressItems(mode: LessonMode, identity: ExerciseIdentity, ledger: EvidenceLedger, language: LearningLanguage = 'en') {
-  const spanish: Partial<Record<Obligation, string>> = { meaning: 'Significado en español', 'spelling:participle': 'Escritura del participio', 'pronunciation:participle': 'Pronunciación del participio', 'sentence:participle': 'Oración con participio', translation: 'Traducción oral', tense: 'Identificar el tiempo', structure: 'Explicar la estructura', 'meaning-fit': 'Significado y uso' };
+  const french: Partial<Record<Obligation, string>> = { meaning: 'Sens en espagnol', 'spelling:participle': 'Orthographe du participe passé', 'pronunciation:participle': 'Prononciation du participe passé', 'sentence:participle': 'Phrase avec le participe passé', translation: 'Traduction orale', tense: 'Identifier le temps', structure: 'Expliquer la structure', 'meaning-fit': 'Sens et emploi' };
   return requiredObligations(mode, language).map(obligation => {
     const record = ledger[obligation];
     const status = record && record.ref.obligation === obligation && sameExercise(identity, record.ref) ? record.status : 'not-attempted';
-    return { obligation, label: language === 'fr' ? spanish[obligation] ?? OBLIGATION_TEXT[obligation] : OBLIGATION_TEXT[obligation], status, feedback: status === 'not-attempted' ? undefined : record?.feedback };
+    const label = language === 'fr' ? french[obligation] ?? OBLIGATION_TEXT[obligation] : OBLIGATION_TEXT[obligation];
+    const feedback = status !== 'not-attempted' && record?.feedback ? practiceFeedback(language, record.feedback) : undefined;
+    return { obligation, label, status, feedback };
   });
 }
 

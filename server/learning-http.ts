@@ -10,6 +10,7 @@ import { MAX_WRITTEN_BATCH } from './data/usage';
 
 export interface LearningHttpServices {
   origin: string;
+  localStudentLogin?: (request: Request, address: string) => Promise<Response>;
   credentialPasswordPolicy?: { min: number; max: number };
   credentialLinks?: ReturnType<typeof import('./auth/credential-links').createCredentialLinkRepository>;
   clientCallTime?: ReturnType<typeof import('./data/client-call-time').createClientCallTime>;
@@ -51,7 +52,9 @@ export function createLearningHttpHandler(services: LearningHttpServices | null)
     // Keep provider routes unavailable until canonical segment/auth binding is supplied.
     if (services && url.pathname.startsWith('/api/realtime/')) return services.brokerAuthority ? null : reply(503, { error: 'provider-binding-unresolved' });
     if (!owns(url.pathname)) return null;
-    if (url.pathname === '/api/learning/config' && request.method === 'GET') return reply(200, { accountsEnabled: Boolean(services) });
+    if (url.pathname === '/api/learning/config' && request.method === 'GET') return reply(200, {
+      accountsEnabled: Boolean(services), ...(services?.localStudentLogin && { localStudentLogin: true }),
+    });
     if (!services) return reply(503, { error: 'policy-unresolved' });
     try {
       if (url.origin !== services.origin || request.headers.get('sec-fetch-site') === 'cross-site') return reply(403, { error: 'forbidden' });
@@ -60,6 +63,10 @@ export function createLearningHttpHandler(services: LearningHttpServices | null)
       if (request.method === 'POST' && request.headers.get('origin') !== services.origin) return reply(403, { error: 'forbidden' });
       if (request.method === 'POST' && request.headers.get('content-type')?.split(';')[0]?.trim() !== 'application/json') return reply(415, { error: 'invalid-content-type' });
       if (url.pathname.startsWith('/api/auth/')) {
+        if (url.pathname === '/api/auth/local-student' && request.method === 'POST' && services.localStudentLogin) {
+          const login = services.localStudentLogin;
+          return await credentialAdmission(() => login(request, clientAddress));
+        }
         if (!['/api/auth/sign-in/email', '/api/auth/sign-out'].includes(url.pathname) || request.method !== 'POST') return reply(404, { error: 'not-found' });
         const response = await credentialAdmission(() => services.auth.handle(request, clientAddress));
         response.headers.set('cache-control', 'private, no-store'); return response;

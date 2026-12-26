@@ -9,7 +9,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
 const userId = 'browser-fixture-student';
 const accountKey = `lang-lessons.account-settings.v1:${userId}`;
 const modes = ['verb-image', 'verb-visible', 'sentence'];
-const languageLabels = { en: 'English practice', fr: 'Práctica de francés' };
+const languageLabels = { en: 'English practice', fr: 'Pratique du français' };
 const defaults = { schemaVersion: 1, learningLanguage: 'en', theme: 'system', helpEnabled: false, untimedHelp: false,
   difficulty: { grammar: 1, vocabulary: 1 }, preferredMode: 'verb-image', sentenceTense: 'all' };
 const frenchVerbs = JSON.parse(fs.readFileSync(path.join(__dirname, '../content/fr/verbs.json'), 'utf8')).verbs;
@@ -101,8 +101,8 @@ async function storedSnapshot(page, sessionId, mode, expectedDraft, field) {
 
 function inputFor(page, mode, language) {
   return page.getByRole('textbox', { name: mode === 'sentence'
-    ? language === 'fr' ? 'Traducción al francés' : 'English translation'
-    : language === 'fr' ? 'Presente — je (sin el pronombre)' : 'Past', exact: true });
+    ? language === 'fr' ? 'Traduction en français' : 'English translation'
+    : language === 'fr' ? 'Présent — je (sans le pronom)' : 'Past', exact: true });
 }
 async function settingsSettled(page, language) {
   await page.waitForFunction(({ key, language }) => {
@@ -110,14 +110,47 @@ async function settingsSettled(page, language) {
     return value?.settings.learningLanguage === language && value.dirty.length === 0;
   }, { key: accountKey, language });
 }
+async function checkFrenchLayout(page, screen) {
+  const size = page.viewportSize();
+  const narrow = { width: 320, height: 640 };
+  for (const viewport of size.width === 390 ? [size, narrow] : [size]) {
+    const { width } = viewport;
+    if (viewport !== size) await page.setViewportSize(viewport);
+    await page.evaluate(() => document.fonts.ready);
+    const overflow = await page.evaluate(() => [document.documentElement,
+      ...document.querySelectorAll('.preferences-dialog[open], .preferences-content, .lesson-card-copy'),
+    ].filter(element => element.scrollWidth > element.clientWidth + 1).map(element => element.className || element.tagName));
+    assert.deepEqual(overflow, [], `French ${screen} fits at ${width}px`);
+    if (screen === 'catalog') {
+      const tools = await page.locator('.home-tools').boundingBox();
+      const lastCard = await page.locator('.lesson-card').last().boundingBox();
+      assert.ok(tools.y + tools.height <= viewport.height + 1, 'The tools stay in view');
+      assert.ok(lastCard.y + lastCard.height <= tools.y + 1, 'The tools leave all lesson cards visible');
+    }
+    if (process.env.FRENCH_SMOKE_SCREENSHOTS) {
+      fs.mkdirSync(process.env.FRENCH_SMOKE_SCREENSHOTS, { recursive: true });
+      await page.screenshot({ path: path.join(process.env.FRENCH_SMOKE_SCREENSHOTS, `french-${screen}-${width}.png`), animations: 'disabled' });
+    }
+  }
+  if (size.width === 390) await page.setViewportSize(size);
+}
 async function chooseLanguage(page, language) {
-  await page.getByRole('button', { name: /^(Preferences|Preferencias)$/u, exact: true }).click();
-  await page.getByRole('button', { name: /^(Learning|Aprendizaje)$/u, exact: true }).click();
-  await page.getByRole('combobox', { name: 'Idioma de aprendizaje', exact: true }).selectOption(language);
+  await page.getByRole('button', { name: /^(Preferences|Préférences)$/u, exact: true }).click();
+  await page.getByRole('button', { name: /^(Learning|Apprentissage)$/u, exact: true }).click();
+  await page.getByRole('combobox', { name: /^(Idioma de aprendizaje|Langue d’apprentissage)$/u }).selectOption(language);
   await settingsSettled(page, language);
-  await page.getByRole('dialog', { name: language === 'fr' ? 'Preferencias' : 'Preferences', exact: true }).waitFor();
-  await page.getByRole('button', { name: language === 'fr' ? 'Cerrar preferencias' : 'Close preferences', exact: true }).click();
+  await page.getByRole('dialog', { name: language === 'fr' ? 'Préférences' : 'Preferences', exact: true }).waitFor();
+  await page.getByRole('button', { name: language === 'fr' ? 'Fermer les préférences' : 'Close preferences', exact: true }).click();
   await page.getByText(languageLabels[language], { exact: true }).waitFor();
+  assert.equal(await page.locator('html').getAttribute('lang'), language);
+  assert.equal(await page.locator('.app-shell').getAttribute('lang'), language);
+  assert.equal(await page.title(), languageLabels[language]);
+  if (language === 'fr') {
+    await page.getByRole('heading', { name: 'Choisis une leçon', exact: true }).waitFor();
+    assert.deepEqual(await page.locator('.lesson-card h2').allTextContents(), ['Images', 'Verbes', 'Phrases']);
+    assert.deepEqual(await page.locator('.home-tools .ll-tool-button > span:last-child').allTextContents(), ['Progrès', 'Ressources']);
+    await checkFrenchLayout(page, 'catalog');
+  }
 }
 async function enter(page, origin, mode, language) {
   const response = page.waitForResponse(value => new URL(value.url()).pathname === '/api/learning/session/enter');
@@ -127,10 +160,11 @@ async function enter(page, origin, mode, language) {
   try {
     await inputFor(page, mode, language).waitFor();
     if (language === 'fr') {
-      const title = { 'verb-image': 'Imágenes', 'verb-visible': 'Verbos', sentence: 'Frases' }[mode];
+      const title = { 'verb-image': 'Images', 'verb-visible': 'Verbes', sentence: 'Phrases' }[mode];
       await page.getByRole('heading', { name: title, exact: true }).waitFor();
-      await page.getByRole('link', { name: 'Todas las clases', exact: true }).waitFor();
-      await page.getByRole('region', { name: 'Ejercicio actual', exact: true }).waitFor();
+      await page.getByRole('link', { name: 'Toutes les leçons', exact: true }).waitFor();
+      await page.getByRole('region', { name: 'Exercice en cours', exact: true }).waitFor();
+      if (mode === 'sentence') assert.equal(await page.locator('.ll-spanish').getAttribute('lang'), 'es');
     }
   }
   catch (error) {
@@ -140,7 +174,7 @@ async function enter(page, origin, mode, language) {
   return session;
 }
 async function home(page) {
-  await page.getByRole('link', { name: /^(All lessons|Todas las clases)$/u, exact: true }).click();
+  await page.getByRole('link', { name: /^(All lessons|Toutes les leçons)$/u, exact: true }).click();
   await page.locator('.lesson-catalog').waitFor();
 }
 function sameSaved(actual, previous) {
@@ -162,28 +196,32 @@ async function verifyQuiet(page, state, errors) {
 }
 
 async function frenchContentPractice(page, state, origin) {
-  assert.equal(await page.title(), 'Práctica de francés');
-  await page.getByRole('button', { name: 'Preferencias', exact: true }).click();
-  await page.getByRole('button', { name: 'Perfil', exact: true }).click();
-  await page.getByRole('button', { name: 'Guardar perfil', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Créditos', exact: true }).click();
-  await page.getByRole('heading', { name: 'Diccionario', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Aprendizaje', exact: true }).click();
-  const help = page.getByRole('checkbox', { name: 'Ofrecer ayuda y revisar otras traducciones' });
+  assert.equal(await page.title(), 'Pratique du français');
+  await page.getByRole('button', { name: 'Préférences', exact: true }).click();
+  for (const name of ['Apparence', 'Sons', 'Voix', 'Profil']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    await page.getByRole('heading', { name, exact: true }).waitFor();
+  }
+  await page.getByRole('button', { name: 'Enregistrer le profil', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Crédits', exact: true }).click();
+  await page.getByRole('heading', { name: 'Dictionnaire', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Apprentissage', exact: true }).click();
+  const help = page.getByRole('checkbox', { name: 'Proposer de l’aide et vérifier les autres traductions' });
   assert.equal(await help.isChecked(), false);
-  assert.match(await page.locator('#help-note').innerText(), /se envían al tutor.*sin comprobar/);
-  await page.getByRole('button', { name: 'Cerrar preferencias', exact: true }).click();
-  await page.getByRole('button', { name: 'Voz no disponible', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Comprobar disponibilidad de voz', exact: true }).waitFor();
+  assert.match(await page.locator('#help-note').innerText(), /envoyées au tuteur.*sans vérification/);
+  await checkFrenchLayout(page, 'preferences');
+  await page.getByRole('button', { name: 'Fermer les préférences', exact: true }).click();
+  await page.getByRole('button', { name: 'Appels indisponibles', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Vérifier la disponibilité des appels', exact: true }).waitFor();
   for (const tense of frenchTenses) {
-    await page.getByRole('button', { name: 'Preferencias', exact: true }).click();
-    await page.getByRole('button', { name: 'Aprendizaje', exact: true }).click();
-    const choices = await page.getByRole('combobox', { name: 'Tiempos verbales', exact: true }).locator('option').evaluateAll(options => options.map(option => option.value));
+    await page.getByRole('button', { name: 'Préférences', exact: true }).click();
+    await page.getByRole('button', { name: 'Apprentissage', exact: true }).click();
+    const choices = await page.getByRole('combobox', { name: 'Temps verbaux', exact: true }).locator('option').evaluateAll(options => options.map(option => option.value));
     assert.deepEqual(choices, ['all', ...frenchTenses], 'French settings contain the nine authored French constructions');
-    await page.getByRole('combobox', { name: 'Tiempos verbales', exact: true }).selectOption(tense);
+    await page.getByRole('combobox', { name: 'Temps verbaux', exact: true }).selectOption(tense);
     await settingsSettled(page, 'fr');
-    await page.getByRole('button', { name: 'Cerrar preferencias', exact: true }).click();
-    await page.getByRole('button', { name: 'Siguiente frase', exact: true }).click();
+    await page.getByRole('button', { name: 'Fermer les préférences', exact: true }).click();
+    await page.getByRole('button', { name: 'Phrase suivante', exact: true }).click();
     const current = [...state.sessions.values()].find(value => value.mode === 'sentence' && value.language === 'fr');
     const saved = await storedSnapshot(page, current.id, 'sentence', '', null);
     const sentence = frenchSentences.find(value => value.id === saved.sentenceId);
@@ -192,21 +230,21 @@ async function frenchContentPractice(page, state, origin) {
     assert.equal(await input.getAttribute('lang'), 'fr');
     await input.fill(sentence.alternatives[0].text); await input.press('Enter');
     await page.locator('.sentences-written[data-status="matched"]').waitFor();
-    const chooser = page.getByRole('combobox', { name: 'Tiempo verbal', exact: true });
+    const chooser = page.getByRole('combobox', { name: 'Temps du verbe', exact: true });
     await chooser.click();
-    assert.equal(await page.getByRole('listbox', { name: 'Opciones de tiempo verbal', exact: true }).getByRole('option').count(), frenchTenses.length);
+    assert.equal(await page.getByRole('listbox', { name: 'Choix du temps', exact: true }).getByRole('option').count(), frenchTenses.length);
     await chooser.press('Home');
     for (let step = 0; step < frenchTenses.indexOf(tense); step++) await chooser.press('ArrowDown');
     await chooser.press('Enter');
     assert.equal(await chooser.getAttribute('data-value'), tense);
-    await page.getByText('Tiempo correcto.', { exact: true }).waitFor();
+    await page.getByText('Temps correct.', { exact: true }).waitFor();
     await storedSnapshot(page, current.id, 'sentence', sentence.alternatives[0].text, null);
   }
   await home(page);
   const session = await enter(page, origin, 'verb-image', 'fr');
   const original = await storedSnapshot(page, session.sessionId, 'verb-image', '', 'present');
   const verb = frenchVerbs.find(value => value.id === original.verbId); assert.ok(verb);
-  const labels = { infinitive: 'Infinitivo', present: 'Presente — je (sin el pronombre)', participle: 'Participio pasado · masculino singular' };
+  const labels = { infinitive: 'Infinitif', present: 'Présent — je (sans le pronom)', participle: 'Participe passé · masculin singulier' };
   const accented = Object.entries(verb.forms).find(([, guidance]) => /[àâéèêëîïôùûüç]/u.test(guidance.accepted[0]));
   assert.ok(accented, 'The deterministic first French verb exercises significant accents');
   const [accentForm, guidance] = accented;
@@ -218,17 +256,17 @@ async function frenchContentPractice(page, state, origin) {
     assert.equal(await input.getAttribute('lang'), 'fr');
     await input.fill(verb.forms[form].accepted[0]); await input.press('Enter');
   }
-  const dictionary = page.getByRole('region', { name: 'Diccionario de la imagen completada', exact: true });
+  const dictionary = page.getByRole('region', { name: 'Dictionnaire de l’image', exact: true });
   await dictionary.waitFor();
   await dictionary.getByRole('heading', { name: verb.lemma, exact: true }).waitFor();
   assert.ok((await dictionary.locator('.dictionary-definition').allTextContents()).some(text => text.trim()));
-  await dictionary.getByText('Conjugación y notas', { exact: true }).click();
-  assert.match(await dictionary.locator('.verb-conjugation').innerText(), /Auxiliar del passé composé/);
-  assert.equal(await page.getByText('No hay contenido de diccionario para este verbo.', { exact: true }).count(), 0);
-  await dictionary.getByRole('button', { name: 'Siguiente imagen', exact: true }).click();
+  await dictionary.getByText('Conjugaison et remarques', { exact: true }).click();
+  assert.match(await dictionary.locator('.verb-conjugation').innerText(), /Auxiliaire du passé composé/);
+  assert.equal(await page.getByText('La définition est indisponible.', { exact: true }).count(), 0);
+  await dictionary.getByRole('button', { name: 'Image suivante', exact: true }).click();
   await page.waitForFunction(id => document.querySelector('.verbs-lesson')?.getAttribute('data-verb') !== id, verb.id);
   await validPhoto(page, origin);
-  await page.getByRole('button', { name: 'Imagen anterior', exact: true }).click();
+  await page.getByRole('button', { name: 'Image précédente', exact: true }).click();
   await page.waitForFunction(id => document.querySelector('.verbs-lesson')?.getAttribute('data-verb') === id, verb.id);
   assert.equal(new URL((await validPhoto(page, origin)).src).pathname, original.photoSrc);
   assert.equal(await inputFor(page, 'verb-image', 'fr').inputValue(), verb.forms.present.accepted[0], 'Previous image retains typed practice');
@@ -275,7 +313,7 @@ async function activeCallLanguageSwitch(browser, origin, port) {
     await requestFrench();
     await page.getByRole('button', { name: 'Leave session', exact: true }).click();
     await settingsSettled(page, 'fr');
-    await page.getByRole('button', { name: 'Cerrar preferencias', exact: true }).click();
+    await page.getByRole('button', { name: 'Fermer les préférences', exact: true }).click();
     await page.locator('.lesson-catalog').waitFor();
     assert.equal(state.transport.releaseRequests, 1, 'Confirmation ends exactly the active tutor transport');
     assert.equal(state.calls.filter(call => call === '/api/learning/session/stop-call').length, 1);
@@ -318,8 +356,8 @@ async function activeCallLanguageSwitch(browser, origin, port) {
             assert.equal((before.verbId ?? before.sentenceId).startsWith('fr-'), language === 'fr');
             if (mode === 'verb-image') {
               const photo = await validPhoto(page, origin);
-              await page.getByRole('button', { name: language === 'fr' ? 'Ampliar imagen' : 'Expand picture', exact: true }).click();
-              await page.getByRole('button', { name: language === 'fr' ? 'Cerrar imagen ampliada' : 'Close expanded picture', exact: true }).click();
+              await page.getByRole('button', { name: language === 'fr' ? 'Agrandir l’image' : 'Expand picture', exact: true }).click();
+              await page.getByRole('button', { name: language === 'fr' ? 'Fermer l’image agrandie' : 'Close expanded picture', exact: true }).click();
               assert.equal((await validPhoto(page, origin)).src, photo.src, 'Opening and closing the photograph never rerolls it');
               sameSaved(await storedSnapshot(page, session.sessionId, mode, '', field), before);
             }

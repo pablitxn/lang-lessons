@@ -178,11 +178,11 @@ test('pouvoir accepts both first-person forms and teaches the formal use after c
   for (const value of ['je puis', 'peut']) assert.equal(assessSpelling(context, ref, value, 'typed').status, 'incorrect');
   assert.equal(verb.forms.present.ipa, '/pø/ · /pɥi/');
   const notes = renderToStaticMarkup(createElement(FrenchVerbNotes, { verb }));
-  assert.match(notes, /<summary>Conjugación y notas<\/summary>/u);
+  assert.match(notes, /<summary>Conjugaison et remarques<\/summary>/u);
   assert.match(notes, /je peux · tu peux .* ils \/ elles peuvent/u);
   assert.match(notes, /Je puis.*formal/u);
   assert.match(notes, /masculino singular/u);
-  assert.match(notes, /Auxiliar del passé composé.*avoir/u);
+  assert.match(notes, /Auxiliaire du passé composé.*avoir/u);
   const avoir = FRENCH_VERBS.find(entry => entry.id === 'fr-avoir')!;
   assert.match(renderToStaticMarkup(createElement(FrenchVerbNotes, { verb: avoir })), /j’ai · tu as/u);
 });

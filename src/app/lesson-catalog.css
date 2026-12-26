@@ -189,10 +189,10 @@
   .catalog-heading h1 { font-size: clamp(1.125rem, 5.5vw, 1.5rem); }
   .catalog-welcome { gap: 6px; min-height: min(19vw, 95px); margin-bottom: clamp(16px, 2.5dvh, 28px); }
   .catalog-welcome p { font-size: clamp(2.5rem, 13vw, 4rem); }
-  .catalog-welcome:lang(es) p { font-size: clamp(2rem, 10vw, 3.625rem); }
+  .catalog-welcome:lang(fr) p { font-size: clamp(2rem, 10vw, 3.625rem); }
   .catalog-welcome svg { width: clamp(84px, 31vw, 154px); margin-left: auto; }
   .catalog-welcome[data-name-size="medium"] p { font-size: min(10.25vw, 3.875rem); }
-  .catalog-welcome[data-name-size="medium"]:lang(es) p { font-size: min(8.6vw, 3.375rem); }
+  .catalog-welcome[data-name-size="medium"]:lang(fr) p { font-size: min(8.6vw, 3.375rem); }
   .catalog-welcome[data-name-size="medium"] svg { width: min(24vw, 136px); }
   .catalog-welcome[data-name-size="long"] p { font-size: min(8vw, 3.25rem); }
   .catalog-welcome[data-name-size="long"] svg { width: min(20vw, 126px); }
@@ -230,7 +230,7 @@
   .form-turn:first-of-type { top: .2em; right: -.95em; transform: rotate(26deg); }
   .form-turn:last-of-type { bottom: 1.6em; left: -1.1em; transform: rotate(24deg); }
   .sentence-card-words { color: var(--print); font-size: min(15.6cqw, 19cqh); gap: .07em; }
-  .sentence-card-words:lang(es) { font-size: min(12cqw, 16cqh); }
+  .sentence-card-words:lang(fr) { font-size: min(12cqw, 16cqh); }
   .sentence-card-words span { padding: .44em .72em .54em; border-radius: 50% 50% 50% .12em; transform: translateX(-16%) rotate(-9deg); }
   .sentence-card-words span:nth-child(2) { border-radius: 50% 50% .12em; transform: translateX(16%) rotate(7deg); color: inherit; background: var(--paper-slip); }
   .sentence-card-words svg { right: -.42em; top: -.22em; }

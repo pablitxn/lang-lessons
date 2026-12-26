@@ -98,15 +98,15 @@ async function savedPractice(page, sessionId, expectedDraft, expectedTense = nul
       const fixture = await installWrittenSession(context, origin, language);
       const page = await context.newPage(); const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      const input = page.getByRole('textbox', { name: language === 'fr' ? 'Traducción al francés' : 'English translation', exact: true });
-      const chooser = page.getByRole('combobox', { name: language === 'fr' ? 'Tiempo verbal' : 'Verb tense', exact: true });
-      const next = page.getByRole('button', { name: language === 'fr' ? 'Siguiente frase' : 'Next sentence', exact: true });
+      const input = page.getByRole('textbox', { name: language === 'fr' ? 'Traduction en français' : 'English translation', exact: true });
+      const chooser = page.getByRole('combobox', { name: language === 'fr' ? 'Temps du verbe' : 'Verb tense', exact: true });
+      const next = page.getByRole('button', { name: language === 'fr' ? 'Phrase suivante' : 'Next sentence', exact: true });
       try {
         await page.goto(`${origin}/#/sentence`, { waitUntil: 'networkidle' }); await input.waitFor();
         for (const tense of tenses[language]) {
-          await page.getByRole('button', { name: language === 'fr' ? 'Preferencias' : 'Preferences', exact: true }).click();
-          await page.getByRole('button', { name: language === 'fr' ? 'Aprendizaje' : 'Learning', exact: true }).click();
-          const filter = page.getByRole('combobox', { name: language === 'fr' ? 'Tiempos verbales' : 'Sentence tenses', exact: true });
+          await page.getByRole('button', { name: language === 'fr' ? 'Préférences' : 'Preferences', exact: true }).click();
+          await page.getByRole('button', { name: language === 'fr' ? 'Apprentissage' : 'Learning', exact: true }).click();
+          const filter = page.getByRole('combobox', { name: language === 'fr' ? 'Temps verbaux' : 'Sentence tenses', exact: true });
           const options = await filter.locator('option').evaluateAll(items => items.map(item => ({ value: item.value, label: item.textContent })));
           assert.deepEqual(options.map(item => item.value), ['all', ...tenses[language]]);
           await filter.selectOption(tense);
@@ -114,7 +114,7 @@ async function savedPractice(page, sessionId, expectedDraft, expectedTense = nul
             const value = JSON.parse(localStorage.getItem(key) || 'null');
             return value?.settings.sentenceTense === tense && value.dirty.length === 0;
           }, { key: accountKey, tense });
-          await page.getByRole('button', { name: language === 'fr' ? 'Cerrar preferencias' : 'Close preferences', exact: true }).click();
+          await page.getByRole('button', { name: language === 'fr' ? 'Fermer les préférences' : 'Close preferences', exact: true }).click();
           const previousExerciseId = await page.locator('.ll-sentences').getAttribute('data-exercise-id');
           await next.click();
           await page.waitForFunction(previous => document.querySelector('.ll-sentences')?.getAttribute('data-exercise-id') !== previous, previousExerciseId);

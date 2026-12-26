@@ -21,9 +21,9 @@ const aspect = (label: string) => label.replace(/^(Present|Past|Future) /u, '').
 /** Local recognition practice; no oral evidence or connection is required. */
 export function WrittenTense({ expected, onResultChange, initialSelected, focusAction, language = expected.startsWith('fr-') ? 'fr' : 'en' }: WrittenTenseProps) {
   const guide = getTenseGuide(language);
-  const localize = (english: string, spanish: string) => language === 'fr' ? spanish : english;
+  const localize = (english: string, french: string) => language === 'fr' ? french : english;
   const groups = language === 'fr'
-    ? [{ id: 'French', label: 'Tiempos y modos', items: guide.map((item, index) => ({ ...item, index })) }]
+    ? [{ id: 'French', label: 'Temps et modes', items: guide.map((item, index) => ({ ...item, index })) }]
     : ['Present', 'Past', 'Future'].map(family => ({ id: family, label: family, items: guide.map((item, index) => ({ ...item, index })).filter(item => item.tense.startsWith(family.toLowerCase() + '-')) }));
 
   function adjacentGroup(index: number, direction: -1 | 1): number {
@@ -143,8 +143,10 @@ export function WrittenTense({ expected, onResultChange, initialSelected, focusA
   }, [open]);
 
   return <div className="sentences-tense" data-status={status}>
-    {focusAction && <p id={`${id}-action`} lang="es">Identificá el tiempo verbal que usaste para expresar «{focusAction}».</p>}
-    <button ref={trigger} type="button" className="sentences-tense-trigger" role="combobox" aria-label={localize("Verb tense", "Tiempo verbal")}
+    {focusAction && <p id={`${id}-action`} lang={localize('es', 'fr')}>{language === 'fr'
+      ? <>Quel temps as-tu utilisé pour traduire « <span lang="es">{focusAction}</span> » ?</>
+      : <>Identificá el tiempo verbal que usaste para expresar «{focusAction}».</>}</p>}
+    <button ref={trigger} type="button" className="sentences-tense-trigger" role="combobox" aria-label={localize("Verb tense", "Temps du verbe")}
       aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? menuId : undefined}
       aria-activedescendant={open ? `${id}-option-${activeIndex}` : undefined}
       aria-invalid={status === 'incorrect' || undefined} aria-describedby={[focusAction && `${id}-action`, selected && `${id}-status`].filter(Boolean).join(' ') || undefined}
@@ -173,12 +175,12 @@ export function WrittenTense({ expected, onResultChange, initialSelected, focusA
         }
         if (event.key.length === 1 && !event.altKey && !event.ctrlKey && !event.metaKey) { event.preventDefault(); typeahead(event.key); }
       }}>
-      <span className="sentences-tense-value">{selectedIndex < 0 ? localize('Choose tense', 'Tiempo de la acción principal') : guide[selectedIndex]!.label}</span>
+      <span className="sentences-tense-value">{selectedIndex < 0 ? localize('Choose tense', 'Temps de l’action principale') : guide[selectedIndex]!.label}</span>
       {selected && <Icon name={correct ? 'check' : 'cross'} className="sentences-tense-outcome" size={17} />}
       <Icon name="chevronDown" className="sentences-tense-chevron" size={17} />
     </button>
-    {open && createPortal(<div ref={menu} id={menuId} role="listbox" aria-label={localize("Verb tense options", "Opciones de tiempo verbal")}
-      className="sentences-tense-menu" data-language={language} lang={localize('en', 'es')} style={position}>
+    {open && createPortal(<div ref={menu} id={menuId} role="listbox" aria-label={localize("Verb tense options", "Choix du temps")}
+      className="sentences-tense-menu" data-language={language} lang={language} style={position}>
       {groups.map(group => <div key={group.id} role="group" aria-labelledby={`${id}-${group.id}`} className="sentences-tense-group">
         <div id={`${id}-${group.id}`} className="sentences-tense-heading">{group.label}</div>
         {group.items.map(item =>
@@ -191,7 +193,7 @@ export function WrittenTense({ expected, onResultChange, initialSelected, focusA
       </div>)}
     </div>, document.body)}
     <span id={`${id}-status`} className="sentences-tense-announcement" role="status">
-      {selected ? correct ? localize('Correct tense.', 'Tiempo correcto.') : localize('Try another tense.', 'Probá otro tiempo.') : ''}
+      {selected ? correct ? localize('Correct tense.', 'Temps correct.') : localize('Try another tense.', 'Essaie un autre temps.') : ''}
     </span>
   </div>;
 }

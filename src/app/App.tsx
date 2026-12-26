@@ -189,13 +189,17 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
   }, [settings.learningLanguage, settingsReady, mode, sessionLanguage]);
   const learningSettings = mode ? { ...settings, learningLanguage: sessionLanguage } : settings;
   const french = learningSettings.learningLanguage === 'fr';
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!french) return;
-    const previous = document.title;
-    document.title = 'Práctica de francés';
-    return () => { document.title = previous; };
+    const previous = { title: document.title, lang: document.documentElement.lang };
+    document.documentElement.lang = 'fr';
+    document.title = 'Pratique du français';
+    return () => {
+      document.title = previous.title;
+      document.documentElement.lang = previous.lang;
+    };
   }, [french]);
-  const preferencesLabel = french ? 'Preferencias' : 'Preferences';
+  const preferencesLabel = french ? 'Préférences' : 'Preferences';
   const hasProfile = Boolean(account || accountEmail);
   async function signOut() {
     if (!onSignOut || signOutPending.current) return;
@@ -214,18 +218,18 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
     finally { logoutNavigation.current = false; signOutPending.current = false; setSigningOut(false); }
   }
 
-  if (!settingsReady) return <LoadingStatus variant="page">{french ? 'Cargando preferencias…' : 'Loading preferences…'}</LoadingStatus>;
-  return <InterfaceSounds.Provider value={sounds}><RootExitRegistration.Provider value={registerExit}><div className="app-shell" lang={french ? 'es' : 'en'} data-lesson={mode || undefined} onClickCapture={event => {
+  if (!settingsReady) return <LoadingStatus variant="page">{french ? 'Chargement des préférences…' : 'Loading preferences…'}</LoadingStatus>;
+  return <InterfaceSounds.Provider value={sounds}><RootExitRegistration.Provider value={registerExit}><div className="app-shell" lang={learningSettings.learningLanguage} data-lesson={mode || undefined} onClickCapture={event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const anchor = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#/"]') : null;
     if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
     if (signOutPending.current) { event.preventDefault(); return; }
     event.preventDefault(); void navigator.current?.request(anchor.hash);
   }}>
-    <a href="#lesson" className="skip-link" onClick={event => { event.preventDefault(); document.getElementById('lesson')?.focus(); }}>{french ? 'Saltar a la clase' : 'Skip to lesson'}</a>
+    <a href="#lesson" className="skip-link" onClick={event => { event.preventDefault(); document.getElementById('lesson')?.focus(); }}>{french ? 'Aller à la leçon' : 'Skip to lesson'}</a>
     <header className="app-header">
-      <a className="brand" href="#/" aria-label={french ? "Inicio de práctica de francés" : "English practice home"}>
-        <BrandMark icon={settings.appIcon} /><span>{french ? 'Práctica de francés' : 'English practice'}</span>
+      <a className="brand" href="#/" aria-label={french ? "Pratique du français – Accueil" : "English practice home"}>
+        <BrandMark icon={settings.appIcon} /><span>{french ? 'Pratique du français' : 'English practice'}</span>
       </a>
       <div className="app-header-actions">
         <div ref={setVoiceStatusTarget} className="header-voice-status" />
@@ -239,12 +243,12 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
     </header>
     {navigationError && <Notice tone="error" className="navigation-error" actions={<>
       {navigationError === 'Could not sign out. Please try again.' && <button type="button" className="quiet-button" onClick={() => void signOut()}>
-        {french ? 'Reintentar cierre de sesión' : 'Retry sign out'}</button>}
-      <button type="button" className="quiet-button" onClick={() => setNavigationError('')}>{french ? 'Cerrar' : 'Dismiss'}</button>
+        {french ? 'Réessayer de se déconnecter' : 'Retry sign out'}</button>}
+      <button type="button" className="quiet-button" onClick={() => setNavigationError('')}>{french ? 'Fermer' : 'Dismiss'}</button>
     </>}>{!french ? navigationError
-      : navigationError === 'Could not sign out. Please try again.' ? 'No se pudo cerrar la sesión. Volvé a intentarlo.'
-      : navigationError === 'Please wait until your lesson is ready to close.' ? 'Esperá hasta que se pueda cerrar la clase.'
-      : 'Tu clase sigue abierta. Volvé a intentar salir.'}</Notice>}
+      : navigationError === 'Could not sign out. Please try again.' ? 'Impossible de te déconnecter. Réessaie.'
+      : navigationError === 'Please wait until your lesson is ready to close.' ? 'Patiente un instant avant de quitter la leçon.'
+      : 'Ta leçon est toujours ouverte. Essaie à nouveau de la quitter.'}</Notice>}
     <main id="lesson" tabIndex={-1}>
       {mode ? <>
         <LessonNavigation mode={mode} language={sessionLanguage} pending={pendingDestination} onPrepare={sessionServices?.loadLesson} />
@@ -252,10 +256,10 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
           <PersistedLesson key={`${sessionServices.actorId}:${sessionLanguage}:${mode}`} mode={mode} services={sessionServices} arrival={arrival} settings={learningSettings}
             onRetryExit={() => { void navigator.current?.request(lastDestination.current); }}
             preferencesOpen={settingsOpen} voiceStatusTarget={voiceStatusTarget} renderLesson={renderLesson}
-            fallback={lessons[mode] ?? <p>{french ? 'Esta clase no está disponible.' : 'This lesson is unavailable.'}</p>} /> :
-          <Suspense fallback={<LoadingStatus variant="lesson">{french ? 'Abriendo la clase…' : 'Opening lesson…'}</LoadingStatus>}>
+            fallback={lessons[mode] ?? <p>{french ? 'Cette leçon est indisponible.' : 'This lesson is unavailable.'}</p>} /> :
+          <Suspense fallback={<LoadingStatus variant="lesson">{french ? 'Ouverture de la leçon…' : 'Opening lesson…'}</LoadingStatus>}>
             <StandaloneLesson key={`${sessionLanguage}:${mode}`} mode={mode} settings={learningSettings} preferencesOpen={settingsOpen} voiceStatusTarget={voiceStatusTarget}
-              renderLesson={renderLesson} fallback={lessons[mode] ?? <p>{french ? 'Esta clase no está disponible.' : 'This lesson is unavailable.'}</p>} />
+              renderLesson={renderLesson} fallback={lessons[mode] ?? <p>{french ? 'Cette leçon est indisponible.' : 'This lesson is unavailable.'}</p>} />
           </Suspense>}</LessonToolsVisible.Provider>
       </> : <LessonCatalog language={learningSettings.learningLanguage} name={account?.name} signingOut={signingOut}
         progress={homeProgress ?? (sessionServices?.current && <CurrentPractice userId={sessionServices.actorId}

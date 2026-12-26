@@ -86,11 +86,11 @@ export async function createBrowserWrittenPractice(options: { userId: string; se
 }
 function WrittenStorageStatus({ status, french, retry }: { french: boolean; retry: () => Promise<void>; status: { getSnapshot(): string; subscribe(listener: () => void): () => void } }) {
   const state = useSyncExternalStore(status.subscribe, status.getSnapshot);
-  return state === 'invalid' ? <Notice tone="error">{french ? 'No se pudo recuperar la práctica escrita. Tu borrador guardado se conserva.'
+  return state === 'invalid' ? <Notice tone="error">{french ? 'Impossible de rouvrir l’exercice écrit. Ton brouillon est conservé.'
     : 'Saved written practice could not be restored. Your saved draft has not been replaced.'}</Notice>
     : state === 'failed' ? <Notice tone="error" actions={
       <button type="button" className="quiet-button" onClick={() => void retry().catch(() => {})}>
-        {french ? 'Volver a guardar el borrador' : 'Retry saving draft'}
-      </button>}>{french ? 'No se pudo guardar el borrador en este dispositivo. Mantené la clase abierta y volvé a guardarlo antes de salir.'
+        {french ? 'Réessayer d’enregistrer le brouillon' : 'Retry saving draft'}
+      </button>}>{french ? 'Impossible d’enregistrer le brouillon sur cet appareil. Garde la leçon ouverte et réessaie avant de quitter.'
       : 'Your written draft could not be saved on this device. Keep this lesson open and retry saving before leaving.'}</Notice> : null;
 }

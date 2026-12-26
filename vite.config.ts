@@ -1,7 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-const proxy = { '/api': { target: 'http://127.0.0.1:8787', changeOrigin: false } };
+const brokerPort = Number(process.env.VOICE_BROKER_PORT ?? 8787);
+const proxy = { '/api': { target: `http://127.0.0.1:${brokerPort}`, changeOrigin: false } };
 const sharedPractice = [
   'app/LessonSession.tsx', 'app/browser-progress.tsx', 'assessment/',
   'features/progress/', 'features/writing/', 'features/verbs/VerbFormSummary.tsx',
@@ -50,6 +51,10 @@ export default defineConfig({
       });
     },
   }],
-  server: { host: '127.0.0.1', port: 5174, strictPort: true, proxy },
+  server: {
+    host: '127.0.0.1', port: 5174, strictPort: true, proxy,
+    // Vite replaces the default deny list when a project supplies its own.
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**', '**/accounts.local/**'] },
+  },
   preview: { host: '127.0.0.1', port: 4174, strictPort: true, proxy },
 });

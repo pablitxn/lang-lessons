@@ -110,21 +110,21 @@ export function PersistedLesson({ mode, services, arrival, ...props }: {
     catch { setEndFailed(true); }
     finally { setEndingCall(false); }
   }
-  const text = (en: string, es: string) => language === 'fr' ? es : en;
+  const text = (en: string, fr: string) => language === 'fr' ? fr : en;
   if (!prepared && blockingCall) return <Notice className="entry-notice" tone={endFailed ? 'error' : 'warning'} actions={<>
     {services.reconcileClose && <button className="quiet-button" disabled={endingCall} onClick={() => void endBlockingCall()}>
-      {endingCall ? text('Ending call…', 'Finalizando llamada…') : text('End current call', 'Finalizar llamada actual')}</button>}
-    <button className="quiet-button" disabled={endingCall} onClick={retryEntry}>{text('Check call status', 'Comprobar estado de la llamada')}</button>
+      {endingCall ? text('Ending call…', 'Fin de l’appel…') : text('End current call', 'Raccrocher')}</button>}
+    <button className="quiet-button" disabled={endingCall} onClick={retryEntry}>{text('Check call status', 'Vérifier l’état de l’appel')}</button>
   </>}>
     {endFailed ? text('We couldn’t confirm the call ended. Check its status before trying again.',
-      'No pudimos confirmar que la llamada terminó. Comprobá su estado antes de volver a intentarlo.')
-      : text('A tutor call is still open. End it before switching exercises.', 'Hay una llamada con el tutor en curso. Finalizala antes de cambiar de ejercicio.')}
+      'Impossible de confirmer la fin de l’appel. Vérifie son état avant de réessayer.')
+      : text('A tutor call is still open. End it before switching exercises.', 'Un appel avec le tuteur est en cours. Raccroche avant de changer d’exercice.')}
   </Notice>;
   if (!prepared) return failed ? <Notice tone="error" className="entry-notice" actions={
-    <button className="quiet-button" onClick={retryEntry}>{text('Try opening lesson again', 'Volver a abrir la clase')}</button>}>
-      {text('The lesson could not be opened. Your previous work has not been discarded.', 'No se pudo abrir la clase. Tu trabajo anterior se conserva.')}
+    <button className="quiet-button" onClick={retryEntry}>{text('Try opening lesson again', 'Rouvrir la leçon')}</button>}>
+      {text('The lesson could not be opened. Your previous work has not been discarded.', 'Impossible d’ouvrir la leçon. Ton travail est conservé.')}
     </Notice>
-    : <LoadingStatus variant="lesson">{text('Opening lesson…', 'Abriendo la clase…')}</LoadingStatus>;
+    : <LoadingStatus variant="lesson">{text('Opening lesson…', 'Ouverture de la leçon…')}</LoadingStatus>;
   return <BoundLesson key={prepared.session.sessionId} mode={mode} services={services} prepared={prepared} {...props} />;
 }
 function BoundLesson({ prepared, services, renderLesson: fallbackRenderer, ...props }: {
@@ -153,7 +153,7 @@ function BoundLesson({ prepared, services, renderLesson: fallbackRenderer, ...pr
   useEffect(() => { alive.current = true; return () => { alive.current = false; cleanup.current?.(); }; }, []);
   return <Session {...props} sessionId={sessionId} lifecyclePorts={lifecyclePorts} registerLifecycle={registerLifecycle}
       syncStatus={<>{saveFailed && <Notice tone="error">{props.settings.learningLanguage === 'fr'
-        ? 'Faltan resultados por guardar. Mantené la clase abierta mientras se recuperan los datos pendientes.'
+        ? 'Certains résultats restent à enregistrer. Garde la leçon ouverte pendant la récupération des données.'
         : 'Some practice results have not been saved. Keep this lesson open while the pending queue is recovered.'}</Notice>}{progress.status}</>}
       initialCallState={callState} endRestoredCall={async () => {
         if (!services.reconcileClose) throw new Error('Call cleanup is unavailable');

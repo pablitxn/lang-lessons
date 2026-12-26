@@ -12,8 +12,8 @@ export function SentenceRewritePractice({ sentence, identity, originalTranslatio
   const language = sentence.language ?? 'en';
   return <WrittenPractice identity={identity} scope={originalTranslation} language={language}
     endpoint="/api/realtime/sentence-rewrite" context={{ sentenceId: sentence.id }}
-    title="Escribe otros ejemplos" fieldLabel="Tu ejemplo" className="sentence-rewrite-practice"
+    title={language === 'fr' ? 'Écris d’autres exemples' : 'Escribe otros ejemplos'} fieldLabel={language === 'fr' ? 'Ton exemple' : 'Tu ejemplo'} className="sentence-rewrite-practice"
     placeholder={language === 'fr' ? 'Écris un autre exemple…' : 'Write another example…'}
-    pendingMessage="Revisando tu frase…"
-    reference={{ label: 'Frase de referencia', text: originalTranslation, className: 'sentence-rewrite-original' }} />;
+    pendingMessage={language === 'fr' ? 'Vérification de ta phrase…' : 'Revisando tu frase…'}
+    reference={{ label: language === 'fr' ? 'Phrase de référence' : 'Frase de referencia', text: originalTranslation, className: 'sentence-rewrite-original' }} />;
 }

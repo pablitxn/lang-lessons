@@ -4,6 +4,11 @@ Base source: `6347dd4c08ff487d0933dc7c06da9139c7f9fddd`. The October 24 request
 adds French to Lang Lessons with Spanish as the base teaching language. It
 preserves the existing English curriculum, data and provider-evidence boundaries.
 
+The selected course controls the learner interface. French uses French navigation,
+preferences, exercise controls, accessible labels, document title and status messages.
+Spanish remains the source language for translation exercises, explanations,
+pronunciation guides and coaching. Switching back restores the English interface.
+
 | Existing capability | French implementation |
 | --- | --- |
 | Picture and visible-word verb practice | Separate 25-verb curriculum; infinitive, present je/j’ without the pronoun, masculine singular past participle |

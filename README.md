@@ -20,6 +20,9 @@ to internal fixtures, never offered as an application mode.
 ## Learning language
 
 Choose **Preferences → Learning → Idioma de aprendizaje → Inglés / Francés**.
+In the French course, use **Préférences → Apprentissage → Langue d’apprentissage → Anglais / Français**.
+The French course uses French for navigation, controls and status messages.
+Translation prompts, explanations and pronunciation guides keep Spanish as the teaching language.
 The account preference survives reloads, reconnects and device changes. Switching
 languages saves the active written practice through the normal exit guard, then
 returns to the lesson catalog. An active tutor call uses the existing exit
@@ -41,10 +44,10 @@ See [French curriculum](content/fr/README.md) and [parity contract](docs/french-
 
 ## Embedded resources
 
-Open **Resources** (English) or **Recursos** (French) on the lesson catalog.
-The reader loads the selected course on demand. Use **Índice** on narrow screens.
+Open **Resources** (English) or **Ressources** (French) on the lesson catalog.
+The reader loads the selected course on demand. Use **Índice** or **Sommaire** on narrow screens.
 Search across the three sections by title, meaning, conjugation or example.
-An empty search restores the section list. **Tabla comparativa** keeps the
+An empty search restores the section list. **Tabla comparativa** or **Tableau comparatif** keeps the
 compact tense reference available alongside the detailed guides.
 
 Each Spanish-language guide links a photograph, timeline, sentence breakdown,
@@ -129,8 +132,34 @@ copying `.env.example` and configuring a key makes the phone available by defaul
 Set `ALLOW_PAID_VOICE=0` to keep it off, or use `npm run dev -- --no-voice` for one
 run. Availability never starts a call. Ctrl-C stops both processes; either process
 exiting also stops the other. It checks
-ports 5174 and 8787 before starting and preserves occupied listeners. For just
-the frontend, `npm run dev:frontend` remains available.
+ports 5174 and 8787 before starting and preserves occupied listeners. If another
+project uses 8787, run `VOICE_BROKER_PORT=8788 npm run dev` to change the broker
+and Vite proxy together. Set this port in the shell that starts the launcher.
+For just the frontend, `npm run dev:frontend` remains available.
+
+### Automatic local student sign-in
+
+On a private development machine, set `LEARNING_DEV_AUTO_LOGIN=1` in the ignored
+`.env.local` and restart `npm run dev`. Open `http://127.0.0.1:5174/` to enter
+the catalog. Anyone with access to this local server can use the test student
+while this option is enabled. Keep the server on loopback and do not forward it.
+
+The local launcher uses the `student` email and password from the ignored
+`accounts.local/local-accounts.json` through the regular server sign-in flow.
+The account must already exist, be active and have an `@example.test` address.
+The configured origin must match the URL above and PostgreSQL must use
+`127.0.0.1` without URL options. The password stays on the server. An existing
+session takes precedence. Missing or invalid credentials leave manual login available.
+
+Sign out to switch accounts. The login page stays on `/?manualLogin` across
+reloads. Open `/` to resume automatic entry. To disable it, set
+`LEARNING_DEV_AUTO_LOGIN=0` and restart the launcher. This leaves any current
+session valid until sign-out or expiration. The standalone broker and production
+builds keep the regular login flow.
+
+With the browser prerequisites below, `node scripts/smoke-accounts.cjs --local-student`
+checks manual entry, automatic student login, session reuse and sign-out against
+the local database without opening a lesson.
 
 Vite binds loopback on port 5174 with strict port selection. It does not kill an
 occupied listener or expose a public preview. The three hash routes reload
@@ -344,7 +373,7 @@ receipts describe their original local revisions.
 English sentence practice has 231 Spanish prompts across present and past simple,
 continuous, perfect and perfect continuous, plus will, going to, future continuous,
 future perfect and future perfect continuous. In **Preferences → Learning → Sentence
-tenses** (**Preferencias → Aprendizaje → Tiempos verbales** for French), choose all constructions or one construction. Every tense and grammar/vocabulary combination has at least two distinct prompts. Changed settings
+tenses** (**Préférences → Apprentissage → Temps verbaux** for French), choose all constructions or one construction. Every tense and grammar/vocabulary combination has at least two distinct prompts. Changed settings
 apply to the next prompt and preserve current progress; unsupported combinations
 show a message instead of silently changing difficulty. Older saved preferences
 keep the default selection of all constructions. Both verb modes retain their three spelling/form families

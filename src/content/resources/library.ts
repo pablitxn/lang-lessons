@@ -1,11 +1,15 @@
 import type { FrenchVerbEntry, LearningLanguage, Tense, VerbEntry } from '../../contracts';
+import type { FRENCH_TENSES } from '../../contracts/curriculum';
 import { getTenseGuide } from '../tense-guide';
 import { VERB_PHOTOS } from '../verb-photos-en';
 import { glossary } from './glossary';
 import type { LessonArticle, Term } from './types';
 
-export const sections = { tenses: 'Tiempos', verbs: 'Verbos', terms: 'Glosario' };
-export type Section = keyof typeof sections;
+const sectionNames = {
+  en: { tenses: 'Tiempos', verbs: 'Verbos', terms: 'Glosario' },
+  fr: { tenses: 'Temps', verbs: 'Verbes', terms: 'Glossaire' },
+};
+export type Section = keyof typeof sectionNames.en;
 interface Entry { id: string; title: string; group: string; keywords: string; aliases: readonly string[]; normalizedTitle: string }
 export type Resource = Entry & (
   | { section: 'tenses'; id: Tense; article: LessonArticle; guidance: string; photo: typeof VERB_PHOTOS[number] }
@@ -14,10 +18,16 @@ export type Resource = Entry & (
 );
 
 function family(id: Tense) {
-  if (id === 'fr-conditionnel-present') return 'Condicional';
-  if (id.startsWith('present') || id === 'fr-present') return 'Presente';
-  return id.startsWith('futur') || id.startsWith('fr-futur') ? 'Futuro' : 'Pasado';
+  if (id === 'fr-conditionnel-present') return 'conditional';
+  if (id.startsWith('present') || id === 'fr-present') return 'present';
+  return id.startsWith('futur') || id.startsWith('fr-futur') ? 'future' : 'past';
 }
+const families = {
+  present: { order: 0, es: 'Presente', fr: 'Présent' },
+  past: { order: 1, es: 'Pasado', fr: 'Passé' },
+  future: { order: 2, es: 'Futuro', fr: 'Futur' },
+  conditional: { order: 3, es: 'Condicional', fr: 'Conditionnel' },
+};
 
 function normalize(text: string) {
   return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[’‘'ʼ]/gu, '')
@@ -29,15 +39,22 @@ function indexText(title: string, aliases: string[], body: string[]) {
   return { normalizedTitle: normalize(title), aliases: keys, keywords: [...keys, normalize(body.join(' '))].join(' ') };
 }
 
-const extraTenseNames: Partial<Record<Tense, string>> = {
-  'fr-futur-proche': 'futuro próximo', 'fr-futur-simple': 'futuro simple', 'fr-conditionnel-present': 'condicional presente',
-};
+// Keep Spanish lookup independent of the language used for navigation.
+const frenchAliases: Partial<Record<Tense, string[]>> = {
+  'fr-present': ['presente'],
+  'fr-passe-compose': ['pasado compuesto'],
+  'fr-imparfait': ['imperfecto'],
+  'fr-futur-proche': ['ir a + infinitivo', 'futuro próximo'],
+  'fr-futur-simple': ['futuro', 'futuro simple'],
+  'fr-conditionnel-present': ['condicional', 'condicional presente'],
+  'fr-passe-recent': ['pasado reciente'],
+  'fr-plus-que-parfait': ['pluscuamperfecto'],
+  'fr-futur-anterieur': ['futuro anterior'],
+} satisfies Record<(typeof FRENCH_TENSES)[number], string[]>;
 
 function tenseAliases(tense: Tense, label: string) {
-  const [name = label, translation] = label.split(' · ');
-  if (tense.startsWith('fr-')) {
-    return [translation, extraTenseNames[tense]].filter((alias): alias is string => Boolean(alias));
-  }
+  if (frenchAliases[tense]) return frenchAliases[tense];
+  const [name = label] = label.split(' · ');
   const spanish = name.replace('Present', 'Presente').replace('Past', 'Pasado').replace('Future', 'Futuro')
     .replace('perfect', 'perfecto').replace('continuous', 'continuo');
   return [name, spanish];
@@ -69,16 +86,17 @@ export function buildLibrary(
   translate: (example: { text: string; explanation: string }) => string | undefined,
 ) {
   const resources: Resource[] = [];
-  const order = ['Presente', 'Pasado', 'Futuro', 'Condicional'];
-  const guide = [...getTenseGuide(language)].sort((a, b) => order.indexOf(family(a.tense)) - order.indexOf(family(b.tense)));
-  for (const { tense, label, guidance } of guide) {
+  const sections = sectionNames[language];
+  const readerLanguage = language === 'fr' ? 'fr' : 'es';
+  const guide = [...getTenseGuide(language)].sort((a, b) => families[family(a.tense)].order - families[family(b.tense)].order);
+  for (const { tense, label: title, guidance } of guide) {
     const article = articles[tense]!;
     const photo = VERB_PHOTOS.find(item => item.src === '/images/verbs/' + article.photo)!;
-    const group = family(tense);
-    const title = language === 'fr' ? label.split(' · ')[0]! : label;
+    const names = families[family(tense)];
+    const group = names[readerLanguage];
     resources.push({
       section: 'tenses', id: tense, title, group, article, guidance, photo,
-      ...indexText(title, tenseAliases(tense, label), [label, group, article.summary, article.scene, article.translation, article.usage,
+      ...indexText(title, tenseAliases(tense, title), [title, group, names.es, article.summary, article.scene, article.translation, article.usage,
         article.explanation, ...article.examples.flat(), ...article.formula.flatMap(([role, phrase]) => [role, phrase]),
         article.contrast.example, article.contrast.translation, article.contrast.why]),
     });
@@ -94,18 +112,18 @@ export function buildLibrary(
     const conjugations = verb.language === 'fr' ? frenchForms(verb) : englishForms(title, [...sentences, ...contrasts]);
     const forms = Object.values(verb.forms).flatMap(form => form.accepted);
     resources.push({
-      section: 'verbs', id: verb.id, title, group: 'Verbos', verb, examples,
+      section: 'verbs', id: verb.id, title, group: sections.verbs, verb, examples,
       ...indexText(title, [...verb.spanishMeanings, ...conjugations, ...forms], [title, ...sentences, ...examples.map(item => item.translation)]),
     });
   }
-  for (const term of [...glossary[language]].sort((a, b) => a.title.localeCompare(b.title, 'es'))) {
+  for (const term of [...glossary[language]].sort((a, b) => a.title.localeCompare(b.title, readerLanguage))) {
     resources.push({
-      section: 'terms', id: term.id, title: term.title, group: 'Glosario', term,
-      ...indexText(term.title, [], [term.title, term.definition, term.tip, term.example, term.translation]),
+      section: 'terms', id: term.id, title: term.title, group: sections.terms, term,
+      ...indexText(term.title, 'spanishTitle' in term ? [term.spanishTitle] : [], [term.title, term.definition, term.tip, term.example, term.translation]),
     });
   }
   const byId = new Map(resources.map(resource => [resource.id, resource]));
-  return { language, resources, byId };
+  return { language, readerLanguage, sections, resources, byId };
 }
 
 export type Library = ReturnType<typeof buildLibrary>;

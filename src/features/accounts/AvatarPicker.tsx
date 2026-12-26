@@ -20,14 +20,14 @@ function navigateChoices(event: KeyboardEvent<HTMLDivElement>) {
   target.click();
 }
 
-export function AvatarPicker({ choice, disabled, spanish, onSelect }: {
+export function AvatarPicker({ choice, disabled, french, onSelect }: {
   choice: AvatarChoice | null;
   disabled: boolean;
-  spanish: boolean;
+  french: boolean;
   onSelect: (choice: AvatarChoice) => void;
 }) {
-  const shuffleLabel = spanish ? 'Elegir avatar al azar' : 'Shuffle avatar';
-  const colorLabel = spanish ? 'Fondo' : 'Background';
+  const shuffleLabel = french ? 'Choisir un avatar au hasard' : 'Shuffle avatar';
+  const colorLabel = french ? 'Arrière-plan' : 'Background';
   const swatch = backgrounds.find(item => item.color === choice?.color);
   const style = faces.find(preset => preset.face === choice?.face)?.collection ?? defaultAvatar.collection;
   const visible = faces.filter(preset => preset.collection === style);
@@ -42,12 +42,12 @@ export function AvatarPicker({ choice, disabled, spanish, onSelect }: {
   return <div className="avatar-picker">
     <div className="avatar-picker-heading">
       <strong>Avatar</strong>
-      <span role="status" className="sr-only">{choice && swatch && `${choice.face}, ${spanish ? swatch.es : swatch.en}`}</span>
+      <span role="status" className="sr-only">{choice && swatch && `${choice.face}, ${french ? swatch.fr : swatch.en}`}</span>
       <button type="button" className="avatar-shuffle" aria-label={shuffleLabel} title={shuffleLabel} onClick={shuffle} disabled={disabled}>
         <Icon name="shuffle" size={25} />
       </button>
     </div>
-    <div role="group" aria-label={spanish ? 'Estilo de avatar' : 'Avatar style'} className="avatar-styles" onKeyDown={navigateChoices}>
+    <div role="group" aria-label={french ? 'Style d’avatar' : 'Avatar style'} className="avatar-styles" onKeyDown={navigateChoices}>
       {collections.map(collection => <button key={collection.name} type="button"
         aria-pressed={collection.name === style} tabIndex={collection.name === style ? 0 : -1} disabled={disabled}
         onClick={() => onSelect({ face: collection.faces[position]!, color: choice?.color ?? defaultAvatar.color })}>
@@ -66,9 +66,9 @@ export function AvatarPicker({ choice, disabled, spanish, onSelect }: {
       })}
     </div>
     <strong>{colorLabel}</strong>
-    {!choice && <p className="avatar-color-hint">{spanish ? 'Elegí un avatar para cambiar el fondo.' : 'Choose an avatar to change the background.'}</p>}
+    {!choice && <p className="avatar-color-hint">{french ? 'Choisis un avatar pour changer l’arrière-plan.' : 'Choose an avatar to change the background.'}</p>}
     <div role="group" aria-label={colorLabel} className="avatar-colors" onKeyDown={navigateChoices}>
-      {backgrounds.map(({ color, en, es }) => <button type="button" key={color} aria-label={spanish ? es : en} title={spanish ? es : en}
+      {backgrounds.map(({ color, en, fr }) => <button type="button" key={color} aria-label={french ? fr : en} title={french ? fr : en}
         aria-pressed={choice?.color === color} tabIndex={choice?.color === color ? 0 : -1} disabled={disabled || !choice} onClick={() => choice && onSelect({ face: choice.face, color })}>
         <span style={{ backgroundColor: color }} />
       </button>)}
