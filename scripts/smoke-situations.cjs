@@ -212,7 +212,18 @@ async function run(browser, origin) {
         return stream.stream;
       } });
     });
+    // Delay the first encoder start. Use the native recorder and its real start event.
+    await page.evaluate(() => {
+      const start = MediaRecorder.prototype.start;
+      MediaRecorder.prototype.start = function (...args) {
+        MediaRecorder.prototype.start = start;
+        window.roleFixture.startRecording = () => start.apply(this, args);
+      };
+    });
     await button(page, 'M’enregistrer').click();
+    await page.waitForFunction(() => typeof window.roleFixture.startRecording === 'function');
+    assert.equal(await button(page, 'Terminer').count(), 0, 'Finish must wait for the recorder start event');
+    await page.evaluate(() => window.roleFixture.startRecording());
     await page.getByText('Enregistrement en cours…').waitFor();
     await layout(page, 'recording');
     await button(page, 'Terminer').click();

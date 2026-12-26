@@ -94,7 +94,7 @@ export function recordReply(events: CaptureEvents & { received(blob: Blob): void
     active = false;
     window.clearTimeout(timer);
     if (recorder) {
-      recorder.ondataavailable = recorder.onstop = recorder.onerror = null;
+      recorder.onstart = recorder.ondataavailable = recorder.onstop = recorder.onerror = null;
       if (recorder.state !== 'inactive') try { recorder.stop(); } catch { /* Still release the tracks. */ }
     }
     release();
@@ -113,6 +113,8 @@ export function recordReply(events: CaptureEvents & { received(blob: Blob): void
     if (!active) { release(); return; }
     const source = new MediaRecorder(stream);
     recorder = source;
+    // Chrome can return just the WebM header if stopped before the encoder starts.
+    source.onstart = () => { if (active && source.state === 'recording') events.ready(); };
     source.ondataavailable = event => { if (active && event.data.size) chunks.push(event.data); };
     source.onerror = () => fail(unavailable);
     source.onstop = () => {
@@ -125,7 +127,6 @@ export function recordReply(events: CaptureEvents & { received(blob: Blob): void
     source.start();
     window.clearTimeout(timer);
     timer = window.setTimeout(stop, maxTime);
-    events.ready();
   }).catch(error => fail(error?.name === 'NotAllowedError' ? denied : unavailable));
   return { stop, cancel: cleanup };
 }

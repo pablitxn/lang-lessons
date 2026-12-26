@@ -8,7 +8,7 @@ import { createSessionLifecycle } from '../src/app/session-lifecycle';
 
 function fixture() {
   const events: VoiceEvent[] = [];
-  const track = { enabled: true, stops: 0, stop() { this.stops++; } };
+  const track = Object.assign(new EventTarget(), { readyState: 'live', enabled: true, stops: 0, stop() { this.stops++; } });
   const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
   const channel = { readyState: 'open', onopen: null as (() => void) | null, onclose: null as (() => void) | null,
     onerror: null as (() => void) | null, onmessage: null as ((event: { data: string }) => void) | null, sent: [] as string[], closes: 0,
@@ -129,6 +129,67 @@ test('real adapter with mocked transport owns microphone mute and releases every
   assert.equal(f.audio.muted, true); assert.equal(f.audio.pauses, 1);
   assert.equal(f.releases(), 1);
 });
+test('a missing or already ended microphone never creates a paid call', async () => {
+  for (const missing of [true, false]) {
+    const f = fixture();
+    if (missing) f.stream.getAudioTracks = () => [];
+    else f.track.readyState = 'ended';
+    const adapter = createRealtimeVoiceAdapter({ dependencies: f.dependencies });
+    adapter.subscribe(event => f.events.push(event));
+    try {
+      await assert.rejects(adapter.connect({ sessionId: 's1', signal: new AbortController().signal }), /microphone/i);
+      assert.equal(f.calls(), 0);
+      assert.equal(f.track.stops, 1);
+      assert.ok(f.events.some(event => event.type === 'error' && event.code === 'permission'));
+    } finally { adapter.disconnect(); }
+  }
+});
+
+test('losing the microphone during allocation cancels the offer before broker dispatch', async t => {
+  const f = fixture();
+  const adapter = createRealtimeVoiceAdapter({ dependencies: f.dependencies });
+  t.after(() => adapter.disconnect());
+  adapter.subscribe(event => f.events.push(event));
+  const segment = { sessionId: 's1', segmentId: 'seg', connectionEpoch: 1 };
+  let allocate!: (value: typeof segment) => void;
+  const start = adapter.connect({ sessionId: segment.sessionId, signal: new AbortController().signal,
+    segment: new Promise<typeof segment>(resolve => { allocate = resolve; }) });
+  await new Promise(resolve => setImmediate(resolve));
+  f.track.dispatchEvent(new Event('ended'));
+  allocate(segment);
+  await assert.rejects(start);
+  assert.equal(f.calls(), 0);
+  assert.equal(f.track.stops, 1);
+  assert.equal(f.peer.closes, 1);
+  assert.ok(!f.events.some(event => event.type === 'state' && event.state === 'ready'));
+});
+
+test('permanent microphone loss releases once, including while muted, and cannot stop a later call', async t => {
+  const first = fixture(), second = fixture();
+  const adapter = createRealtimeVoiceAdapter({ dependencies: {
+    ...first.dependencies, getUserMedia: async () => first.calls() ? second.stream : first.stream,
+  } });
+  t.after(() => adapter.disconnect());
+  adapter.subscribe(event => first.events.push(event));
+  const connect = () => adapter.connect({ sessionId: 's1', signal: new AbortController().signal });
+  await connect();
+  adapter.setMuted(true);
+  first.track.dispatchEvent(new Event('mute'));
+  assert.equal(first.releases(), 0);
+  first.track.dispatchEvent(new Event('ended'));
+  assert.equal(first.releases(), 1);
+  assert.equal(first.peer.closes, 1);
+  assert.equal(first.audio.muted, true);
+  assert.equal(first.events.filter(event => event.type === 'error' && event.code === 'permission').length, 1);
+  assert.ok(first.events.some(event => event.type === 'state' && event.state === 'error'));
+  await connect();
+  first.track.dispatchEvent(new Event('ended'));
+  assert.equal(first.releases(), 1);
+  assert.equal(second.track.stops, 0);
+  adapter.disconnect();
+  assert.equal(first.releases(), 2);
+});
+
 test('a delayed playback denial from an interrupted reply cannot disconnect a newer reply', async t => {
   const f = fixture();
   const failed: (() => void)[] = [];
@@ -274,6 +335,33 @@ test('SDP preparation and broker exchange do not consume the data channel connec
   await connection;
   assert.equal(f.track.stops, 0); assert.equal(f.peer.closes, 0);
 });
+test('a data channel lost during offer preparation cancels before the paid request', async t => {
+  const f = fixture();
+  const adapter = createRealtimeVoiceAdapter({ dependencies: f.dependencies });
+  t.after(() => adapter.disconnect());
+  adapter.subscribe(event => f.events.push(event));
+  f.peer.setLocalDescription = async () => { f.channel.onerror?.(); };
+  await assert.rejects(adapter.connect({ sessionId: 'early-error', signal: new AbortController().signal }));
+  assert.equal(f.calls(), 0);
+  assert.equal(f.track.stops, 1);
+  assert.equal(f.peer.closes, 1);
+  assert.equal(f.events.filter(event => event.type === 'error').length, 1);
+});
+
+test('a channel closed immediately after opening cannot mark the call ready', async t => {
+  const f = fixture();
+  const adapter = createRealtimeVoiceAdapter({ dependencies: f.dependencies });
+  t.after(() => adapter.disconnect());
+  adapter.subscribe(event => f.events.push(event));
+  f.peer.setRemoteDescription = async () => { f.channel.onopen?.(); f.channel.onclose?.(); };
+  await assert.rejects(adapter.connect({ sessionId: 'closed-at-open', signal: new AbortController().signal }));
+  assert.equal(f.calls(), 1);
+  assert.equal(f.releases(), 1);
+  assert.equal(f.track.stops, 1);
+  assert.equal(f.events.filter(event => event.type === 'error').length, 1);
+  assert.ok(!f.events.some(event => event.type === 'state' && event.state === 'ready'));
+});
+
 test('a data channel that never opens still times out and releases the created call', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const f = fixture(); let remoteReady!: () => void;

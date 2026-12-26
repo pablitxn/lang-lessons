@@ -65,6 +65,20 @@ test('broker rejects unknown exercises, cross-language grading, extra instructio
   assert.match(oralAssessment({ ...request, lessonId: sentence.id }, 'fr')!.command.response.instructions, /Spanish-to-French/);
 });
 
+test('Live assessments separate explicit call controls from exercise attempts', () => {
+  for (const command of [request, verb]) {
+    const job = oralAssessment(command, 'en')!;
+    for (const intent of ['stop', 'pause', 'change-mode']) {
+      assert.ok(job.command.response.instructions.includes('intent=' + intent));
+      const payload = command.mode === 'sentence' ? { ...translation, intent }
+        : { requestId: command.requestId, heard: 'Call control', intent, results: [group], coachText: '' };
+      const decoded = job.decode(JSON.stringify(payload));
+      assert.equal(decoded?.intent, intent);
+      assert.deepEqual(decoded?.results, []);
+    }
+  }
+});
+
 test('translation verdicts use reviewed hints, a matching request and explicit clarity', () => {
   const { decode } = oralAssessment(request)!;
   const accepted = decode(JSON.stringify(translation))!;

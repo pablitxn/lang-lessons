@@ -14,16 +14,17 @@ async function connecting(t: TestContext) {
   const context = sentenceContext();
   assert.equal(context.mode, 'sentence');
   const { sessionId, sentence } = context;
-  const channel = { readyState: 'open', onopen() {}, onmessage(_event: { data: string }) {}, send() {}, close() {} };
+  const channel = { readyState: 'open', onopen() {}, onclose() {}, onmessage(_event: { data: string }) {}, send() {}, close() {} };
   let open!: () => void;
   const opened = new Promise<void>(resolve => { open = resolve; });
   let enqueue!: (event: object) => void;
   const submitted: string[] = [];
+  const microphone = Object.assign(new EventTarget(), { enabled: true, stop() {} });
   const voice = createRealtimeVoiceAdapter({ dependencies: {
-    getUserMedia: async () => ({ getTracks: () => [], getAudioTracks: () => [] }) as unknown as MediaStream,
+    getUserMedia: async () => ({ getTracks: () => [microphone], getAudioTracks: () => [microphone] }) as unknown as MediaStream,
     createAudio: () => ({ pause() {} } as HTMLAudioElement),
     createPeer: () => ({
-      close() {}, createDataChannel: () => channel, createOffer: () => ({ sdp: 'v=0' }),
+      close() {}, addTrack() {}, createDataChannel: () => channel, createOffer: () => ({ sdp: 'v=0' }),
       async setLocalDescription() {}, async setRemoteDescription() { channel.onopen(); open(); },
     }) as unknown as RTCPeerConnection,
     fetch: async (url, init) => {
@@ -52,7 +53,7 @@ async function connecting(t: TestContext) {
     enqueue({ type: 'conversation.item.input_audio_transcription.completed', item_id, transcript: 'We have lived here since 2020.' });
     await drain();
   }
-  return { runtime, session, submitted, ready, speech, enqueue,
+  return { runtime, session, submitted, ready, speech, enqueue, close: () => channel.onclose(),
     start: () => channel.onmessage({ data: JSON.stringify(started) }) };
 }
 
@@ -68,6 +69,17 @@ test('a complete utterance before Live readiness reaches the mounted lesson exac
   assert.equal(view.assessment.evidence.translation?.status, 'processing');
   assert.equal(view.assessment.interaction.learnerSpeaking, false);
   assert.equal(f.runtime.getSnapshot().transcribing, false);
+});
+
+test('a closing Live channel cannot replay pending speech after the start event', async t => {
+  const f = await connecting(t);
+  await f.speech('pending');
+  const rejected = assert.rejects(f.ready);
+  f.start(); f.close();
+  await rejected; await drain();
+  assert.equal(f.runtime.getSnapshot().state, 'error');
+  assert.equal(f.runtime.getSnapshot().hadConnectedCall, false);
+  assert.deepEqual(f.submitted, []);
 });
 
 test('early speech cannot move to another exercise while the handshake is pending', async t => {

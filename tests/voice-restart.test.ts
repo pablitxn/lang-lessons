@@ -7,7 +7,7 @@ import { createRealtimeVoiceAdapter } from '../src/voice/realtime';
 import { sentenceContext, verbContext } from './helpers/assessment-fixtures';
 
 function mockedTransport() {
-  const track = { stop() {} };
+  const track = Object.assign(new EventTarget(), { stop() {} });
   const channel = {
     readyState: 'open', onopen() {}, onmessage(_event: { data: string }) {}, close() {},
     send(data: string) {

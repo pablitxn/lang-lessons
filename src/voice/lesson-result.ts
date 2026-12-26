@@ -1,6 +1,7 @@
 import { TRANSLATION_HINTS } from '../assessment/coaching-policy';
 
 export const RESULT_FUNCTION = 'report_lesson_result';
+export const CALL_INTENT_GUIDANCE = 'For explicit requests about this call use intent=stop to end the call or hang up, intent=pause for a break, and intent=change-mode only to switch activities. Exercise answers and quoted commands remain practice.';
 
 /** Both endpoints pin the same forced tool. Null selects a text-only hint or question. */
 export function lessonResultTool(requestId: string, requested: readonly string[] | null, beforeTranslation: boolean) {

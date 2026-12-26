@@ -173,7 +173,10 @@ async function installBrowserTransport(context, origin, options = {}) {
       fixture.mediaCalls += 1;
       if (fixture.mediaError) throw new DOMException('Test microphone permission was denied.', fixture.mediaError);
       if (fixture.deferMedia) await new Promise(resolve => fixture.pendingMedia.push(resolve));
-      const track = { kind: 'audio', enabled: true, stopped: false, stop() { this.stopped = true; } };
+      const track = Object.assign(new EventTarget(), {
+        kind: 'audio', readyState: 'live', enabled: true, stopped: false,
+        stop() { this.stopped = true; this.readyState = 'ended'; },
+      });
       fixture.tracks.push(track);
       return { getTracks: () => [track], getAudioTracks: () => [track] };
     } });
