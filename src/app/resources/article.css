@@ -1,3 +1,12 @@
+.resource-lemma { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.resource-correct > .listen-button { align-self: center; }
+.resource-verb-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  justify-content: space-between;
+}
 .resource-body h3 {
   font-size: 1.25rem;
   margin: 30px 0 12px;
@@ -21,7 +30,7 @@
   object-fit: cover;
   background: var(--surface);
 }
-.resource-scene small, .resource-credit { display: block; color: var(--muted); font-size: .78125rem; margin-top: 18px; }
+.resource-credit { display: block; color: var(--muted); font-size: .78125rem; margin-top: 18px; }
 .resource-body .resource-quote, .resource-body .resource-meaning {
   margin-top: 0;
   font: 520 clamp(1.36rem, 3.6cqi, 1.66rem)/1.34 var(--reading);
@@ -106,9 +115,9 @@
 .resource-term .resource-translation { margin-bottom: 0; }
 .resource-body .resource-contrast h3, .resource-body .resource-quiz h3 { margin: 0; }
 .resource-body .resource-incorrect, .resource-body .resource-correct { display: flex; align-items: baseline; gap: 9px; font: 450 1.125rem/1.45 var(--reading); }
-.resource-incorrect svg, .resource-correct svg { position: relative; top: 4px; }
+.resource-incorrect > svg, .resource-correct > svg { position: relative; top: 4px; }
 .resource-incorrect svg, .resource-incorrect del { color: var(--error); text-decoration-thickness: 1px; }
-.resource-correct svg, .resource-correct ins { color: var(--success); font-weight: 670; text-underline-offset: 3px; }
+.resource-correct > svg, .resource-correct ins { color: var(--success); font-weight: 670; text-underline-offset: 3px; }
 .resource-links { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .resource-body .resource-link {
   display: inline-flex;
@@ -158,6 +167,11 @@
 /* The Latin subsets lack IPA extensions. Keep the whole transcription in one face. */
 .resource-ipa { font: 400 1.0625rem/1.55 "Noto Sans", "Segoe UI", Arial, sans-serif; }
 .resource-forms .resource-pronunciation { color: var(--muted); font-size: .96rem; margin-top: 3px; }
+@container (max-width: 350px) {
+  .resource-verb-heading { column-gap: 6px; }
+  .resource-verb-heading h2 { font-size: 1.7rem; }
+  .resource-verb-heading .verb-level-face { padding-inline: 7px; gap: 4px; }
+}
 @container (max-width: 540px) {
   .resource-scene, .resource-forms > div { grid-template-columns: minmax(0, 1fr); }
   .resource-scene img { aspect-ratio: 1.92; max-height: 235px; }

@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { ALL_SENTENCES, ALL_VERBS, findVerbPhoto } from '../src/content';
 import { requiredObligations, type LearningLanguage } from '../src/contracts';
-import { compactLessonRequest, contextLanguage, lessonResponse, type LessonTask, type LessonTurn } from '../src/voice/lesson-request';
+import { compactLessonRequest, contextLanguage, lessonReference, lessonResponse, type LessonTask, type LessonTurn } from '../src/voice/lesson-request';
 import { explanationAssessment } from './oral-assessment';
 
 const sentences = new Map(ALL_SENTENCES.map(entry => [entry.id, entry]));
@@ -26,6 +26,13 @@ function resolveTask({ lessonId, mode, stage, photo }: Record<string, unknown>):
   // reviewed cue locally, never a URL or description supplied by the learner.
   const image = findVerbPhoto(verb.id, photo);
   if (image) return { mode, verb: { ...verb, image } };
+}
+
+/** Accept a curriculum selector only. Never copy client text into startup instructions. */
+export function resolveLiveLesson(value: unknown) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+  const task = resolveTask(value as Record<string, unknown>);
+  return task && isDeepStrictEqual(lessonReference(task), value) ? task : undefined;
 }
 
 /** Reconstruct detailed out-of-band turns. A compact request can select the

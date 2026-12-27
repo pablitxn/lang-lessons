@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "snapshotId": "fr-wiktionnaire-25-verbs-2026-10-24",
-  "retrievedOn": "2026-10-24",
+  "snapshotId": "fr-wiktionnaire-100-verbs-2026-12-27",
+  "retrievedOn": "2026-12-27",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "attribution": "Colaboradores del Wiktionnaire; definiciones adaptadas al español por Lang Lessons",
@@ -9,6 +9,7 @@
   "entries": [
     {
       "id": "fr-etre",
+      "retrievedOn": "2026-10-24",
       "revision": "39934606",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=%C3%AAtre&oldid=39934606#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/%C3%AAtre#Français",
@@ -34,6 +35,7 @@
     },
     {
       "id": "fr-avoir",
+      "retrievedOn": "2026-10-24",
       "revision": "39879166",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=avoir&oldid=39879166#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/avoir#Français",
@@ -59,6 +61,7 @@
     },
     {
       "id": "fr-aller",
+      "retrievedOn": "2026-10-24",
       "revision": "39934577",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=aller&oldid=39934577#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/aller#Français",
@@ -84,6 +87,7 @@
     },
     {
       "id": "fr-faire",
+      "retrievedOn": "2026-10-24",
       "revision": "39931658",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=faire&oldid=39931658#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/faire#Français",
@@ -109,6 +113,7 @@
     },
     {
       "id": "fr-dire",
+      "retrievedOn": "2026-10-24",
       "revision": "39792727",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=dire&oldid=39792727#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/dire#Français",
@@ -134,6 +139,7 @@
     },
     {
       "id": "fr-pouvoir",
+      "retrievedOn": "2026-10-24",
       "revision": "39952211",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=pouvoir&oldid=39952211#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/pouvoir#Français",
@@ -159,6 +165,7 @@
     },
     {
       "id": "fr-vouloir",
+      "retrievedOn": "2026-10-24",
       "revision": "39905056",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=vouloir&oldid=39905056#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/vouloir#Français",
@@ -184,6 +191,7 @@
     },
     {
       "id": "fr-devoir",
+      "retrievedOn": "2026-10-24",
       "revision": "39864895",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=devoir&oldid=39864895#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/devoir#Français",
@@ -209,6 +217,7 @@
     },
     {
       "id": "fr-savoir",
+      "retrievedOn": "2026-10-24",
       "revision": "39883195",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=savoir&oldid=39883195#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/savoir#Français",
@@ -234,6 +243,7 @@
     },
     {
       "id": "fr-voir",
+      "retrievedOn": "2026-10-24",
       "revision": "39952242",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=voir&oldid=39952242#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/voir#Français",
@@ -259,6 +269,7 @@
     },
     {
       "id": "fr-venir",
+      "retrievedOn": "2026-10-24",
       "revision": "39942572",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=venir&oldid=39942572#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/venir#Français",
@@ -284,6 +295,7 @@
     },
     {
       "id": "fr-tenir",
+      "retrievedOn": "2026-10-24",
       "revision": "39867539",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=tenir&oldid=39867539#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/tenir#Français",
@@ -309,6 +321,7 @@
     },
     {
       "id": "fr-prendre",
+      "retrievedOn": "2026-10-24",
       "revision": "39920890",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=prendre&oldid=39920890#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/prendre#Français",
@@ -334,6 +347,7 @@
     },
     {
       "id": "fr-mettre",
+      "retrievedOn": "2026-10-24",
       "revision": "39948880",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=mettre&oldid=39948880#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/mettre#Français",
@@ -359,6 +373,7 @@
     },
     {
       "id": "fr-lire",
+      "retrievedOn": "2026-10-24",
       "revision": "39881049",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=lire&oldid=39881049#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/lire#Français",
@@ -384,6 +399,7 @@
     },
     {
       "id": "fr-ecrire",
+      "retrievedOn": "2026-10-24",
       "revision": "39770681",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=%C3%A9crire&oldid=39770681#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/%C3%A9crire#Français",
@@ -409,6 +425,7 @@
     },
     {
       "id": "fr-boire",
+      "retrievedOn": "2026-10-24",
       "revision": "39928257",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=boire&oldid=39928257#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/boire#Français",
@@ -434,6 +451,7 @@
     },
     {
       "id": "fr-ouvrir",
+      "retrievedOn": "2026-10-24",
       "revision": "39869432",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=ouvrir&oldid=39869432#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/ouvrir#Français",
@@ -459,6 +477,7 @@
     },
     {
       "id": "fr-offrir",
+      "retrievedOn": "2026-10-24",
       "revision": "39879991",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=offrir&oldid=39879991#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/offrir#Français",
@@ -484,6 +503,7 @@
     },
     {
       "id": "fr-courir",
+      "retrievedOn": "2026-10-24",
       "revision": "39771167",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=courir&oldid=39771167#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/courir#Français",
@@ -509,6 +529,7 @@
     },
     {
       "id": "fr-partir",
+      "retrievedOn": "2026-10-24",
       "revision": "39870672",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=partir&oldid=39870672#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/partir#Français",
@@ -534,6 +555,7 @@
     },
     {
       "id": "fr-sortir",
+      "retrievedOn": "2026-10-24",
       "revision": "39556148",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=sortir&oldid=39556148#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/sortir#Français",
@@ -559,6 +581,7 @@
     },
     {
       "id": "fr-dormir",
+      "retrievedOn": "2026-10-24",
       "revision": "39803288",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=dormir&oldid=39803288#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/dormir#Français",
@@ -584,6 +607,7 @@
     },
     {
       "id": "fr-recevoir",
+      "retrievedOn": "2026-10-24",
       "revision": "39865792",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=recevoir&oldid=39865792#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/recevoir#Français",
@@ -609,6 +633,7 @@
     },
     {
       "id": "fr-connaitre",
+      "retrievedOn": "2026-10-24",
       "revision": "39700190",
       "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=conna%C3%AEtre&oldid=39700190#Français",
       "entryUrl": "https://fr.wiktionary.org/wiki/conna%C3%AEtre#Français",
@@ -630,6 +655,2031 @@
         "senseExcerpt": "Faire ou avoir fait l’expérience permettant une représentation mentale de quelque chose ou quelqu’un",
         "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
         "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive."
+      }
+    },
+    {
+      "id": "fr-apprendre",
+      "retrievedOn": "2026-12-27",
+      "revision": "39773016",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=apprendre&oldid=39773016#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/apprendre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=apprendre&action=history",
+      "content": {
+        "lemma": "apprendre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Adquirir un conocimiento o una habilidad mediante el estudio o la práctica.",
+        "pronunciation": {
+          "ipa": "/a.pʁɑ̃dʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "J’apprends à faire du pain."
+        ]
+      },
+      "contentHash": "sha256:9604cd78d116604f373feb6b4711459fd7270377adecc05164b96c32e2f384f2",
+      "review": {
+        "senseExcerpt": "Acquérir une connaissance ou un savoir-faire.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/apprendre&oldid=28829297"
+      }
+    },
+    {
+      "id": "fr-comprendre",
+      "retrievedOn": "2026-12-27",
+      "revision": "40097209",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=comprendre&oldid=40097209#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/comprendre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=comprendre&action=history",
+      "content": {
+        "lemma": "comprendre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Captar el sentido de una idea, una explicación o un mensaje.",
+        "pronunciation": {
+          "ipa": "/kɔ̃.pʁɑ̃dʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je comprends enfin la question."
+        ]
+      },
+      "contentHash": "sha256:7aacb89739a89bc45f9272eec255af0ea3db7a15f10714b6bd7679686483ca82",
+      "review": {
+        "senseExcerpt": "Embrasser ou saisir par l’intelligence.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/comprendre&oldid=28858258"
+      }
+    },
+    {
+      "id": "fr-repondre",
+      "retrievedOn": "2026-12-27",
+      "revision": "40106221",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=r%C3%A9pondre&oldid=40106221#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/r%C3%A9pondre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=r%C3%A9pondre&action=history",
+      "content": {
+        "lemma": "répondre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Contestar a una pregunta o a algo que alguien ha dicho.",
+        "pronunciation": {
+          "ipa": "/ʁe.pɔ̃dʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je réponds aux questions des clients."
+        ]
+      },
+      "contentHash": "sha256:ef83c0fced5be9ef827b88d08502a6c3aaec696e24f36fcd58060de7d832f843",
+      "review": {
+        "senseExcerpt": "Donner une réponse à ce qui a été dit ou demandé.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/répondre&oldid=28874644"
+      }
+    },
+    {
+      "id": "fr-attendre",
+      "retrievedOn": "2026-12-27",
+      "revision": "39967979",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=attendre&oldid=39967979#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/attendre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=attendre&action=history",
+      "content": {
+        "lemma": "attendre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Quedarse en un lugar hasta que llegue alguien o algo.",
+        "pronunciation": {
+          "ipa": "/a.tɑ̃dʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "J’attends le bus devant la gare."
+        ]
+      },
+      "contentHash": "sha256:21e49e191afeaf45c009ce355c8c61d01bed6654752640a5b8a4a847290e62b0",
+      "review": {
+        "senseExcerpt": "rester là où l’on est pour la venue de quelque chose ou de quelqu’un.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/attendre&oldid=33509854"
+      }
+    },
+    {
+      "id": "fr-entendre",
+      "retrievedOn": "2026-12-27",
+      "revision": "39959532",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=entendre&oldid=39959532#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/entendre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=entendre&action=history",
+      "content": {
+        "lemma": "entendre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Percibir un sonido con el oído.",
+        "pronunciation": {
+          "ipa": "/ɑ̃.tɑ̃dʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "J’entends la pluie sur le toit."
+        ]
+      },
+      "contentHash": "sha256:277d42e6a6020897076d9b744df90dda6da9118a9f844dc2a0632d2dc770dfbc",
+      "review": {
+        "senseExcerpt": "Percevoir un son.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/entendre&oldid=28859218"
+      }
+    },
+    {
+      "id": "fr-suivre",
+      "retrievedOn": "2026-12-27",
+      "revision": "40097200",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=suivre&oldid=40097200#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/suivre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=suivre&action=history",
+      "content": {
+        "lemma": "suivre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Ir detrás de alguien o guiarse por un modelo o unas instrucciones.",
+        "pronunciation": {
+          "ipa": "/sɥivʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je suis les instructions de la recette."
+        ]
+      },
+      "contentHash": "sha256:f6f7525a35ed1adc328b393847d596c96422af5cd9b1fd664fb736dd18995643",
+      "review": {
+        "senseExcerpt": "Se conformer à.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/suivre&oldid=28875831"
+      }
+    },
+    {
+      "id": "fr-vivre",
+      "retrievedOn": "2026-12-27",
+      "revision": "40104014",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=vivre&oldid=40104014#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/vivre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=vivre&action=history",
+      "content": {
+        "lemma": "vivre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Residir en un lugar o pasar allí una etapa de la vida.",
+        "pronunciation": {
+          "ipa": "/vivʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je vis à deux pas de la gare."
+        ]
+      },
+      "contentHash": "sha256:a1ea6453a0e5e87ff3d1287bb32746977ed082e70190c3bf0dff39425e069bde",
+      "review": {
+        "senseExcerpt": "les différents lieux que l’on habite",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/vivre&oldid=28877182"
+      }
+    },
+    {
+      "id": "fr-croire",
+      "retrievedOn": "2026-12-27",
+      "revision": "39771272",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=croire&oldid=39771272#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/croire#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=croire&action=history",
+      "content": {
+        "lemma": "croire",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Dar por cierto algo o confiar en lo que dice alguien.",
+        "pronunciation": {
+          "ipa": "/kʁwaʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je crois que le magasin est ouvert."
+        ]
+      },
+      "contentHash": "sha256:e3c34406c9e3ff2788cc3b908dd1ff079311c06b5c092470ec3bc044bf503e24",
+      "review": {
+        "senseExcerpt": "Tenir pour véritable.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/croire&oldid=33873672"
+      }
+    },
+    {
+      "id": "fr-sentir",
+      "retrievedOn": "2026-12-27",
+      "revision": "40084307",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=sentir&oldid=40084307#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/sentir#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=sentir&action=history",
+      "content": {
+        "lemma": "sentir",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Notar el aroma de algo mediante el olfato.",
+        "pronunciation": {
+          "ipa": "/sɑ̃.tiʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je sens une odeur de café."
+        ]
+      },
+      "contentHash": "sha256:a16c10f044451d45b7bb28b49b444f94a7d103fb5561076ca96f4291b9ace6d4",
+      "review": {
+        "senseExcerpt": "Action qui résulte de l’utilisation de son odorat.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/sentir&oldid=28875498"
+      }
+    },
+    {
+      "id": "fr-revenir",
+      "retrievedOn": "2026-12-27",
+      "revision": "39796826",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=revenir&oldid=39796826#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/revenir#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=revenir&action=history",
+      "content": {
+        "lemma": "revenir",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Volver al lugar del que se había salido.",
+        "pronunciation": {
+          "ipa": "/ʁə.və.niʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je reviens du marché."
+        ]
+      },
+      "contentHash": "sha256:83f30e484d627c52eb777d9373a7681985e21049e4804223a3d792eb644f438a",
+      "review": {
+        "senseExcerpt": "Retourner au lieu d’où l’on était parti.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/revenir&oldid=40064319"
+      }
+    },
+    {
+      "id": "fr-devenir",
+      "retrievedOn": "2026-12-27",
+      "revision": "39932550",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=devenir&oldid=39932550#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/devenir#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=devenir&action=history",
+      "content": {
+        "lemma": "devenir",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Convertirse en algo diferente o pasar a un nuevo estado.",
+        "pronunciation": {
+          "ipa": "/də.və.niʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je deviens plus patient avec le temps."
+        ]
+      },
+      "contentHash": "sha256:2012067a53fd5c1bd9cd08fdd6936fc5748de058c11173da9452db3f4fd49ecb",
+      "review": {
+        "senseExcerpt": "passer d’une situation, d’un état à un autre.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/devenir&oldid=28858336"
+      }
+    },
+    {
+      "id": "fr-rendre",
+      "retrievedOn": "2026-12-27",
+      "revision": "40082192",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=rendre&oldid=40082192#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/rendre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=rendre&action=history",
+      "content": {
+        "lemma": "rendre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Devolver algo a la persona a la que pertenece.",
+        "pronunciation": {
+          "ipa": "/ʁɑ̃dʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je rends les clés à la réception."
+        ]
+      },
+      "contentHash": "sha256:7f9ddcb8d94dcb2e879f218bdcf09e6035fa05b190de001aab24e6072a3d6b2e",
+      "review": {
+        "senseExcerpt": "Remettre une chose entre les mains de celui à qui elle appartient",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/rendre&oldid=28869192"
+      }
+    },
+    {
+      "id": "fr-vendre",
+      "retrievedOn": "2026-12-27",
+      "revision": "40057942",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=vendre&oldid=40057942#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/vendre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=vendre&action=history",
+      "content": {
+        "lemma": "vendre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Entregar un producto a otra persona a cambio de dinero.",
+        "pronunciation": {
+          "ipa": "/vɑ̃dʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je vends des fleurs au marché."
+        ]
+      },
+      "contentHash": "sha256:ccb8be8d4de15a7036bb5c5e0053276c14ee239ca563af91a4562e0d260f7631",
+      "review": {
+        "senseExcerpt": "céder à quelqu’un la propriété d’une chose pour un certain prix",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/vendre&oldid=28877002"
+      }
+    },
+    {
+      "id": "fr-servir",
+      "retrievedOn": "2026-12-27",
+      "revision": "39986681",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=servir&oldid=39986681#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/servir#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=servir&action=history",
+      "content": {
+        "lemma": "servir",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Llevar comida o bebida a la mesa y ofrecerla a los comensales.",
+        "pronunciation": {
+          "ipa": "/sɛʁ.viʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je sers le petit déjeuner à huit heures."
+        ]
+      },
+      "contentHash": "sha256:bc1ec802f73c7a3313db14778957d5027f05e7add854ba91fc9bd9e6caebb478",
+      "review": {
+        "senseExcerpt": "Mettre des mets ou des boissons sur la table.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/servir&oldid=28875519"
+      }
+    },
+    {
+      "id": "fr-perdre",
+      "retrievedOn": "2026-12-27",
+      "revision": "39823158",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=perdre&oldid=39823158#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/perdre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=perdre&action=history",
+      "content": {
+        "lemma": "perdre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Sufrir una derrota en un juego o una competición.",
+        "pronunciation": {
+          "ipa": "/pɛʁdʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je perds souvent aux échecs."
+        ]
+      },
+      "contentHash": "sha256:6bfd527f6012df4f7a080907265934c46e4a5b2bd511cf9dc86b47b998c4668d",
+      "review": {
+        "senseExcerpt": "Être vaincu en quelque chose par un autre",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/perdre&oldid=28861404"
+      }
+    },
+    {
+      "id": "fr-plaire",
+      "retrievedOn": "2026-12-27",
+      "revision": "39835463",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=plaire&oldid=39835463#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/plaire#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=plaire&action=history",
+      "content": {
+        "lemma": "plaire",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Gustar o resultar agradable a alguien.",
+        "pronunciation": {
+          "ipa": "/plɛʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Ce cadeau va plaire à ta sœur."
+        ]
+      },
+      "contentHash": "sha256:1ed7a995325b7188e4e32601e370bd4549490e48e742fd721bde56be396b122c",
+      "review": {
+        "senseExcerpt": "être agréable.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/plaire&oldid=29307667"
+      }
+    },
+    {
+      "id": "fr-valoir",
+      "retrievedOn": "2026-12-27",
+      "revision": "39715787",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=valoir&oldid=39715787#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/valoir#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=valoir&action=history",
+      "content": {
+        "lemma": "valoir",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Tener un precio determinado o un valor que se reconoce.",
+        "pronunciation": {
+          "ipa": "/va.lwaʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Cette montre valait cent euros à l’époque."
+        ]
+      },
+      "contentHash": "sha256:f79c5ce36f0cbb35339b49e0deb163fd7b287ea1b82eac5af19df19af8a30968",
+      "review": {
+        "senseExcerpt": "Être d’un certain prix",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/valoir&oldid=36372035"
+      }
+    },
+    {
+      "id": "fr-construire",
+      "retrievedOn": "2026-12-27",
+      "revision": "40046455",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=construire&oldid=40046455#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/construire#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=construire&action=history",
+      "content": {
+        "lemma": "construire",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Armar o levantar una estructura juntando materiales o piezas.",
+        "pronunciation": {
+          "ipa": "/kɔ̃s.tʁɥiʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je construis une cabane avec mon fils."
+        ]
+      },
+      "contentHash": "sha256:97dd5391f557551020ae19e7310fbe1373a62e65abb9571cc5c91e0ac2b83761",
+      "review": {
+        "senseExcerpt": "Bâtir, élever, avec de la pierre, du bois, du métal",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/construire&oldid=28858274"
+      }
+    },
+    {
+      "id": "fr-battre",
+      "retrievedOn": "2026-12-27",
+      "revision": "40047703",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=battre&oldid=40047703#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/battre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=battre&action=history",
+      "content": {
+        "lemma": "battre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Agitar con rapidez un alimento, por ejemplo unos huevos, para darle consistencia.",
+        "pronunciation": {
+          "ipa": "/batʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je bats les œufs dans un bol."
+        ]
+      },
+      "contentHash": "sha256:823d1422e2683ad0a11afd494f54a0f0ae749466bc86b14b394d44082fde5d5e",
+      "review": {
+        "senseExcerpt": "Fouetter pour donner de la consistance.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/battre&oldid=28833165"
+      }
+    },
+    {
+      "id": "fr-mordre",
+      "retrievedOn": "2026-12-27",
+      "revision": "40056480",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=mordre&oldid=40056480#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/mordre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=mordre&action=history",
+      "content": {
+        "lemma": "mordre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Clavar los dientes en algo y apretar.",
+        "pronunciation": {
+          "ipa": "/mɔʁdʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je mords dans une pêche bien mûre."
+        ]
+      },
+      "contentHash": "sha256:2ce10896d64974a04b20f50f62f1f9d45fe817adb1e1f95a163883d3bf8c9f19",
+      "review": {
+        "senseExcerpt": "Serrer avec les dents de manière à entamer.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/mordre&oldid=28860910"
+      }
+    },
+    {
+      "id": "fr-fondre",
+      "retrievedOn": "2026-12-27",
+      "revision": "39877753",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=fondre&oldid=39877753#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/fondre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=fondre&action=history",
+      "content": {
+        "lemma": "fondre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Derretir algo sólido con calor o pasar del estado sólido al líquido.",
+        "pronunciation": {
+          "ipa": "/fɔ̃dʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Le dernier glaçon a fondu au soleil."
+        ]
+      },
+      "contentHash": "sha256:28848a5ea826daa5faa99975e6250dc24cade8027c19d73e15a0016398ae26cd",
+      "review": {
+        "senseExcerpt": "Liquéfier ou rendre fluide, au moyen de la chaleur, une substance plus ou moins solide.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/fondre&oldid=28859614"
+      }
+    },
+    {
+      "id": "fr-eteindre",
+      "retrievedOn": "2026-12-27",
+      "revision": "39788384",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=%C3%A9teindre&oldid=39788384#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/%C3%A9teindre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=%C3%A9teindre&action=history",
+      "content": {
+        "lemma": "éteindre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Apagar una llama o hacer que algo deje de arder.",
+        "pronunciation": {
+          "ipa": "/e.tɛ̃dʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "J’éteins les bougies une à une."
+        ]
+      },
+      "contentHash": "sha256:ec42d0ba3081a9fc89d78a0d591583a1c9b43057a5b9923a3738d96469a5a625",
+      "review": {
+        "senseExcerpt": "Cesser l’ignition d’une chose.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/éteindre&oldid=30752001"
+      }
+    },
+    {
+      "id": "fr-couvrir",
+      "retrievedOn": "2026-12-27",
+      "revision": "39828092",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=couvrir&oldid=39828092#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/couvrir#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=couvrir&action=history",
+      "content": {
+        "lemma": "couvrir",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Poner algo encima de una persona o una cosa para protegerla o abrigarla.",
+        "pronunciation": {
+          "ipa": "/ku.vʁiʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je couvre les enfants avant de me coucher."
+        ]
+      },
+      "contentHash": "sha256:e36f641906ac39b604f7b072c14568739bc30dd12e735b4b7e43311a5081cded",
+      "review": {
+        "senseExcerpt": "Garnir, revêtir, pour protéger ou orner en appliquant, en déposant quelque chose.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/couvrir&oldid=28858302"
+      }
+    },
+    {
+      "id": "fr-atteindre",
+      "retrievedOn": "2026-12-27",
+      "revision": "40060602",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=atteindre&oldid=40060602#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/atteindre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=atteindre&action=history",
+      "content": {
+        "lemma": "atteindre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Llegar hasta un punto, alcanzar un objeto o conseguir una meta.",
+        "pronunciation": {
+          "ipa": "/a.tɛ̃dʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Sur la pointe des pieds, j’atteins le haut de l’armoire."
+        ]
+      },
+      "contentHash": "sha256:f6ddf90584c55af9ae453d131cf60a0743caf2b5a59c71d2d086af805eef4490",
+      "review": {
+        "senseExcerpt": "Parvenir à un terme, à quelque chose dont on était plus ou moins éloigné",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/atteindre&oldid=28829923"
+      }
+    },
+    {
+      "id": "fr-reprendre",
+      "retrievedOn": "2026-12-27",
+      "revision": "40086313",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=reprendre&oldid=40086313#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/reprendre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=reprendre&action=history",
+      "content": {
+        "lemma": "reprendre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Volver a una actividad que se había interrumpido.",
+        "pronunciation": {
+          "ipa": "/ʁə.pʁɑ̃dʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je reprends les cours lundi."
+        ]
+      },
+      "contentHash": "sha256:3f17a838a0b39520b21ef9b30b83e64d9d66915d2c6cf3521b9fa2687c2fd295",
+      "review": {
+        "senseExcerpt": "Se remettre à quelque chose après une interruption",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/reprendre&oldid=30493713"
+      }
+    },
+    {
+      "id": "fr-parler",
+      "retrievedOn": "2026-12-27",
+      "revision": "40103144",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=parler&oldid=40103144#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/parler#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=parler&action=history",
+      "content": {
+        "lemma": "parler",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Expresar ideas o comunicarse con otras personas mediante la voz y las palabras.",
+        "pronunciation": {
+          "ipa": "/paʁ.le/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je parle avec ma sœur tous les soirs."
+        ]
+      },
+      "contentHash": "sha256:beb36b87615771ad17b2dc78006efc45fd0a8647a7529c63efb0d65833f3b59f",
+      "review": {
+        "senseExcerpt": "User de la faculté du langage",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/parler&oldid=30011612"
+      }
+    },
+    {
+      "id": "fr-aimer",
+      "retrievedOn": "2026-12-27",
+      "revision": "39835462",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=aimer&oldid=39835462#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/aimer#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=aimer&action=history",
+      "content": {
+        "lemma": "aimer",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Sentir cariño por alguien o disfrutar de algo que gusta.",
+        "pronunciation": {
+          "ipa": "/e.me/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "J’aime lire dans le train."
+        ]
+      },
+      "contentHash": "sha256:7504a59fdeaf932c2a22aa58aa140d046dc900ccf80c4178a8e4f495000946a7",
+      "review": {
+        "senseExcerpt": "Ressentir un fort sentiment d’attirance pour quelqu’un ou quelque chose.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/aimer&oldid=28828558"
+      }
+    },
+    {
+      "id": "fr-manger",
+      "retrievedOn": "2026-12-27",
+      "revision": "40071712",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=manger&oldid=40071712#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/manger#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=manger&action=history",
+      "content": {
+        "lemma": "manger",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Tomar alimentos para nutrirse.",
+        "pronunciation": {
+          "ipa": "/mɑ̃.ʒe/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je mange une pomme à la récréation."
+        ]
+      },
+      "contentHash": "sha256:b276c7f10496c72869627061d31bb20d57afca3f042f98e6374a1f65935c966f",
+      "review": {
+        "senseExcerpt": "Mâcher et avaler un aliment dans le but de se nourrir.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/manger&oldid=28807561"
+      }
+    },
+    {
+      "id": "fr-acheter",
+      "retrievedOn": "2026-12-27",
+      "revision": "40092395",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=acheter&oldid=40092395#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/acheter#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=acheter&action=history",
+      "content": {
+        "lemma": "acheter",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Obtener algo a cambio de dinero.",
+        "pronunciation": {
+          "ipa": "/aʃ.te/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "J’achète mes légumes au marché."
+        ]
+      },
+      "contentHash": "sha256:8815eccdd5c80a2b08a70a25492488365ee27186f056ffcc559e9da1c2ee7509",
+      "review": {
+        "senseExcerpt": "Acquérir quelque chose en l’échangeant contre sa valeur réelle ou supposée en devise.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/acheter&oldid=31438224"
+      }
+    },
+    {
+      "id": "fr-chercher",
+      "retrievedOn": "2026-12-27",
+      "revision": "39903924",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=chercher&oldid=39903924#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/chercher#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=chercher&action=history",
+      "content": {
+        "lemma": "chercher",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Intentar localizar a alguien o algo.",
+        "pronunciation": {
+          "ipa": "/ʃɛʁ.ʃe/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je cherche un appartement près du métro."
+        ]
+      },
+      "contentHash": "sha256:4ff76ec7fce8b5e3c0e9901f3e513dd09dbc82458175f07539604b578778a9f1",
+      "review": {
+        "senseExcerpt": "pour trouver quelqu’un ou quelque chose.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/chercher&oldid=28835175"
+      }
+    },
+    {
+      "id": "fr-trouver",
+      "retrievedOn": "2026-12-27",
+      "revision": "40112590",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=trouver&oldid=40112590#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/trouver#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=trouver&action=history",
+      "content": {
+        "lemma": "trouver",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Dar con alguien o algo que se buscaba.",
+        "pronunciation": {
+          "ipa": "/tʁu.ve/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je trouve toujours de bons livres ici."
+        ]
+      },
+      "contentHash": "sha256:75be6532b7734a909a3330a0de9c79ff0135948d0e2c561ac7b89e6a1189ee29",
+      "review": {
+        "senseExcerpt": "Rencontrer la personne ou la chose que l’on cherche.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/trouver&oldid=28876721"
+      }
+    },
+    {
+      "id": "fr-demander",
+      "retrievedOn": "2026-12-27",
+      "revision": "40053988",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=demander&oldid=40053988#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/demander#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=demander&action=history",
+      "content": {
+        "lemma": "demander",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Hacer una pregunta para saber algo o pedir algo a alguien.",
+        "pronunciation": {
+          "ipa": "/də.mɑ̃.de/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je demande mon chemin à un passant."
+        ]
+      },
+      "contentHash": "sha256:723b731a67e6f13e96b7d72191f5f4231d181a2288ad1928d49e87d18550bafe",
+      "review": {
+        "senseExcerpt": "Chercher à savoir, à connaître en questionnant.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/demander&oldid=28858320"
+      }
+    },
+    {
+      "id": "fr-donner",
+      "retrievedOn": "2026-12-27",
+      "revision": "40072135",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=donner&oldid=40072135#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/donner#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=donner&action=history",
+      "content": {
+        "lemma": "donner",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Entregar algo a otra persona sin pedirle nada a cambio.",
+        "pronunciation": {
+          "ipa": "/dɔ.ne/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je donne une pomme à chaque enfant."
+        ]
+      },
+      "contentHash": "sha256:0fc59e4575a5f654b6e1ae417d45db80658e51ae0ae04f8aa8ffcb4312efe5df",
+      "review": {
+        "senseExcerpt": "transférer, sans rétribution, la propriété d’une chose",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/donner&oldid=28858430"
+      }
+    },
+    {
+      "id": "fr-regarder",
+      "retrievedOn": "2026-12-27",
+      "revision": "40116098",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=regarder&oldid=40116098#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/regarder#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=regarder&action=history",
+      "content": {
+        "lemma": "regarder",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Dirigir la vista hacia una persona o una cosa.",
+        "pronunciation": {
+          "ipa": "/ʁə.ɡaʁ.de/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je regarde les enfants jouer au parc."
+        ]
+      },
+      "contentHash": "sha256:957a972bb4a25055a5e71d0350b75aa7a8c4a1c51fe19f61544e8d94ec28b98d",
+      "review": {
+        "senseExcerpt": "Porter ses regards sur quelque chose ou quelqu’un.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/regarder&oldid=28866840"
+      }
+    },
+    {
+      "id": "fr-ecouter",
+      "retrievedOn": "2026-12-27",
+      "revision": "39873689",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=%C3%A9couter&oldid=39873689#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/%C3%A9couter#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=%C3%A9couter&action=history",
+      "content": {
+        "lemma": "écouter",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Prestar atención a una voz, a la música o a otro sonido.",
+        "pronunciation": {
+          "ipa": "/e.ku.te/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "J’écoute la radio en préparant le café."
+        ]
+      },
+      "contentHash": "sha256:228bd2d0ed88d6558ccf885177a534f1172cfa7142d83985727e49c00dc12b07",
+      "review": {
+        "senseExcerpt": "Faire attention, prêter l’oreille pour entendre.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/écouter&oldid=28877431"
+      }
+    },
+    {
+      "id": "fr-jouer",
+      "retrievedOn": "2026-12-27",
+      "revision": "40072289",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=jouer&oldid=40072289#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/jouer#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=jouer&action=history",
+      "content": {
+        "lemma": "jouer",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Participar en un juego o practicar un deporte.",
+        "pronunciation": {
+          "ipa": "/ʒwe/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je joue aux échecs avec mon père."
+        ]
+      },
+      "contentHash": "sha256:a092b04d40a1a297b0d081b10f4f4c19a55a9740ede23101bf4a31274a4ab0bb",
+      "review": {
+        "senseExcerpt": "Pratiquer un jeu",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/jouer&oldid=36075017"
+      }
+    },
+    {
+      "id": "fr-travailler",
+      "retrievedOn": "2026-12-27",
+      "revision": "40100946",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=travailler&oldid=40100946#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/travailler#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=travailler&action=history",
+      "content": {
+        "lemma": "travailler",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Dedicar tiempo y esfuerzo a una tarea o ejercer una profesión.",
+        "pronunciation": {
+          "ipa": "/tʁa.va.je/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je travaille dans une librairie."
+        ]
+      },
+      "contentHash": "sha256:ec841f4502d48bee82b6aaca6ae9167d0650c78c31dee7c8db99f4f8d38d940a",
+      "review": {
+        "senseExcerpt": "faire un effort soutenu pour exécuter quelque chose",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/travailler&oldid=28876620"
+      }
+    },
+    {
+      "id": "fr-etudier",
+      "retrievedOn": "2026-12-27",
+      "revision": "39770435",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=%C3%A9tudier&oldid=39770435#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/%C3%A9tudier#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=%C3%A9tudier&action=history",
+      "content": {
+        "lemma": "étudier",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Dedicar tiempo y atención a aprender sobre un tema.",
+        "pronunciation": {
+          "ipa": "/e.ty.dje/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "J’étudie la biologie à Bordeaux."
+        ]
+      },
+      "contentHash": "sha256:2f995f6165c339d26538e68c84ec12b4424afa8c3bacdcd0bceb58533d160269",
+      "review": {
+        "senseExcerpt": "S’appliquer à acquérir des connaissances ou des capacités dans un domaine déterminé.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/étudier&oldid=28877637"
+      }
+    },
+    {
+      "id": "fr-marcher",
+      "retrievedOn": "2026-12-27",
+      "revision": "40089622",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=marcher&oldid=40089622#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/marcher#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=marcher&action=history",
+      "content": {
+        "lemma": "marcher",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Desplazarse a pie, dando un paso tras otro.",
+        "pronunciation": {
+          "ipa": "/maʁ.ʃe/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je marche une demi-heure par jour."
+        ]
+      },
+      "contentHash": "sha256:4c2131685e831355b568a614a525f1f1d2a653daed998c0dd413b2b5a29b05a3",
+      "review": {
+        "senseExcerpt": "Se déplacer par un mouvement alternatif des jambes ou des pattes",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/marcher&oldid=28860732"
+      }
+    },
+    {
+      "id": "fr-porter",
+      "retrievedOn": "2026-12-27",
+      "revision": "39925832",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=porter&oldid=39925832#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/porter#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=porter&action=history",
+      "content": {
+        "lemma": "porter",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Llevar una prenda puesta o sostener y transportar algo.",
+        "pronunciation": {
+          "ipa": "/pɔʁ.te/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je porte un pull bleu aujourd’hui."
+        ]
+      },
+      "contentHash": "sha256:fac501e3606d66f9cf8b2e9e0d8a8c8d98f247e71fec4bbb95a56a9eb95160de",
+      "review": {
+        "senseExcerpt": "Avoir sur soi ou tenir à la main.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/porter&oldid=28861638"
+      }
+    },
+    {
+      "id": "fr-apporter",
+      "retrievedOn": "2026-12-27",
+      "revision": "39848726",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=apporter&oldid=39848726#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/apporter#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=apporter&action=history",
+      "content": {
+        "lemma": "apporter",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Llevar algo hasta el lugar donde está otra persona.",
+        "pronunciation": {
+          "ipa": "/a.pɔʁ.te/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "J’apporte le dessert chez mes amis."
+        ]
+      },
+      "contentHash": "sha256:b48aeac85e44b05ef945e2d911938e3c1dd3bb06ccaf96f207470a512c32bc08",
+      "review": {
+        "senseExcerpt": "Porter quelque chose à quelqu’un.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/apporter&oldid=28829291"
+      }
+    },
+    {
+      "id": "fr-preparer",
+      "retrievedOn": "2026-12-27",
+      "revision": "40082301",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=pr%C3%A9parer&oldid=40082301#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/pr%C3%A9parer#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=pr%C3%A9parer&action=history",
+      "content": {
+        "lemma": "préparer",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Dejar algo listo para usarlo o servirlo.",
+        "pronunciation": {
+          "ipa": "/pʁe.pa.ʁe/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je prépare le café pour mes voisins."
+        ]
+      },
+      "contentHash": "sha256:a56906ac44c3fdae87c71068ab0a85e153526d24e431001150d38068a729b6dc",
+      "review": {
+        "senseExcerpt": "mettre une chose dans l’état convenable à l’usage auquel on la destine.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/préparer&oldid=28862011"
+      }
+    },
+    {
+      "id": "fr-couper",
+      "retrievedOn": "2026-12-27",
+      "revision": "40047374",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=couper&oldid=40047374#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/couper#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=couper&action=history",
+      "content": {
+        "lemma": "couper",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Separar algo en partes con una herramienta afilada.",
+        "pronunciation": {
+          "ipa": "/ku.pe/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je coupe les carottes en rondelles."
+        ]
+      },
+      "contentHash": "sha256:f9f735d0c7e7c0474fb2a203084cb20dbfcec532ebee852852283e9d527d53ce",
+      "review": {
+        "senseExcerpt": "Diviser un corps continu, avec quelque chose de tranchant.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/couper&oldid=28836650"
+      }
+    },
+    {
+      "id": "fr-dessiner",
+      "retrievedOn": "2026-12-27",
+      "revision": "39770483",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=dessiner&oldid=39770483#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/dessiner#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=dessiner&action=history",
+      "content": {
+        "lemma": "dessiner",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Representar una figura o una idea mediante trazos.",
+        "pronunciation": {
+          "ipa": "/de.si.ne/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je dessine le portrait de ma sœur."
+        ]
+      },
+      "contentHash": "sha256:73d39142c7e0934cb8a4168de581f4fe243ff74589f0e9f51aa8cdeb2422c00d",
+      "review": {
+        "senseExcerpt": "Représenter, reproduire par le dessin.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/dessiner&oldid=28858329"
+      }
+    },
+    {
+      "id": "fr-commencer",
+      "retrievedOn": "2026-12-27",
+      "revision": "39876197",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=commencer&oldid=39876197#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/commencer#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=commencer&action=history",
+      "content": {
+        "lemma": "commencer",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Dar inicio a una acción o una tarea.",
+        "pronunciation": {
+          "ipa": "/kɔ.mɑ̃.se/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je commence à comprendre cette règle."
+        ]
+      },
+      "contentHash": "sha256:929c5de1ed63fa45195ff29936f1fff2525ff5e1ef9860adfd5b50d56d53f286",
+      "review": {
+        "senseExcerpt": "Engager une action, entreprendre une tâche",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/commencer&oldid=28858251"
+      }
+    },
+    {
+      "id": "fr-fermer",
+      "retrievedOn": "2026-12-27",
+      "revision": "39770841",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=fermer&oldid=39770841#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/fermer#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=fermer&action=history",
+      "content": {
+        "lemma": "fermer",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Hacer que algo deje de estar abierto.",
+        "pronunciation": {
+          "ipa": "/fɛʁ.me/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je ferme la boutique à sept heures."
+        ]
+      },
+      "contentHash": "sha256:d4c688263e9240519a071a5d5886cdf584ee4ab824b81e4e3dac3f2f27b98ece",
+      "review": {
+        "senseExcerpt": "Clore ce qui était ouvert",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/fermer&oldid=28859522"
+      }
+    },
+    {
+      "id": "fr-arriver",
+      "retrievedOn": "2026-12-27",
+      "revision": "40097505",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=arriver&oldid=40097505#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/arriver#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=arriver&action=history",
+      "content": {
+        "lemma": "arriver",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Llegar al lugar al que uno se dirigía.",
+        "pronunciation": {
+          "ipa": "/a.ʁi.ve/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "J’arrive à la gare dans cinq minutes."
+        ]
+      },
+      "contentHash": "sha256:162a375838309bbf4fd8d22d6798189888dd96e6bed4d6f2f327d5890fa0928b",
+      "review": {
+        "senseExcerpt": "Parvenir à destination.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/arriver&oldid=28829488"
+      }
+    },
+    {
+      "id": "fr-rester",
+      "retrievedOn": "2026-12-27",
+      "revision": "40115815",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=rester&oldid=40115815#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/rester#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=rester&action=history",
+      "content": {
+        "lemma": "rester",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Permanecer en el mismo sitio o seguir en un estado determinado.",
+        "pronunciation": {
+          "ipa": "/ʁɛs.te/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je reste à la maison ce soir."
+        ]
+      },
+      "contentHash": "sha256:509e1b13de428878a012afe7c1040b78f3fcd9a6b4c12b1696e072f3d7a5d0df",
+      "review": {
+        "senseExcerpt": "Continuer d’être à un endroit ou dans un état.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/rester&oldid=28872129"
+      }
+    },
+    {
+      "id": "fr-appeler",
+      "retrievedOn": "2026-12-27",
+      "revision": "39778943",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=appeler&oldid=39778943#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/appeler#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=appeler&action=history",
+      "content": {
+        "lemma": "appeler",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Llamar a alguien por teléfono o usar la voz para que se acerque.",
+        "pronunciation": {
+          "ipa": "/a.pə.le/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "J’appelle ma mère le dimanche."
+        ]
+      },
+      "contentHash": "sha256:a3bc998186f23f9876094bb512f3717cbbc4243290bda5ade3111cd265f7dbb5",
+      "review": {
+        "senseExcerpt": "Contacter quelqu'un par téléphone.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/appeler&oldid=28864080"
+      }
+    },
+    {
+      "id": "fr-envoyer",
+      "retrievedOn": "2026-12-27",
+      "revision": "40113355",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=envoyer&oldid=40113355#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/envoyer#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=envoyer&action=history",
+      "content": {
+        "lemma": "envoyer",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Hacer que algo, como una carta o un mensaje, llegue a su destino.",
+        "pronunciation": {
+          "ipa": "/ɑ̃.vwa.je/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "J’envoie une carte à mes grands-parents."
+        ]
+      },
+      "contentHash": "sha256:4fbde7df17a496c52765c04b5bbeaa4bdc9c12e4f29134d5d1577c8f9bb8ad2e",
+      "review": {
+        "senseExcerpt": "Faire partir quelqu’un ou faire porter quelque chose quelque part.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/envoyer&oldid=28859325"
+      }
+    },
+    {
+      "id": "fr-choisir",
+      "retrievedOn": "2026-12-27",
+      "revision": "39770515",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=choisir&oldid=39770515#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/choisir#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=choisir&action=history",
+      "content": {
+        "lemma": "choisir",
+        "partOfSpeech": "Verbo francés · segundo grupo",
+        "definition": "Escoger una opción entre varias posibilidades.",
+        "pronunciation": {
+          "ipa": "/ʃwa.ziʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je choisis la table près de la fenêtre."
+        ]
+      },
+      "contentHash": "sha256:fc173a6549d79658f4178fbbb97a3936506fec70ff5ea7b6684d781ea704bc0c",
+      "review": {
+        "senseExcerpt": "prendre une personne ou une chose de préférence à une autre",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/choisir&oldid=36209936"
+      }
+    },
+    {
+      "id": "fr-finir",
+      "retrievedOn": "2026-12-27",
+      "revision": "39911410",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=finir&oldid=39911410#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/finir#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=finir&action=history",
+      "content": {
+        "lemma": "finir",
+        "partOfSpeech": "Verbo francés · segundo grupo",
+        "definition": "Terminar algo o llegar al final de una actividad.",
+        "pronunciation": {
+          "ipa": "/fi.niʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je finis mon travail à six heures."
+        ]
+      },
+      "contentHash": "sha256:d0bcec7418ed4d43e81dd81a3e0777914bf7debb529c518d663a42c2364ef6e5",
+      "review": {
+        "senseExcerpt": "Achever, terminer, arriver à échéance, cesser, finaliser.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/finir&oldid=28859558"
+      }
+    },
+    {
+      "id": "fr-reussir",
+      "retrievedOn": "2026-12-27",
+      "revision": "39999813",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=r%C3%A9ussir&oldid=39999813#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/r%C3%A9ussir#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=r%C3%A9ussir&action=history",
+      "content": {
+        "lemma": "réussir",
+        "partOfSpeech": "Verbo francés · segundo grupo",
+        "definition": "Lograr lo que uno se propone o completar una tarea con éxito.",
+        "pronunciation": {
+          "ipa": "/ʁe.y.siʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je réussis à lire sans dictionnaire."
+        ]
+      },
+      "contentHash": "sha256:f7265ec912a46188186046afe0995aba9bc4b82fce6290e07895dec44e2020fe",
+      "review": {
+        "senseExcerpt": "Accomplir quelque chose avec succès",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/réussir&oldid=28874712"
+      }
+    },
+    {
+      "id": "fr-remplir",
+      "retrievedOn": "2026-12-27",
+      "revision": "39983308",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=remplir&oldid=39983308#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/remplir#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=remplir&action=history",
+      "content": {
+        "lemma": "remplir",
+        "partOfSpeech": "Verbo francés · segundo grupo",
+        "definition": "Llenar un recipiente o completar los espacios de un formulario.",
+        "pronunciation": {
+          "ipa": "/ʁɑ̃.pliʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je remplis ma gourde avant de partir."
+        ]
+      },
+      "contentHash": "sha256:c4fee3e81ea51ec425b1ab63fe9d46d2e0828e29966881f3c707438dd92c1813",
+      "review": {
+        "senseExcerpt": "Emplir entièrement, rendre plein, combler.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/remplir&oldid=28868906"
+      }
+    },
+    {
+      "id": "fr-grandir",
+      "retrievedOn": "2026-12-27",
+      "revision": "39772465",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=grandir&oldid=39772465#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/grandir#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=grandir&action=history",
+      "content": {
+        "lemma": "grandir",
+        "partOfSpeech": "Verbo francés · segundo grupo",
+        "definition": "Aumentar de tamaño o desarrollarse con la edad.",
+        "pronunciation": {
+          "ipa": "/ɡʁɑ̃.diʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je grandis de plusieurs centimètres par an."
+        ]
+      },
+      "contentHash": "sha256:a7424d0df57ba1aa805ccb58036d81f69ffe8cd9b022549b2188b86d5132919c",
+      "review": {
+        "senseExcerpt": "Devenir plus grand.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/grandir&oldid=28859914"
+      }
+    },
+    {
+      "id": "fr-reflechir",
+      "retrievedOn": "2026-12-27",
+      "revision": "39716040",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=r%C3%A9fl%C3%A9chir&oldid=39716040#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/r%C3%A9fl%C3%A9chir#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=r%C3%A9fl%C3%A9chir&action=history",
+      "content": {
+        "lemma": "réfléchir",
+        "partOfSpeech": "Verbo francés · segundo grupo",
+        "definition": "Pensar con detenimiento en algo antes de decidir o actuar.",
+        "pronunciation": {
+          "ipa": "/ʁe.fle.ʃiʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je réfléchis à ta proposition."
+        ]
+      },
+      "contentHash": "sha256:51b38f1f5405c0960af6dcb92ecc3d5dd79123604bc94184a552f9f4422cbf1c",
+      "review": {
+        "senseExcerpt": "Penser longuement, mûrement à quelque chose.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/réfléchir&oldid=28874346"
+      }
+    },
+    {
+      "id": "fr-rougir",
+      "retrievedOn": "2026-12-27",
+      "revision": "39961546",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=rougir&oldid=39961546#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/rougir#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=rougir&action=history",
+      "content": {
+        "lemma": "rougir",
+        "partOfSpeech": "Verbo francés · segundo grupo",
+        "definition": "Ponerse rojo, especialmente cuando una emoción se nota en la cara.",
+        "pronunciation": {
+          "ipa": "/ʁu.ʒiʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je rougis quand on me fait un compliment."
+        ]
+      },
+      "contentHash": "sha256:9a6f31048645a1d310d44088729d2daa0948b5572fecb36317f0d2481cce23a6",
+      "review": {
+        "senseExcerpt": "Avoir la peau du visage qui devient rouge sous l’effet de l'émotion.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/rougir&oldid=36303990"
+      }
+    },
+    {
+      "id": "fr-nourrir",
+      "retrievedOn": "2026-12-27",
+      "revision": "39773623",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=nourrir&oldid=39773623#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/nourrir#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=nourrir&action=history",
+      "content": {
+        "lemma": "nourrir",
+        "partOfSpeech": "Verbo francés · segundo grupo",
+        "definition": "Dar de comer a una persona o un animal.",
+        "pronunciation": {
+          "ipa": "/nu.ʁiʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je nourris le chien avant de sortir."
+        ]
+      },
+      "contentHash": "sha256:c10c69f1c4b6cbffafbd67fa0499078a1162f5098b1ad739479734376af01b86",
+      "review": {
+        "senseExcerpt": "Donner un aliment.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/nourrir&oldid=28861120"
+      }
+    },
+    {
+      "id": "fr-batir",
+      "retrievedOn": "2026-12-27",
+      "revision": "39479323",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=b%C3%A2tir&oldid=39479323#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/b%C3%A2tir#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=b%C3%A2tir&action=history",
+      "content": {
+        "lemma": "bâtir",
+        "partOfSpeech": "Verbo francés · segundo grupo",
+        "definition": "Construir una casa u otro edificio.",
+        "pronunciation": {
+          "ipa": "/bɑ.tiʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je bâtis une cabane avec mes voisins."
+        ]
+      },
+      "contentHash": "sha256:6224c5d1890cf11020e67b906e786f95936d25f60c261af8a580dcb41f80ee39",
+      "review": {
+        "senseExcerpt": "Construire une maison, un édifice.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/bâtir&oldid=28833155"
+      }
+    },
+    {
+      "id": "fr-applaudir",
+      "retrievedOn": "2026-12-27",
+      "revision": "39701322",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=applaudir&oldid=39701322#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/applaudir#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=applaudir&action=history",
+      "content": {
+        "lemma": "applaudir",
+        "partOfSpeech": "Verbo francés · segundo grupo",
+        "definition": "Dar palmadas para expresar aprobación o entusiasmo.",
+        "pronunciation": {
+          "ipa": "/a.plo.diʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "J’applaudis les musiciens à la fin du concert."
+        ]
+      },
+      "contentHash": "sha256:58bfb3f41a7b710d3b5d5d8a91a88c92bc45308b48e09b22f4c2a1d533c5756e",
+      "review": {
+        "senseExcerpt": "Battre des mains en signe d’approbation.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/applaudir&oldid=28829278"
+      }
+    },
+    {
+      "id": "fr-conduire",
+      "retrievedOn": "2026-12-27",
+      "revision": "40097156",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=conduire&oldid=40097156#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/conduire#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=conduire&action=history",
+      "content": {
+        "lemma": "conduire",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Manejar un vehículo o guiar a alguien hasta un lugar.",
+        "pronunciation": {
+          "ipa": "/kɔ̃.dɥiʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je conduis les enfants à l’école."
+        ]
+      },
+      "contentHash": "sha256:d1e35679e4485b666894ac316876af002b9f705f61bc819407d1298b6491b727",
+      "review": {
+        "senseExcerpt": "Piloter un véhicule.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/conduire&oldid=31854497"
+      }
+    },
+    {
+      "id": "fr-rire",
+      "retrievedOn": "2026-12-27",
+      "revision": "40116467",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=rire&oldid=40116467#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/rire#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=rire&action=history",
+      "content": {
+        "lemma": "rire",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Expresar alegría o diversión con el rostro y, a menudo, con la voz.",
+        "pronunciation": {
+          "ipa": "/ʁiʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je ris de mes propres blagues."
+        ]
+      },
+      "contentHash": "sha256:cbeeb313d158bae830ede761f7fc6e76eba41b0e84881e055637aec7e21e2287",
+      "review": {
+        "senseExcerpt": "Marquer un sentiment de gaieté par un mouvement de la bouche",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/rire&oldid=28873160"
+      }
+    },
+    {
+      "id": "fr-sourire",
+      "retrievedOn": "2026-12-27",
+      "revision": "40115805",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=sourire&oldid=40115805#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/sourire#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=sourire&action=history",
+      "content": {
+        "lemma": "sourire",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Mostrar alegría o simpatía con un gesto suave de la boca y del rostro.",
+        "pronunciation": {
+          "ipa": "/su.ʁiʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je souris au voisin dans l’escalier."
+        ]
+      },
+      "contentHash": "sha256:fd634ea5e9e4812f426a2bd57098112e4674386618c01d5753807dfe274c5c04",
+      "review": {
+        "senseExcerpt": "Rire sans éclat, par un léger mouvement de la bouche et du visage.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/sourire&oldid=28875646"
+      }
+    },
+    {
+      "id": "fr-parcourir",
+      "retrievedOn": "2026-12-27",
+      "revision": "39715879",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=parcourir&oldid=39715879#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/parcourir#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=parcourir&action=history",
+      "content": {
+        "lemma": "parcourir",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Desplazarse a lo largo de un trayecto o atravesar un lugar.",
+        "pronunciation": {
+          "ipa": "/paʁ.ku.ʁiʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je parcours dix kilomètres à vélo chaque jour."
+        ]
+      },
+      "contentHash": "sha256:a81d534327feb4737561816f71c791c87000840ea433439a3f017989bd12c6b9",
+      "review": {
+        "senseExcerpt": "Traverser un espace jusqu’à un but déterminé.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/parcourir&oldid=28861308"
+      }
+    },
+    {
+      "id": "fr-rejoindre",
+      "retrievedOn": "2026-12-27",
+      "revision": "39773909",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=rejoindre&oldid=39773909#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/rejoindre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=rejoindre&action=history",
+      "content": {
+        "lemma": "rejoindre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Ir al encuentro de alguien o alcanzarlo en el camino.",
+        "pronunciation": {
+          "ipa": "/ʁə.ʒwɛ̃dʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je rejoins mes amis au café."
+        ]
+      },
+      "contentHash": "sha256:2847f567c89954bf0a08e639ab3d5742db1035124116f16cc80d33fc8b53ef04",
+      "review": {
+        "senseExcerpt": "Atteindre, retrouver des gens dont on s’était séparé.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/rejoindre&oldid=28867775"
+      }
+    },
+    {
+      "id": "fr-enseigner",
+      "retrievedOn": "2026-12-27",
+      "revision": "39781556",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=enseigner&oldid=39781556#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/enseigner#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=enseigner&action=history",
+      "content": {
+        "lemma": "enseigner",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Ayudar a alguien a adquirir conocimientos o a aprender una habilidad.",
+        "pronunciation": {
+          "ipa": "/ɑ̃.se.ɲe/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "J’enseigne le français à des adultes."
+        ]
+      },
+      "contentHash": "sha256:f559620107515f67df052b9d23f3d18c92a5192ada8235794bc31e7799140d9c",
+      "review": {
+        "senseExcerpt": "Faire apprendre (une idée, un principe).",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/enseigner&oldid=28859202"
+      }
+    },
+    {
+      "id": "fr-reconnaitre",
+      "retrievedOn": "2026-12-27",
+      "revision": "39814907",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=reconna%C3%AEtre&oldid=39814907#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/reconna%C3%AEtre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=reconna%C3%AEtre&action=history",
+      "content": {
+        "lemma": "reconnaître",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Identificar a alguien o algo que ya se había visto u oído.",
+        "pronunciation": {
+          "ipa": "/ʁə.kɔ.nɛtʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je reconnais sa voix au téléphone."
+        ]
+      },
+      "contentHash": "sha256:9c5bc258d6358468d4d109faeddc40a51a664a03ea1963d9a669dc8b551c4b35",
+      "review": {
+        "senseExcerpt": "Retrouver dans sa mémoire l’idée, l’image d’une personne, d’une chose",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/reconnaître&oldid=30973996"
+      }
+    },
+    {
+      "id": "fr-decouvrir",
+      "retrievedOn": "2026-12-27",
+      "revision": "40116245",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=d%C3%A9couvrir&oldid=40116245#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/d%C3%A9couvrir#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=d%C3%A9couvrir&action=history",
+      "content": {
+        "lemma": "découvrir",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Encontrar algo oculto o conocer por primera vez algo que se ignoraba.",
+        "pronunciation": {
+          "ipa": "/de.ku.vʁiʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je découvre un quartier différent chaque dimanche."
+        ]
+      },
+      "contentHash": "sha256:46cb45e561d2402dc41774ea2e61db23380685b30b28f8e5fac7af01a2861dcc",
+      "review": {
+        "senseExcerpt": "Trouver ce qui n’était pas connu, ce qui était resté ignoré ou caché.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/découvrir&oldid=28858577"
+      }
+    },
+    {
+      "id": "fr-souffrir",
+      "retrievedOn": "2026-12-27",
+      "revision": "40004161",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=souffrir&oldid=40004161#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/souffrir#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=souffrir&action=history",
+      "content": {
+        "lemma": "souffrir",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Sentir dolor físico o experimentar una pena.",
+        "pronunciation": {
+          "ipa": "/su.fʁiʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je souffre de la chaleur en été."
+        ]
+      },
+      "contentHash": "sha256:841900e0db7782e6293743ac0b9a7e335b0cf3c7d9c59ba9fe65d5a20a1ee01c",
+      "review": {
+        "senseExcerpt": "Sentir de la douleur.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/souffrir&oldid=28875624"
+      }
+    },
+    {
+      "id": "fr-craindre",
+      "retrievedOn": "2026-12-27",
+      "revision": "39828124",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=craindre&oldid=39828124#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/craindre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=craindre&action=history",
+      "content": {
+        "lemma": "craindre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Sentir miedo al pensar que alguien o algo puede hacernos daño.",
+        "pronunciation": {
+          "ipa": "/kʁɛ̃dʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je crains de rater le train."
+        ]
+      },
+      "contentHash": "sha256:8d0accd9664cf292dcf722c85fd944a498f02d17bf5ae2693299eea290ca0f81",
+      "review": {
+        "senseExcerpt": "Envisager par la pensée quelqu’un ou quelque chose comme devant être nuisible, dangereux.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/craindre&oldid=28836731"
+      }
+    },
+    {
+      "id": "fr-permettre",
+      "retrievedOn": "2026-12-27",
+      "revision": "39881816",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=permettre&oldid=39881816#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/permettre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=permettre&action=history",
+      "content": {
+        "lemma": "permettre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Dar permiso a alguien para hacer o decir algo.",
+        "pronunciation": {
+          "ipa": "/pɛʁ.mɛtʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je permets aux enfants de jouer dehors."
+        ]
+      },
+      "contentHash": "sha256:e23764dad6f5825ab3e3e97f742c86582682e6bf8440b5aa2acf63fbb385be2f",
+      "review": {
+        "senseExcerpt": "Donner liberté, pouvoir de faire, de dire.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/permettre&oldid=28861414"
+      }
+    },
+    {
+      "id": "fr-promettre",
+      "retrievedOn": "2026-12-27",
+      "revision": "39954881",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=promettre&oldid=39954881#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/promettre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=promettre&action=history",
+      "content": {
+        "lemma": "promettre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Comprometerse de palabra o por escrito a hacer algo.",
+        "pronunciation": {
+          "ipa": "/pʁɔ.mɛtʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je promets de rentrer avant minuit."
+        ]
+      },
+      "contentHash": "sha256:fd816f1bcd79c41efca4259c67423d5b6857e649804f8f8a1c26b025381d8758",
+      "review": {
+        "senseExcerpt": "S’engager verbalement ou par écrit à quelque chose.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/promettre&oldid=39678942"
+      }
+    },
+    {
+      "id": "fr-surprendre",
+      "retrievedOn": "2026-12-27",
+      "revision": "39808026",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=surprendre&oldid=39808026#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/surprendre#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=surprendre&action=history",
+      "content": {
+        "lemma": "surprendre",
+        "partOfSpeech": "Verbo francés · tercer grupo",
+        "definition": "Causar asombro con algo que la otra persona no esperaba.",
+        "pronunciation": {
+          "ipa": "/syʁ.pʁɑ̃dʁ/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je surprends mes amis avec une nouvelle recette."
+        ]
+      },
+      "contentHash": "sha256:54bd49f0ca21e6e72009088a6b05fd08c76b356a1ad1ae22deccfcdb19f3d279",
+      "review": {
+        "senseExcerpt": "Étonner, frapper l’esprit par quelque chose d’inattendu.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/surprendre&oldid=28875981"
+      }
+    },
+    {
+      "id": "fr-montrer",
+      "retrievedOn": "2026-12-27",
+      "revision": "40072380",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=montrer&oldid=40072380#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/montrer#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=montrer&action=history",
+      "content": {
+        "lemma": "montrer",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Hacer que otra persona vea algo o señalarlo con un gesto.",
+        "pronunciation": {
+          "ipa": "/mɔ̃.tʁe/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je montre le chemin à un touriste."
+        ]
+      },
+      "contentHash": "sha256:b75ad5748ebc7dd0451d3282d89c397506afd66db3fb4fa046fe172a5f9c8eed",
+      "review": {
+        "senseExcerpt": "Faire voir ; exposer aux regards.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/montrer&oldid=28860901"
+      }
+    },
+    {
+      "id": "fr-payer",
+      "retrievedOn": "2026-12-27",
+      "revision": "39969456",
+      "sourceUrl": "https://fr.wiktionary.org/w/index.php?title=payer&oldid=39969456#Français",
+      "entryUrl": "https://fr.wiktionary.org/wiki/payer#Français",
+      "historyUrl": "https://fr.wiktionary.org/w/index.php?title=payer&action=history",
+      "content": {
+        "lemma": "payer",
+        "partOfSpeech": "Verbo francés · primer grupo",
+        "definition": "Entregar dinero a cambio de un producto o un servicio.",
+        "pronunciation": {
+          "ipa": "/pe.je/",
+          "label": "Francés · pronunciación de referencia"
+        },
+        "examples": [
+          "Je paie mes courses par carte."
+        ]
+      },
+      "contentHash": "sha256:9d02271e3102ba08f6360b10aa09ec8ea803d0843f61a3dff47af1cc59f80f08",
+      "review": {
+        "senseExcerpt": "Donner de l’argent pour un bien ou un service.",
+        "exampleKind": "original Lang Lessons curriculum example; not a Wiktionnaire quotation",
+        "senseSelection": "Everyday French sense adapted into Spanish after reading the pinned French entry; not exhaustive.",
+        "conjugationUrl": "https://fr.wiktionary.org/w/index.php?title=Conjugaison:français/payer&oldid=28861372"
       }
     }
   ]

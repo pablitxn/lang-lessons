@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import type { ExerciseIdentity, SentenceEntry, Tense } from '../../contracts';
 import type { WrittenTranslationReview } from '../../contracts/written-translation-review';
 import { getTenseGuide } from '../../content/tense-guide';
+import { SpokenText } from '../../ui/ReadAloud';
 import { tenseFocus } from '../../content/tense-focus';
 import { WrittenTense, type WrittenTenseResult } from './WrittenTense';
 import { SentenceRewritePractice } from './SentenceRewritePractice';
@@ -24,7 +25,7 @@ export function ReviewedTranslationPractice({ sentence, identity, draft, review,
         <h2 id={id}>{language === 'fr' ? 'Grammaire de la phrase' : 'La gramática de esta frase'}</h2>
         {tense && <span className="sentences-explanation-tense" lang={language}>{tense.label}</span>}
       </header>
-      <blockquote className="sentences-explanation-example" lang={language}>{draft}</blockquote>
+      <blockquote className="sentences-explanation-example" lang={language}><SpokenText localOnly language={language} text={draft} /></blockquote>
       <div className="sentences-explanation-details">
         <div className="sentences-explanation-context" style={{ gridColumn: '1 / -1' }}><p lang="es">{review.grammar}</p></div>
       </div>

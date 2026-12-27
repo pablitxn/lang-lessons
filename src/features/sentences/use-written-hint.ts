@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { parseWrittenTranslationReview, type ExerciseIdentity, type LearningLanguage, type WrittenTranslationReview } from '../../contracts';
+import { translationGuidance } from '../../content/translation-hints-fr';
 import type { WrittenComparisonResult } from './written-comparison';
 
 export interface WrittenHintState { key: string; status: 'loading' | 'ready' | 'unavailable'; text: string; review?: WrittenTranslationReview; retry?: () => void }
@@ -51,6 +52,41 @@ async function boundedJson(response: Response, signal: AbortSignal): Promise<unk
   return JSON.parse(new TextDecoder().decode(bytes)) as unknown;
 }
 
+interface SentenceHelpRequest {
+  sentenceId: string;
+  draft: string;
+  sessionId?: string | undefined;
+  exampleFor?: { start: number; end: number };
+}
+
+/** Both actions share the same deadline, response bound and sanitized failures. */
+export async function requestSentenceHelp<T>(request: SentenceHelpRequest, language: LearningLanguage,
+  cancel: AbortSignal, parse: (data: unknown) => T | null): Promise<{ data: T } | { error: string }> {
+  const deadline = AbortSignal.timeout(16000);
+  const signal = AbortSignal.any([cancel, deadline]);
+  let failure = sentenceHintFailureMessage(0, undefined, language);
+  try {
+    const response = await fetch('/api/realtime/sentence-hint', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+      signal, body: JSON.stringify({ ...request, helpEnabled: true }),
+    });
+    if (!response.ok) {
+      let reason: unknown;
+      try {
+        const error = await boundedJson(response, signal);
+        if (error && typeof error === 'object' && 'reason' in error) reason = error.reason;
+      } catch { /* Status alone still identifies authorization, rate and timeout failures. */ }
+      return { error: sentenceHintFailureMessage(response.status, reason, language) };
+    }
+    failure = sentenceHintFailureMessage(502, 'invalid-response', language);
+    const data = parse(await boundedJson(response, signal));
+    signal.throwIfAborted();
+    return data ? { data } : { error: failure };
+  } catch {
+    return { error: deadline.aborted ? sentenceHintFailureMessage(504, undefined, language) : failure };
+  }
+}
+
 /** Comparison is already debounced by the field; edits invalidate it immediately. */
 export function useWrittenHint(sentenceId: string | undefined, result: WrittenComparisonResult | undefined, enabled: boolean, sessionId?: string, identity?: ExerciseIdentity, language: LearningLanguage = 'en'): WrittenHintState | undefined {
   const draft = result?.status === 'different' && !result.missingQuestionMark ? result.submittedText : '';
@@ -63,38 +99,18 @@ export function useWrittenHint(sentenceId: string | undefined, result: WrittenCo
     const cached = cache.current.get(key);
     if (cached) { setState({ key, attempt, status: 'ready', text: reviewHint(cached, language), review: cached }); return; }
     const controller = new AbortController();
-    const deadline = AbortSignal.timeout(16000);
-    const signal = AbortSignal.any([controller.signal, deadline]);
-    void (async () => {
-      let failure = sentenceHintFailureMessage(0, undefined, language);
-      try {
-        const response = await fetch('/api/realtime/sentence-hint', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
-          signal,
-          body: JSON.stringify({ sentenceId, draft, helpEnabled: true, ...(sessionId ? { sessionId } : {}) }),
-        });
-        if (!response.ok) {
-          let reason: unknown;
-          try {
-            const error = await boundedJson(response, signal);
-            if (error && typeof error === 'object' && 'reason' in error) reason = error.reason;
-          } catch { /* Status alone still identifies authorization, rate and timeout failures. */ }
-          failure = sentenceHintFailureMessage(response.status, reason, language);
-          throw new Error('Hint unavailable');
-        }
-        failure = sentenceHintFailureMessage(502, 'invalid-response', language);
-        const data = await boundedJson(response, signal);
-        const review = parseWrittenTranslationReview(data, draft, language);
-        if (!review) throw new Error('Invalid review');
+    void requestSentenceHelp({ sentenceId, draft, sessionId }, language, controller.signal,
+      data => parseWrittenTranslationReview(data, draft, language)).then(response => {
         if (controller.signal.aborted) return;
-        deadline.throwIfAborted();
+        if ('error' in response) {
+          setState({ key, attempt, status: 'unavailable', text: response.error });
+          return;
+        }
+        const review = response.data;
         cache.current.set(key, review);
         if (cache.current.size > 20) cache.current.delete(cache.current.keys().next().value!);
         setState({ key, attempt, status: 'ready', text: reviewHint(review, language), review });
-      } catch {
-        if (!controller.signal.aborted) setState({ key, attempt, status: 'unavailable', text: deadline.aborted ? sentenceHintFailureMessage(504, undefined, language) : failure });
-      }
-    })();
+      });
     return () => controller.abort();
   }, [key, sentenceId, draft, sessionId, language, attempt]);
   if (!key) return undefined;
@@ -104,7 +120,7 @@ export function useWrittenHint(sentenceId: string | undefined, result: WrittenCo
 }
 
 export function acceptedTranslationHint(language: LearningLanguage) {
-  return language === 'fr' ? 'Ta traduction est correcte. Identifie maintenant le temps du verbe.'
+  return language === 'fr' ? translationGuidance.accepted
     : 'Tu traducción es válida. Ahora podés identificar su tiempo verbal.';
 }
 

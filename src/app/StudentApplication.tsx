@@ -1,3 +1,4 @@
+import { VerbLevelsProvider } from '../features/verbs/VerbLevels';
 import { ProfileSettings } from '../features/accounts/ProfileSettings';
 import type { CurrentUser } from '../contracts';
 import { App } from './App';
@@ -10,7 +11,9 @@ export function StudentApplication({ services, client, preferences, user, onSign
   user: CurrentUser; services: PersistedSessionServices; client: ReturnType<typeof createApplicationClient>;
   onSignOut: () => Promise<void>; onProfileUpdated: (user: CurrentUser) => void;
 }) {
-  return <App sessionServices={services} onSignOut={onSignOut} accountEmail={user.email}
-    account={user} preferencesApi={preferences}
-    profileSettings={language => <ProfileSettings language={language} user={user} onSave={client.profile.update} onUpdated={onProfileUpdated} />} />;
+  return <VerbLevelsProvider accountId={user.id} json={client.json}>
+    <App sessionServices={services} onSignOut={onSignOut} accountEmail={user.email}
+      account={user} preferencesApi={preferences}
+      profileSettings={language => <ProfileSettings language={language} user={user} onSave={client.profile.update} onUpdated={onProfileUpdated} />} />
+  </VerbLevelsProvider>;
 }

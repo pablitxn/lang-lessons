@@ -1,8 +1,10 @@
 import { assessSpelling } from '../assessment/spelling';
 import { sameExercise, type ExerciseContext, type VoiceAdapter, type VoiceEvent, type VoiceState } from '../contracts';
+import { LIVE_DATA_CHANNEL_ID } from '../foundation/live-model';
 
 /** Check configuration before requesting microphone access or starting a call. */
-export async function checkVoiceAvailability(signal: AbortSignal, request: typeof fetch = fetch): Promise<void> {
+export async function checkVoiceAvailability(signal: AbortSignal, request: typeof fetch = fetch,
+  onChannelSupport?: (supported: boolean) => void): Promise<void> {
   let response: Response;
   try {
     response = await request('/api/realtime/status', { signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]), credentials: 'same-origin' });
@@ -23,6 +25,7 @@ export async function checkVoiceAvailability(signal: AbortSignal, request: typeo
     if (reason === 'disabled') throw new Error('Voice calls are turned off right now. You can keep practicing here.');
     throw new Error('Voice is unavailable right now. You can keep practicing here.');
   }
+  onChannelSupport?.('dcid' in status && status.dcid === LIVE_DATA_CHANNEL_ID);
 }
 
 /** One memory-only session. Root UI holds and late subscribers share the same signals. */

@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { installBrowserTransport, inspectTransport } = require('../tests/helpers/browser-transport.cjs');
+const { installLanguageSessions } = require('./smoke-french.cjs');
 
 // Actual shipped rendering with authenticated HTTP and WebRTC/media fixtures.
 // No microphone, provider, credentials, or real call is used by this helper.
@@ -25,6 +26,88 @@ const cases = [
   { name: 'coerced-status', failure: { category: 'quota', status: '429' }, message: genericMessage },
 ];
 
+async function frenchCallConflict(browser, port, viewport) {
+  const origin = `http://127.0.0.1:${port}`;
+  const context = await browser.newContext({ viewport });
+  try {
+    const state = await installLanguageSessions(context, origin, { enabled: true,
+      settings: { learningLanguage: 'fr', preferredMode: 'sentence', sentenceTense: 'fr-conditionnel-present' } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const button = name => page.getByRole('button', { name, exact: true });
+    const start = button('Appeler le tuteur');
+    let failedStart;
+    await context.route(`${origin}/api/learning/session/start-call`, async route => {
+      failedStart = route.request().postDataJSON();
+      await route.fulfill({ status: 409, json: { error: 'conflict' } });
+    }, { times: 1 });
+    await page.goto(`${origin}/#/sentence`, { waitUntil: 'networkidle' });
+    const draft = page.getByRole('textbox', { name: 'Traduction en français' });
+    await draft.fill('Je voudrais');
+    await start.click();
+    const check = button('Vérifier l’état de l’appel');
+    await check.waitFor();
+    const reads = state.calls.filter(call => call.endsWith('/current')).length;
+    const recovery = page.waitForRequest(`${origin}/api/learning/session/reconcile`);
+    await check.click();
+    assert.deepEqual((await recovery).postDataJSON(), {
+      sessionId: failedStart.sessionId, intent: 'resume', startOperationId: failedStart.operationId,
+    });
+    await check.waitFor({ state: 'hidden' });
+    assert.equal(state.calls.filter(call => call.endsWith('/current')).length, reads + 1);
+    assert.equal(state.transport.sessionRequests, 0, 'Checking a conflict cannot create or retry a provider call');
+    assert.ok((await inspectTransport(page)).tracks.every(track => track.stopped));
+    assert.equal(await draft.inputValue(), 'Je voudrais');
+    await start.click();
+    const ready = page.getByText('Tu peux parler', { exact: true });
+    await ready.waitFor();
+    await page.evaluate(() => window.__voiceTransportFixture.publish({ type: 'input_audio_buffer.speech_started', item_id: 'fr-turn' }));
+    await page.getByText('Le tuteur t’écoute', { exact: true }).waitFor();
+    await page.evaluate(() => window.__voiceTransportFixture.publish(
+      { type: 'input_audio_buffer.speech_stopped', item_id: 'fr-turn' },
+      { type: 'input_audio_buffer.committed', item_id: 'fr-turn' }));
+    await page.waitForFunction(() => window.__voiceTransportFixture.assessments.length === 1);
+    await ready.waitFor();
+    const speaking = page.getByText('Le tuteur IA parle', { exact: true });
+    const reply = (question, answer) => page.evaluate(({ question, answer }) => {
+      const fixture = window.__voiceTransportFixture;
+      HTMLMediaElement.prototype.play = async () => {};
+      fixture.live({ type: 'session.input_transcript.delta', delta: question,
+        start_ms: fixture.outputEnd, end_ms: fixture.outputEnd += 1200 });
+      fixture.live({ type: 'session.output_transcript.delta', delta: answer,
+        start_ms: fixture.outputEnd, end_ms: fixture.outputEnd += 800 });
+    }, { question, answer });
+    await reply('¿Cómo hago un pedido más amable?', 'Expresá lo que te gustaría.');
+    await speaking.waitFor();
+    await page.evaluate(() => {
+      const fixture = window.__voiceTransportFixture;
+      const { requestId } = fixture.assessments[0];
+      fixture.publish({ type: 'conversation.item.input_audio_transcription.completed', item_id: 'fr-turn',
+        transcript: '¿Cómo hago un pedido más amable?' }, { type: 'response.done', response: {
+        id: 'fr-response', status: 'completed', metadata: { request_id: requestId }, output: [],
+      } });
+    });
+    await button('Interrompre le tuteur').click();
+    await ready.waitFor();
+    await reply('¿Qué cambia?', 'Le dejás espacio a la otra persona.');
+    await speaking.waitFor();
+    assert.equal(await page.evaluate(() => window.__voiceTransportFixture.messages.some(message =>
+      message.content?.includes('<say>'))), false);
+    assert.equal(await draft.inputValue(), 'Je voudrais');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await button('Raccrocher').click();
+    await page.waitForFunction(() => !!document.querySelector('button[aria-label="Appeler le tuteur"]:enabled'));
+    assert.equal(state.transport.sessionRequests, 1);
+    assert.equal(state.transport.releaseRequests, 1);
+    assert.deepEqual([...state.failures, ...errors, ...state.transport.externalRequests], []);
+    console.log(JSON.stringify({ status: 'passed', port, viewport, case: 'french-call-conflict',
+      evidence: 'Chromium with mocked account, media and WebRTC', checks: ['scoped recovery', 'draft preserved',
+        'explicit retry only', 'microphone ready during assessment', 'ungraded Live response',
+        'invalid verdict leaves the call open', 'interrupt and resume without scripted speech', 'single hangup'] }));
+  } finally { await context.close(); }
+}
+
 async function savedWrittenProgress(page, sessionId) {
   const deadline = Date.now() + 5000;
   while (Date.now() < deadline) {
@@ -46,6 +129,11 @@ async function savedWrittenProgress(page, sessionId) {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium', headless: true,
     env: { ...process.env, XDG_CONFIG_HOME: '/tmp/lang-lessons-start-failures-config', XDG_CACHE_HOME: '/tmp/lang-lessons-start-failures-cache' } });
   try {
+    for (const port of ports) {
+      for (const viewport of [{ width: 893, height: 930 }, { width: 390, height: 844 }]) {
+        await frenchCallConflict(browser, port, viewport);
+      }
+    }
     for (const port of ports) for (const test of cases) {
       const origin = `http://127.0.0.1:${port}`;
       const context = await browser.newContext({ viewport: { width: 390, height: 844 } });

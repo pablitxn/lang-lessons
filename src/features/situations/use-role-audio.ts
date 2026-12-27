@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { playSituationLine } from './live-speech';
+import { createSituationPlayer } from './live-speech';
+import { useSituationVoice } from '../../ui/ReadAloud';
 import { useInterfaceSounds } from '../../ui/interface-sounds-context';
 import { canRecord, dictate, dictationEngine, recordReply, type Capture } from './capture';
 
@@ -9,6 +10,9 @@ type Sound = 'partner' | 'learner';
 
 export function useRoleAudio(sessionId: string, paused: boolean, onTranscript: (text: string) => void) {
   const sounds = useInterfaceSounds();
+  const voice = useSituationVoice();
+  const [partner] = useState(createSituationPlayer);
+  const [preparing, setPreparing] = useState(false);
   const [phase, setPhase] = useState<Phase>('writing');
   const [method, setMethod] = useState<Input>();
   const [interim, setInterim] = useState('');
@@ -24,6 +28,7 @@ export function useRoleAudio(sessionId: string, paused: boolean, onTranscript: (
   function silence() {
     live.current?.abort();
     live.current = null;
+    setPreparing(false);
     setPlaying(undefined);
     const current = player.current;
     player.current = null;
@@ -49,15 +54,16 @@ export function useRoleAudio(sessionId: string, paused: boolean, onTranscript: (
 
   useLayoutEffect(() => {
     if (paused) reset();
-    const hidden = () => { if (document.visibilityState === 'hidden') reset(); };
+    const hidden = () => { if (document.visibilityState === 'hidden') { partner.clear(); reset(); } };
     window.addEventListener('pagehide', reset);
     document.addEventListener('visibilitychange', hidden);
     return () => {
       document.removeEventListener('visibilitychange', hidden);
       window.removeEventListener('pagehide', reset);
+      partner.clear();
       release();
     };
-  }, [paused, sessionId]);
+  }, [paused, sessionId, voice, partner]);
 
   function replay() {
     if (active.current || paused) return;
@@ -83,7 +89,10 @@ export function useRoleAudio(sessionId: string, paused: boolean, onTranscript: (
     const controller = new AbortController();
     live.current = controller;
     setPlaying('partner');
-    void playSituationLine(sessionId, line, controller.signal).catch(() => {
+    setPreparing(true);
+    void partner.play(sessionId, line, voice, controller.signal, () => {
+      if (live.current === controller) setPreparing(false);
+    }).catch(() => {
       if (live.current === controller) setError('La voix en direct est indisponible. Réessaie ou continue par écrit.');
     }).finally(() => {
       if (live.current === controller) silence();
@@ -121,7 +130,7 @@ export function useRoleAudio(sessionId: string, paused: boolean, onTranscript: (
     } catch { fail('Le micro ne répond pas. Réessaie ou réponds par écrit.'); }
   }
   return {
-    phase, method, capturing, playing, error, interim,
+    phase, method, capturing, playing, preparing, error, interim,
     hasDictation: Boolean(dictationEngine()), hasRecording: canRecord(),
     choose: () => { reset(); setPhase('choose'); },
     begin, stop: () => active.current?.stop(), reset,

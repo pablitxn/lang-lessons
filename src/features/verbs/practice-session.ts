@@ -16,6 +16,7 @@ export interface VerbSessionSnapshot {
   question: string;
   muted: boolean;
   canGoBack: boolean;
+  acceptedForms: number;
   writtenComplete: boolean;
   pictureComplete: boolean;
   nextPicture: import("../../contracts").NextPicture | null;
@@ -281,23 +282,24 @@ export function createVerbSession(options: VerbSessionOptions) {
     publish(); return true;
   }
   // Dictionary presentation is written-only; it must not alter the oral completion ledger.
-  function writtenComplete() {
+  function acceptedForms() {
     const snapshot = controller.getSnapshot();
-    return fields.every(form => {
+    return fields.filter(form => {
       const obligation = `spelling:${form}` as const;
       const record = snapshot.evidence[obligation];
       return record?.status === 'accepted' && record.ref.obligation === obligation
         && sameExercise(snapshot, record.ref) && record.source !== undefined
         && hasValidEvidenceSource({ ref: record.ref, source: record.source }, voice.mode === 'mock');
-    });
+    }).length;
   }
   function publish() {
     if (disposed || !initialized) return;
     if (options.progressSink && options.canWrite?.() !== false) reportProgress(progressLedger(), controller.getSnapshot().exerciseId, !restoring);
     if (restoring) return;
-    const acceptedWriting = writtenComplete();
+    const count = acceptedForms();
+    const acceptedWriting = count === fields.length;
     view = { assessment: controller.getSnapshot(), drafts: Object.freeze(drafts), coachText, clarification, lastUtterance, question, muted, canGoBack: historyIndex > 0,
-      writtenComplete: acceptedWriting, pictureComplete: mode === 'verb-image' && acceptedWriting,
+      acceptedForms: count, writtenComplete: acceptedWriting, pictureComplete: mode === 'verb-image' && acceptedWriting,
       nextPicture: mode === 'verb-image' && history[historyIndex + 1] ? { key: `${namespace}:${generation}:${historyIndex + 1}`, src: history[historyIndex + 1]!.verb.image.src } : null };
     if (options.onWrittenPracticeChange) { const saved = snapshotWrittenPractice(); if (saved) options.onWrittenPracticeChange(saved); }
     for (const listener of listeners) listener();
@@ -460,7 +462,7 @@ export function createVerbSession(options: VerbSessionOptions) {
   }
 
   function nextVerb(expectedExerciseId: string) {
-    if (disposed || controller.getSnapshot().exerciseId !== expectedExerciseId || !writtenComplete()) return false;
+    if (disposed || controller.getSnapshot().exerciseId !== expectedExerciseId || acceptedForms() !== fields.length) return false;
     return startNext();
   }
 

@@ -11,13 +11,84 @@ branches and published receipts remain unchanged. This task owns only
 
 ### Current written practice
 
+#### French corrections and sentence dictionary (2026-12-27)
+
+In Phrases, **Vérifier** checks the current draft. Enter and the existing
+idle check still work. **Passer** moves to another prompt. The dictionary
+opens as soon as the translation is accepted. Identifying its tense completes
+the second written step and changes the action to **Suivante**.
+
+French feedback can show up to three passages with Spanish explanations.
+Choosing one selects its exact text in the editor. The learner writes the
+change. Local rules cover specific article and verb agreements, elisions,
+contractions, accents, common Spanish words and location expressions. They
+use vocabulary from the current prompt. A missing article or conjugated verb
+needs two matching neighbors. Both omissions and ambiguous forms such as
+`a` and `à` require the proposed edits to produce an authored answer. That comparison
+can save a tutor request. It cannot change the draft, accept it or award
+progress. The ordinary comparison still evaluates the learner's own wording.
+
+Combined mistakes in a single expression produce one edit. For example,
+`prés la fenêtre` in the restaurant request needs both the grave accent in
+`près` and the preposition `de`. The same word in a description of meadows
+does not establish this error. The same check groups the accents and
+preposition of `à côté de`. An existing `de` stays outside the selected text.
+
+Some partial drafts call for a next step. For example, `le bébé est` keeps
+the subject intact and invites the learner to consider how recently the event
+happened. Editing selects only `est`. A different word order or synonym alone
+never establishes an error.
+
+Automatic help sends unresolved attempts for review after the ordinary
+written check. With automatic help off, a learner without local feedback
+can send just the current attempt with **Envoyer cet essai au tuteur IA**.
+This leaves the preference and subsequent attempts unchanged. Validated
+review hints appear alongside their actual excerpts in the same list.
+
+**Demander un exemple au tuteur IA** is a separate, explicit action for
+a local or reviewed passage. It sends the current draft and the selected
+range to the same authenticated `/api/realtime/sentence-hint` handler.
+The server validates the range, derives the prompt and difficulty from
+the curriculum and asks the configured hint model for an explanation,
+a different French example with a Spanish translation and a guiding
+question. This response cannot grade the translation or record evidence.
+Validation rejects malformed responses and obvious copies of the answer.
+Closing or changing passages cancels pending work. A completed example
+can be reopened during that draft without a second request. Example
+playback uses a local voice only. Simulated provider tests check this flow
+without establishing the quality of live completions.
+
+**Un indice** and Alt+Down expand a single [French prompt hint](../content/fr/sentence-hints.json)
+inside the prompt card until acceptance. It stays there while typing and
+never floats over the navigation or repeats under the editor. Its read-aloud
+button uses French. Closing it with the button or Escape stops playback.
+Corrections can still explain specific mistakes in Spanish.
+
+In both courses, the dictionary becomes available only for an accepted
+translation. Editing closes it and clears the selection. Every word in an
+accepted French draft is immediately selectable. **Dictionnaire** opens the
+whole sentence, grouped by expression in reading order. Each word in the
+overview also opens its entry. Returning restores focus to that occurrence.
+Both views use a local [glossary](../content/fr/sentence-glossary.json). Selecting a word
+also opens its [dictionary entry](../content/fr/sentence-dictionary.json)
+with the part of speech, relevant forms, French definitions and translated
+examples. Authored French examples support read-aloud. A verb can also
+show its form reference.
+If the selected word belongs to a known expression, the expression appears
+first. Matching uses that specific occurrence. Words outside this
+collection have an explicit missing-entry state. Only the English exercise
+uses the remote dictionary. These rules supersede earlier dictionary and
+feedback descriptions on this page and in the October architecture notes.
+
+#### Matching and recovery
+
 Each of the 198 construction and difficulty combinations has at least two
 different prompts. Subject-first French questions that rely on intonation
 require a final question mark in writing. The app supplies that cue locally
 and does not send the draft to the tutor. For coordinated clauses, the tense
 selector and reviewer identify the same action from the Spanish prompt.
 
-Unrecognized answers stay ungraded when help is off. Failed reviews can be
+Unrecognized answers stay ungraded until a review accepts them. Failed reviews can be
 retried explicitly with Enter or the retry button. Editing, navigating and
 disabling help still cancel the in-flight review. Restoring a saved draft
 recomputes the local comparison against the current catalog while retaining
@@ -25,7 +96,7 @@ its previous event history. Only a new edit invalidates the previous result.
 
 The dictionary recognizes selected uses of auxiliaries and transport phrases
 on the device. It labels other local definitions as general senses. Requesting
-additional senses sends only the selected word and exercise identifiers.
+additional senses in English sends only the selected word and exercise identifiers.
 
 ### Coherent translation review amendment, 2026-10-25
 
@@ -85,7 +156,7 @@ into columns when space permits.
 
 Dictionary presentation is shared with verb completion through
 `DictionaryEntryCard`. An unambiguous exact match to a reviewed curriculum verb
-form reuses its local entry and form summary. Other words use the same-origin
+form reuses its local entry and form summary. Other English words use the same-origin
 `/api/realtime/word-dictionary` broker, which derives the requested language from
 the sentence curriculum and queries the official English Wiktionary definition
 endpoint. Only the selected word goes to Wiktionary, never the full sentence or
@@ -99,9 +170,8 @@ Dynamic entries contain attributed dictionary excerpts, stripped to plain text.
 Source and license links and the adaptation notice live in Preferences > Credits
 alongside local dictionary credits, with direct links for entries consulted in
 the current page session. Internal editorial references and duplicate excerpts
-are omitted from exercise text. Their
-definitions are in English, including entries for French words; the interface
-explicitly identifies that language. The lookup supplies no invented
+are omitted from exercise text. Remote definitions are in English.
+The lookup supplies no invented
 pronunciation or model-generated definition and does not select a supposedly
 contextual sense.
 The [official Wikimedia REST API documentation](https://www.mediawiki.org/wiki/Wikimedia_REST_API)

@@ -7,6 +7,7 @@ import { Notice } from '../../ui/Notice';
 import { WritingLineField } from '../../ui/writing/WritingLineField';
 import { useWrittenCoaching } from './use-written-coaching';
 import { WrittenCoachingResult } from './WrittenCoachingResult';
+import { ListenButton, SpokenText } from '../../ui/ReadAloud';
 import './written-practice.css';
 
 interface WrittenPracticeCommonProps {
@@ -18,7 +19,7 @@ interface WrittenPracticeCommonProps {
   fieldLabel: string;
   placeholder: string;
   pendingMessage: string;
-  reference: { label: string; text: string; inline?: boolean; className?: string };
+  reference: { label: string; text: string; inline?: boolean; className?: string; localOnly?: boolean };
   className?: string;
 }
 export type WrittenPracticeProps = WrittenPracticeCommonProps & (
@@ -62,7 +63,7 @@ function WrittenPracticeForm(props: WrittenPracticeProps) {
     {open && <div id={`${id}-body`} className="writing-practice-body verb-practice-body">
       <div className={`writing-practice-reference${reference.inline ? ' writing-practice-reference-inline' : ''}${reference.className ? ` ${reference.className}` : ''}`}>
         <span>{reference.label}</span>
-        <blockquote lang={language}>{reference.text}</blockquote>
+        <blockquote lang={language}><SpokenText language={language} text={reference.text} localOnly={reference.localOnly ?? false} /></blockquote>
       </div>
       <form aria-busy={pending} onSubmit={event => { event.preventDefault(); check(); }}>
         <label className="writing-practice-sr-only" htmlFor={`${id}-draft`}>{fieldLabel}</label>
@@ -79,6 +80,7 @@ function WrittenPracticeForm(props: WrittenPracticeProps) {
           }} />
         <div className="writing-practice-actions verb-practice-actions">
           <CharacterCount language={language} count={draft.length} maxLength={MAX_WRITTEN_COACHING_LENGTH} />
+          {checked && state.feedback.status === 'correct' && <ListenButton localOnly language={language} text={draft} />}
           <button type="submit" className="writing-practice-submit verb-practice-submit" disabled={!canSubmit}>
             {language === 'fr' ? pending ? 'Correction…' : 'Corriger' : pending ? 'Corrigiendo…' : 'Corregir'}
           </button>

@@ -31,7 +31,7 @@ confirmation. Each language has its own saved practice for each lesson mode;
 returning restores its draft and selected photograph. Historical sessions and
 preferences without a language remain English.
 
-French includes 25 useful irregular verbs, real local photographs, Spanish meaning
+French includes 100 verbs from all three groups, real local photographs, Spanish meaning
 and sound guides, a sourced dictionary, complete present conjugations, auxiliary
 and agreement notes. The written fields are **infinitive**, **présent with je/j’**
 (without the pronoun) and **masculine singular past participle**. Oral original sentences use natural infinitival,
@@ -43,13 +43,21 @@ covering all independent grammar/vocabulary selections. Resources, written check
 tense selection, optional hints, voice controls and professor reporting are shared.
 See [French curriculum](content/fr/README.md) and [parity contract](docs/french-parity.md).
 
+Students can rate a verb using the badge beside its title in Resources or in
+the full table at the end of the verb index. Open
+**Progress → My verbs** (**Progrès → Mes verbes**) to browse each level.
+Choosing “Not rated” clears a level. Ratings are private to the student
+account and independent of lesson scoring. The account database needs the
+`2026-12-27-verb-levels` migration. See [Verb practice](docs/verbs.md).
+
 ## Situations (French)
 
 Open **Situations** in French or visit `#/situations` with French selected.
 Select the scene title to change locations. Each of the five scenes has a mission,
 three decisions and a short French recap. **Écouter** plays the character's
 current line through GPT-Live 1.2. Type a reply or select **Parler** on any turn.
-Listening or submitting a spoken turn can incur a new Live charge. Opening a
+Listening or submitting a spoken turn can incur a new Live charge. Replaying
+the last completed line with the same voice reuses it in memory. Opening a
 scene, typing and resuming a draft stay silent. Written play remains available
 if the voice service is unavailable.
 
@@ -140,7 +148,24 @@ Effects pause during tutor calls and microphone checks. Tutor audio has its
 own controls. Profile save confirmations and failures use the two notification
 cues. Routine autosaves stay silent.
 
-Learning, sound and appearance preferences save automatically to an account-scoped device
+Use the speaker beside a word, verb form, sentence or example to hear it.
+Press again to stop or choose another speaker to switch. In French, open a
+picture's information button to hear the hint in French. The Spanish prompt
+in a translation exercise stays silent.
+
+Open **Preferences → Voice** to try any of the 38 [built-in OpenAI voices](https://developers.openai.com/api/docs/guides/live-conversations#voice-options).
+Choose a voice for the tutor, words and examples, and French Situations.
+**Use the tutor voice everywhere** links the three choices. Turn it off to
+recover your individual selections. The defaults are Calandria for calls,
+the device voice for reading and a voice per character for Situations.
+Changing settings never plays a sample. Playing an OpenAI sample or generating
+a course reading uses API credit. Your own writing and outside dictionary
+entries use an installed voice in the language of the text.
+
+**Read aloud** offers normal speed, slower reading or hidden speaker buttons.
+Reading pauses during calls and recording. It never submits an answer or grades speech.
+
+Learning, voice, sound and appearance preferences save automatically to an account-scoped device
 cache and the authenticated account in PostgreSQL. Pending changes survive offline
 reloads and retry when the app becomes visible or goes online. Revision checks
 merge only the fields changed locally when another device has also saved settings.
@@ -263,22 +288,27 @@ project's model access, credit balance and enforced monthly spend limit first.
 An alert alone does not cap spending, and even enforced limits can allow a small
 overrun while enforcement propagates. See the [official spend-limit guide](https://developers.openai.com/api/docs/guides/spend-limits).
 The tutor uses [GPT-Live 1.2](https://developers.openai.com/api/docs/models/gpt-live-1.2)
-and Calandria over a single WebRTC connection. A separate server-side
-`gpt-realtime-2.1` assessor hears the same speech and grades oral exercises.
-Once a translation is accepted, Live can answer spoken grammar questions
-and respond to explanations while that assessment is still running.
-Only the assessor can grant credit. A late verdict does not restart a
-reply the learner has already interrupted.
-Every tutor utterance, including a reviewed hint, correction, stage prompt
-or slow repeat, comes from the same Live session. There are no prerecorded
-tutor lines or alternate speech models. A session must confirm the exact
-model before the app marks the call ready. See the [voice verification
-notes](docs/evidence/2026-12-26-live-1-2.md) for the scope of the tests.
+over a single WebRTC connection. The saved tutor voice applies to the next
+call and leaves an active call unchanged.
+Live waits for the learner to start. It receives the selected photo's
+reviewed description, the displayed verb or the Spanish prompt, and answers
+spoken turns directly from the first exercise stage. You can interrupt it
+by speaking or tapping **Interrupt**. The app leaves the mic available
+while it checks your work.
+
+A server-side `gpt-realtime-2.1` assessor hears the same speech to evaluate
+pronunciation and exercise progress. It never writes the spoken reply.
+Only validated audio evidence can grant oral credit. A late or incomplete
+verdict cannot replay an answer or interrupt the conversation. Explicit
+written questions and hint requests can still ask Live to read a validated
+line. A session must confirm the exact
+model before the app marks the call ready. See [voice integration](docs/voice-integration.md)
+for timing, playback checks and verification limits.
 Live sessions, assessment and input transcription can incur charges.
 The spoken model is fixed in source. The server can select the independent
 assessor through `OPENAI_REALTIME_MODEL`.
 The broker needs outbound HTTPS and WebSocket access to OpenAI. Keep
-`/api/realtime/session/events` and `/api/realtime/situation-speech` streaming
+`/api/realtime/session/events`, `/api/realtime/read-aloud` and `/api/realtime/situation-speech` streaming
 through any reverse proxy.
 
 Authenticated practice requires PostgreSQL and an administrator-provisioned account.
@@ -310,8 +340,12 @@ Then run the existing helpers (omit port 4174 if preview is not running):
 npm run test:browser -- 5174 4174
 node scripts/smoke-resources.cjs 5174
 node scripts/smoke-french.cjs 5174
+node scripts/smoke-read-aloud.cjs 5174
+node scripts/smoke-voice-preferences.cjs 5174
+node scripts/smoke-verb-levels.cjs 5174
 node scripts/smoke-situations.cjs 5174 4174
 node scripts/smoke-practice.cjs 5174 4174
+node scripts/smoke-live-playback.cjs 5174
 node scripts/smoke-lesson-entry.cjs 4174
 node scripts/smoke-lesson-navigation.cjs 4174
 node scripts/smoke-design-flows.cjs 4174
@@ -337,9 +371,22 @@ absence of external requests. Browser transport fixtures intercept the local
 broker and inject media/peer objects to check explicit startup, cancellation,
 mute, pause/resume and connection failures without a provider call. These are
 actual Chromium renders with simulated transport, not real audio evidence.
+The live playback helper needs the Vite dev server. It connects two local
+WebRTC peers in Chromium and uses synthetic tones, captions and speech events
+to check the speaker during pauses, short mic bursts and interruptions. It
+also checks the Web Audio delay line. It needs no device or API access.
 The preferences layout helper also covers 705x924, fixed footer clearance, stable
 dialog bounds, internal scrolling, sidebar sign-out and native select keyboard
 behavior. Screenshots are saved to `/tmp/lang-lessons-preferences-layout`.
+The read-aloud helper runs the actual lesson and resource controls with a simulated
+speech engine and intercepted transport. It checks language, speed, stopping,
+call handoff and unavailable local voices. Use a device with installed voices
+to assess how the spoken words sound.
+The voice preferences helper uses a simulated account and streamed silent PCM
+to check all voice menus, sample cancellation, French hints, linked settings
+and immediate replay on desktop and narrow screens. Set `VOICE_BROWSER_ENGINE=webkit`
+to use an installed Playwright WebKit build. The separate account helper checks
+cross-browser persistence with isolated local test accounts.
 The interface sounds helper follows all 50 local WAVs through Chromium's Web
 Audio decoder and verifies playback starts, account restoration, separate mutes,
 navigation and silence during a simulated call. Set `EVIDENCE_DIR` to capture
@@ -382,13 +429,16 @@ with permanent credentials only on the server. Run the local broker with
 `npm run dev:voice`; it honors the saved voice configuration. Without
 `ALLOW_PAID_VOICE=1` and a key, calls stay unavailable. See [voice integration](docs/voice-integration.md)
 for adapter/controller APIs, setup, privacy and limits. Real calls require
-separately scoped credentials, budget and authorization; no real pronunciation,
-latency, retention or cost validation has occurred in this task.
+separately scoped credentials, budget and authorization. The
+[French tutor probes](docs/evidence/2026-12-27-tutor-phoenix.md) measured
+real provider calls with synthetic speech. Physical microphone behavior,
+pronunciation accuracy, retention and charges remain unverified.
 
 ## Model-call observability
 
-Optional server-side [Phoenix tracing](docs/observability.md) records model-call
-latency, outcomes and available token usage. Separately approved transcript and
+Optional server-side [Phoenix tracing](docs/observability.md) records call
+allocation, handshake, playback timing, model outcomes and available token
+usage. Separately approved transcript and
 interaction capture requires the explicit server flag `PHOENIX_CAPTURE_TRANSCRIPTS=true`
 and a configured Phoenix collector. Capture excludes audio and professor-facing
 raw traces; see [capture limits](docs/oct18-transcript-capture.md). Trace export does not need an OpenAI key or make paid model calls.
@@ -509,9 +559,10 @@ Historical GitGuardian findings on fabricated test credentials remain disclosed;
 a NEUTRAL scanner check is not a clean result.
 
 
-The picture dictionary uses a reviewed, locally served Wiktionary snapshot for all
-25 current verbs. Definitions, POS and IPA retain exact revision attribution and
-CC BY-SA 4.0 notices; 24 entries include sourced usage examples. Preferences > Credits
+The picture dictionary uses reviewed, locally served snapshots for all 25 English
+and 100 French verbs. Definitions, POS and IPA retain exact revision attribution and
+CC BY-SA 4.0 notices. The English collection has 24 sourced usage examples. Every
+French entry has an original course example. Preferences > Credits
 contains the source revision links, reuse notice and downloadable attributed snapshot.
 The exercise separates the lemma, pronunciation, definition and examples without
 repeating source links. Missing fields remain unavailable.

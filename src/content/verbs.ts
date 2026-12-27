@@ -36,7 +36,7 @@ export function pickVerbPhoto(id: VerbId, random: () => number = Math.random) {
   return photo;
 }
 
-/** Injectable uniform selection, confined to exact25, without an immediate repeat. */
+/** Uniform selection within the chosen language, without an immediate repeat. */
 export function pickNextVerb(previous?: EnglishVerbId, random?: () => number, photoRandom?: () => number): EnglishVerbEntry;
 export function pickNextVerb(previous: VerbId | undefined, random: (() => number) | undefined, photoRandom: (() => number) | undefined, language: LearningLanguage): VerbEntry;
 export function pickNextVerb(previous?: VerbId, random: () => number = Math.random, photoRandom: () => number = Math.random, language: LearningLanguage = 'en'): VerbEntry {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '../../ui/Icon';
+import { ListenButton, SpokenText } from '../../ui/ReadAloud';
 import { replyLimit } from '../../content/situation-choices';
 import type { Turn } from '../../content/situation-scenes';
 import type { RoleAudio } from './use-role-audio';
@@ -20,9 +21,12 @@ export function RoleIcon({ name }: { name: keyof typeof icons }) {
 
 function MeaningOptions({ turn, onChoice }: { turn: Turn; onChoice(id: string): void }) {
   return <div className="role-meanings">
-    {turn.choices.map(option => <button key={option.id} className="role-choice" type="button" onClick={() => onChoice(option.id)}>
-      {option.example}<Icon name="arrowRight" size={18} />
-    </button>)}
+    {turn.choices.map(option => <div key={option.id} className="role-example">
+      <button className="role-choice" type="button" onClick={() => onChoice(option.id)}>
+        {option.example}<Icon name="arrowRight" size={18} />
+      </button>
+      <ListenButton language="fr" text={option.example} />
+    </div>)}
   </div>;
 }
 
@@ -75,7 +79,7 @@ export function ReplyForm({ turn, audio, reply, transcript, prompt, onEdit, onSe
     </div>
     <div id="situation-hint" className="role-hint" hidden={!hint}>
       <p lang="es">{turn.hint}</p>
-      {hint && <details><summary>Voir un exemple</summary><p>{turn.choices[0]!.example}</p></details>}
+      {hint && <details><summary>Voir un exemple</summary><p><SpokenText language="fr" text={turn.choices[0]!.example} /></p></details>}
     </div>
     {writing ? <>
       {prompt && <div className="role-guidance">

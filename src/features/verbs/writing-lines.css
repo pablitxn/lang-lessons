@@ -21,28 +21,27 @@
   flex: 1 1 10rem;
   width: 0;
   min-width: min(100%, 8rem);
-  min-height: 48px;
-  padding: 4px 12px;
-  border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--muted, #5c6d65) 65%, var(--line, #d9dfd5));
-  border-radius: 10px 10px 0 0;
-  background: color-mix(in srgb, var(--surface, #eef1e8) 54%, transparent);
+  min-height: clamp(48px, 6cqw, 56px);
+  padding: 6px 16px;
+  border: 1px solid var(--practice-border);
+  border-radius: 14px;
+  background: var(--paper, #fffefa);
   transition: background-color .15s, border-color .15s, box-shadow .15s;
   box-shadow: none;
   color: var(--ink, #203b32);
   caret-color: var(--writing-focus);
   font-family: var(--font-reading, Georgia, serif);
-  font-size: 1.5rem;
+  font-size: clamp(1.25rem, 2.4cqw, 1.5rem);
   line-height: 1.35;
 }
 
 .verbs-lesson .ll-field-controls input:focus {
-  border-bottom-color: var(--writing-focus);
-  box-shadow: 0 2px 0 var(--writing-focus);
-  background-color: color-mix(in srgb, var(--writing-focus) 7%, transparent);
+  border-color: var(--writing-focus);
+  box-shadow: 0 0 0 1px var(--writing-focus);
+  background-color: color-mix(in srgb, var(--writing-focus) 3%, var(--paper, #fffefa));
 }
 
-/* A thicker rule replaces the box outline while retaining a visible focus cue. */
+/* Keep the focus ring flush with the input border. */
 .verbs-lesson .ll-field-controls input:focus-visible {
   outline: none;
 }
@@ -70,7 +69,7 @@
 
 .verbs-lesson .ll-field-controls input[aria-invalid="true"] {
   --writing-focus: var(--error, #b42318);
-  border-bottom-color: var(--writing-focus);
+  border-color: var(--writing-focus);
 }
 
 @media (forced-colors: active) {

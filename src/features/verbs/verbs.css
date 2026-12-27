@@ -6,6 +6,9 @@
 .verbs-picture-frame > .verbs-navigation button { pointer-events: auto; }
 
 .verbs-word-cue { position: relative; box-sizing: border-box; min-height: 132px; padding-right: 72px; margin-bottom: 0; }
+.verbs-base-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+.verbs-base-line .listen-button::before { width: 38px; height: 38px; }
+.verbs-base-line .listen-button > svg { width: 22px; height: 22px; }
 .verbs-word-cue > .verbs-navigation { position: absolute; top: 8px; right: 8px; margin: 0; }
 .verbs-word-cue .verbs-navigation button { opacity: 0; pointer-events: none; transition: opacity .16s ease; border-color: transparent; background: transparent; color: var(--ink, #203b32); backdrop-filter: none; }
 .verbs-word-cue .verbs-navigation button:hover { background: color-mix(in srgb, var(--ink, #203b32) 8%, transparent); }
@@ -14,16 +17,59 @@
 .verbs-word-cue:focus-within .verbs-navigation button { opacity: 1; pointer-events: auto; }
 .verbs-word-information { position: absolute; inset: auto 8px 8px; pointer-events: none; }
 .verbs-word-information :is(button, [role="tooltip"]) { pointer-events: auto; }
+.verbs-picture-info .verbs-info-tooltip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  left: var(--hint-left, 0);
+  right: auto;
+  width: var(--hint-width, 100%);
+  max-width: none;
+  background: color-mix(in srgb, var(--paper) 93%, var(--practice-gold));
+  padding: 8px 8px 8px 14px;
+  border-radius: 12px;
+  text-align: left;
+  font-size: .90625rem;
+}
+.verbs-info-tooltip[data-beside] {
+  bottom: -8px;
+  flex-direction: column;
+  gap: 0;
+  padding: 8px;
+  align-items: flex-start;
+  font-size: .875rem;
+  line-height: 1.32;
+}
+.verbs-info-tooltip[data-beside] .listen-button { align-self: flex-end; }
+/* Bridge the space between an open hint and its trigger, even for slow pointer travel. */
+.verbs-picture-info:has(:where(.verbs-info-tooltip:not([data-placement="hidden"])))::before {
+  content: "";
+  position: absolute;
+  left: var(--hint-left);
+  width: var(--hint-width);
+  top: 0;
+  bottom: 0;
+  pointer-events: auto;
+}
+.verbs-picture-info:has([data-placement="below"])::before { bottom: -16px; }
+.verbs-picture-info:has([data-placement="side"])::before { left: 100%; top: -32px; width: 20px; bottom: -8px; }
+.verbs-picture-info .verbs-info-button { position: relative; }
+/* The hint uses the space reserved for the instructions without moving the fields. */
+.verbs-prompt:has(.verbs-info-tooltip:is([data-placement="side"], [data-placement="below"])) .practice-mission { opacity: 0; }
+.verbs-lesson .verbs-info-button:focus-visible { outline-offset: -2px; }
+.verbs-info-tooltip [role="tooltip"] { min-width: 0; text-wrap: pretty; }
 @media (hover: hover) and (pointer: fine) {
   .verbs-word-cue:hover .verbs-navigation button { opacity: 1; pointer-events: auto; }
 }
 
 .verbs-lesson .verbs-picture-cue { display: flex; justify-content: center; padding: 0; margin: 0; background: transparent; border-radius: 0; }
 .verbs-picture-cue .verbs-picture-frame { position: relative; width: fit-content; max-width: 100%; min-width: 0; }
+.lesson-panel .verbs-lesson .verbs-picture-frame { min-width: min(112px, 100%); }
 .verbs-picture-frame > .loading-status { position: absolute; inset: 0; pointer-events: none; }
 .verbs-picture-frame > .loading-status + img { opacity: 0; }
 .verbs-picture-cue img.verbs-picture { width: auto; height: auto; max-width: 100%; max-height: clamp(280px, 50svh, 440px); aspect-ratio: auto; border-radius: 12px; }
-.verbs-picture-cue figcaption { position: absolute; inset: auto 8px 8px; pointer-events: none; }
+.verbs-picture-cue figcaption { container: photo-actions / inline-size; position: absolute; inset: auto 8px 8px; pointer-events: none; }
 .verbs-picture-cue figcaption :is(button, [role="tooltip"]) { pointer-events: auto; }
 .verbs-picture-frame[data-unavailable] { padding-bottom: 60px; }
 .verbs-picture-frame[data-unavailable] > .verbs-navigation { inset: auto 8px 8px; transform: none; }
@@ -49,43 +95,154 @@
 .verbs-picture-dialog > img { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
 .verbs-picture-close { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
 
-.verbs-picture-cue .verbs-info-button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 11px; border-radius: 50%; border-color: #ffffff24; background: #15221b70; color: #fff; backdrop-filter: blur(8px); }
-.verbs-picture-cue .verbs-info-button:hover { background: #15221ba6; }
+.ll-mobile .verbs-picture-cue .verbs-info-button {
+  background: #132119bb;
+  color: #fff;
+  backdrop-filter: blur(8px);
+  border-radius: 22px;
+  padding: 8px 14px;
+}
+.ll-mobile .verbs-picture-cue .verbs-info-button svg { color: #ffd269; }
+.ll-mobile .verbs-picture-cue .verbs-info-button:hover { background: #132119eb; }
+@container photo-actions (max-width: 260px) {
+  .ll-mobile .verbs-picture-cue .verbs-info-button { padding-inline: 0; width: 44px; }
+  .verbs-picture-cue .verbs-info-button span { display: none; }
+  .ll-mobile .verbs-picture-cue .verbs-info-button svg { width: 22px; height: 22px; }
+}
 
 @media (prefers-reduced-motion: reduce) { .verbs-picture-frame :is(.verbs-expand, .verbs-navigation button), .verbs-word-cue .verbs-navigation button { transition: none; } }
 
 .lesson-panel .verbs-word-cue {
   display: grid;
   align-content: center;
-  background: color-mix(in srgb, var(--primary) 9%, var(--paper));
+  min-height: clamp(148px, 20cqw, 204px);
+  padding: 30px clamp(18px, 3cqw, 30px) 54px;
+  background-color: color-mix(in srgb, var(--lesson-accent) 15%, var(--paper));
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--primary) 12%, transparent) .8px, transparent 1px);
+  background-size: 15px 15px;
 }
-.lesson-panel .verbs-word-cue .ll-kicker { color: var(--primary); margin: 0; font-size: .6875rem; letter-spacing: .12em; }
-.lesson-panel .verbs-word-cue .ll-base { margin: 6px 0 0; font: italic 400 clamp(2.25rem, 7cqw, 3.75rem)/1.15 var(--font-reading, Georgia, serif); }
-.lesson-panel .verbs-answers .ll-field label { color: var(--ink); font-size: .875rem; font-weight: 600; margin-bottom: 6px; }
+.lesson-panel .verbs-word-cue .ll-kicker { color: var(--primary); margin: 0; font-size: .75rem; letter-spacing: .12em; }
+.lesson-panel .verbs-word-cue .ll-base {
+  position: relative;
+  margin: 6px 0 0;
+  max-width: 100%;
+  font: italic 480 clamp(2.125rem, 18cqw, 3.75rem)/1.14 var(--font-reading);
+  letter-spacing: -.025em;
+}
+.lesson-panel .verbs-base-line {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  justify-content: start;
+}
+.lesson-panel .verbs-word-cue .ll-base[data-long="true"] {
+  font-size: clamp(1.375rem, calc((100cqw - 54px) / 6), 3rem);
+  text-wrap: balance;
+}
+.lesson-panel .verbs-word-cue .ll-base::after {
+  content: "";
+  position: absolute;
+  top: 103%;
+  left: -1%;
+  height: .16em;
+  width: 103%;
+  border-radius: 50%;
+  border-top: .075em solid #f4b63e;
+  transform: rotate(-2deg);
+}
+.lesson-panel .verbs-answers .ll-field label {
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 620;
+  line-height: 1.35;
+  letter-spacing: -.01em;
+  margin-bottom: 8px;
+}
 .lesson-panel .verbs-answers > :last-child .ll-field { margin-bottom: 0; }
-
-@container (min-width: 600px) {
-  .verbs-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(24px, 5cqw, 60px); align-items: start; }
+@container practice (min-width: 640px) {
+  .verbs-workspace { display: grid; grid-template-columns: var(--practice-columns); gap: var(--practice-gap); align-items: start; }
   .verbs-prompt { margin: 0; }
-  .verbs-workspace:not(.verbs-workspace-picture) .verbs-prompt { align-self: stretch; display: grid; }
-  .verbs-workspace-picture { align-items: center; }
-  .lesson-panel .verbs-word-cue { min-height: 184px; padding-left: 8%; }
-  .verbs-answers { align-self: center; }
 }
-@container (max-height: 330px) {
-  .lesson-panel .verbs-answers .ll-field { margin-bottom: 6px; }
+@container practice (max-width: 639px) {
+  .verbs-prompt { margin-bottom: 8px; }
+  /* Reserve the stacked height while the image loads. Portraits can share
+     that space with the mission without moving any of the answer fields. */
+  .verbs-workspace-picture .verbs-prompt {
+    --picture-height: clamp(160px, 30cqh, 260px);
+    --mission-height: 3.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    gap: 12px;
+    min-height: calc(var(--picture-height) + 12px + var(--mission-height));
+  }
+  .verbs-workspace-picture .practice-mission { flex: 1 1 8rem; margin-top: 0; }
+  .lesson-panel .verbs-answers .ll-field label { font-size: .9375rem; margin-bottom: 6px; }
+  .lesson-panel .verbs-answers .ll-field { margin-bottom: 12px; }
+  .lesson-panel .verbs-lesson .verbs-picture-cue {
+    --photo-height: var(--picture-height);
+    min-width: 0;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+}
+@container practice (max-height: 560px) {
+  .lesson-panel .verbs-answers .ll-field { margin-bottom: 8px; }
+  .lesson-panel .verbs-answers .ll-field label { font-size: .875rem; margin-bottom: 4px; }
   .lesson-panel .verbs-answers .ll-field input { min-height: 44px; font-size: 1.25rem; }
-  .lesson-panel .verbs-word-cue { min-height: 132px; }
+  .lesson-panel .verbs-word-cue { min-height: 132px; padding-block: 20px 50px; }
+  .verbs-prompt { margin-bottom: 6px; }
 }
-@container (min-width: 600px) and (max-height: 330px) {
-  .lesson-panel .verbs-answers .ll-field label { margin-bottom: 0; }
+@container practice (max-width: 639px) and (max-height: 670px) {
+  .verbs-word-cue + .practice-mission { min-height: 56px; }
+}
+@container practice ((max-width: 639px) and (max-height: 670px)) or (max-height: 360px) {
+  .verbs-prompt { margin-bottom: 4px; }
+  .verbs-workspace-picture .verbs-prompt { --mission-height: 1.75rem; }
+  .verbs-lesson .practice-response-heading { margin-bottom: 4px; }
+  .lesson-panel .verbs-answers .ll-field label { margin-bottom: 0; text-wrap: balance; }
   .lesson-panel .verbs-answers .ll-field {
     display: grid;
-    grid-template-columns: 35% minmax(0, 1fr);
+    grid-template-columns: min(45%, 170px) minmax(0, 1fr);
     align-items: center;
-    column-gap: 12px;
+    column-gap: 10px;
     overflow-wrap: anywhere;
   }
-  .lesson-panel .ll-spelling-feedback { grid-column: 2; }
-  .lesson-panel .verbs-workspace { align-items: center; }
+  .lesson-panel .verbs-answers .ll-field input { padding-left: 10px; font-size: 1.125rem; }
+  .lesson-panel .verbs-answers .ll-field-check { right: 6px; width: 20px; height: 20px; padding: 2px; }
+  .lesson-panel .verbs-answers .ll-field-check + input { padding-right: 30px; }
+  .lesson-panel .verbs-answers .ll-spelling-feedback { grid-column: 1 / -1; }
+}
+@container practice (max-width: 639px) and (min-height: 671px) and (max-height: 820px) {
+  .voice-notice ~ .verbs-lesson .verbs-workspace-picture .ll-field {
+    display: grid;
+    grid-template-columns: 44% minmax(0, 1fr);
+    align-items: center;
+    column-gap: 10px;
+  }
+  .voice-notice ~ .verbs-lesson .ll-field label { margin-bottom: 0; }
+  .voice-notice ~ .verbs-lesson .ll-spelling-feedback { grid-column: 1 / -1; }
+}
+@container practice (min-width: 640px) and (max-height: 360px) {
+  .lesson-panel .verbs-answers .ll-field { margin-bottom: 6px; }
+  .lesson-panel .verbs-answers .ll-spelling-feedback { grid-column: 2; }
+  .voice-notice ~ .verbs-lesson .ll-exercise {
+    display: grid;
+    grid-template-columns: var(--practice-columns);
+    column-gap: var(--practice-gap);
+    align-items: start;
+  }
+  .voice-notice ~ .verbs-lesson .verbs-workspace { display: contents; }
+  .voice-notice ~ .verbs-lesson .verbs-answers { grid-area: 1 / 2 / span 2; }
+  .voice-notice ~ .verbs-lesson .practice-progress { flex-direction: column; font-size: .8125rem; gap: 4px; }
+  .voice-notice ~ .verbs-lesson .practice-progress i { width: 24px; }
+  .voice-notice ~ .verbs-lesson .practice-response-heading { margin-bottom: 0; }
+}
+@container practice (max-width: 639px) and (max-width: 16rem) {
+  .verbs-workspace-picture .verbs-prompt { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .lesson-panel .verbs-lesson .verbs-answers .ll-field { display: block; }
+  .lesson-panel .verbs-lesson .verbs-answers .ll-field label { margin-bottom: 6px; }
+  .lesson-panel .verbs-base-line { display: flex; }
+  .lesson-panel .verbs-word-cue { padding-bottom: 2.25rem; }
 }

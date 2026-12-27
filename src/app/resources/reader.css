@@ -57,7 +57,15 @@
   border-right: 1px solid var(--line);
   background: color-mix(in srgb, var(--surface) 53%, var(--paper));
 }
-.resource-search, .resource-sections { margin-inline: 16px; display: flex; align-items: center; }
+.resource-search, .resource-sections { display: flex; align-items: center; }
+.resource-index .resource-level-filter {
+  flex-shrink: 0;
+  width: auto;
+  margin-bottom: 6px;
+  padding-block: 6px;
+  font-weight: 600;
+}
+.resource-search, .resource-sections, .resource-level-filter { margin-inline: 16px; }
 .resource-search {
   height: 44px;
   flex-shrink: 0;
@@ -116,6 +124,20 @@
 .resource-row small { margin-left: auto; max-width: 58%; color: var(--muted); text-align: right; font-size: .8125rem; }
 .resource-row:hover { background: var(--paper); }
 .resource-list .resource-row[aria-current] { background: var(--highlight); font-weight: 700; color: var(--primary); }
+.resource-list .verb-table-link {
+  display: flex;
+  width: 100%;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 5px;
+  font-size: .8125rem;
+  font-weight: 550;
+  color: var(--muted);
+}
+.verb-table-link:is(:hover, :focus-visible) { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
 .resource-list .resource-overview { font-weight: 640; }
 .resource-empty { font-size: .9375rem; padding-inline: 12px; }
 .resource-empty button { color: var(--primary); text-decoration: underline; }
@@ -154,7 +176,7 @@
 }
 @media (max-width: 940px) {
   .resource-reader { --rail: 244px; }
-  .resource-search, .resource-sections { margin-inline: 10px; }
+  .resource-search, .resource-sections, .resource-level-filter { margin-inline: 10px; }
   .resource-list { padding-inline: 8px; }
 }
 @media (max-width: 740px) {
@@ -176,7 +198,7 @@
   .resource-reader[data-index=false] .resource-index, .resource-reader[data-index=true] .resource-page { display: none; }
   .resource-index { border: 0; padding-top: 12px; }
   .resource-search input { font-size: 1rem; }
-  .resource-search, .resource-sections { margin-inline: 16px; }
+  .resource-search, .resource-sections, .resource-level-filter { margin-inline: 16px; }
   .resource-list { padding-inline: 12px; }
   .resource-list .resource-row { font-size: 1rem; min-height: 48px; }
 }

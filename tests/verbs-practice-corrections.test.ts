@@ -144,14 +144,16 @@ test('French picture help uses the selected verb and photo, with visible context
   for (const photo of FRENCH_VERB_PHOTOS) {
     const verb = FRENCH_VERBS.find(entry => entry.id === photo.verbId)!;
     const help = verbPictureInformation({ ...verb, image: photo });
-    assert.equal(help, `${photo.tooltip_es} ${photo.context_es}`);
+    assert.equal(help, photo.tooltip_fr);
+    assert.ok(help.length > 30 && help.length <= 180);
+    assert.notEqual(help, photo.tooltip_es);
     const words = help.toLowerCase().match(/\p{L}+/gu)!;
     for (const form of Object.values(verb.forms)) for (const answer of form.accepted) {
       assert.ok(!words.includes(answer), `${photo.asset_id} reveals ${answer}`);
     }
-    if (photo.src.endsWith('be-1882246.jpg')) assert.doesNotMatch(help, /\bmar\b/iu);
-    if (/choose-(6347547|8084471)\.jpg$/u.test(photo.src)) assert.doesNotMatch(help, /fruta/iu);
-    if (photo.src.includes('/bring-')) assert.doesNotMatch(help, /ramo|flores/iu);
+    if (photo.src.endsWith('be-1882246.jpg')) assert.doesNotMatch(help, /\bmer\b/iu);
+    if (/choose-(6347547|8084471)\.jpg$/u.test(photo.src)) assert.doesNotMatch(help, /fruit/iu);
+    if (photo.src.includes('/bring-')) assert.doesNotMatch(help, /bouquet|fleurs/iu);
   }
 });
 

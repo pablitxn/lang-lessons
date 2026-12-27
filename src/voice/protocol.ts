@@ -1,19 +1,11 @@
 import { RESULT_FUNCTION } from './lesson-result';
+import { liveLesson, safeDiscussion } from './live-lesson';
 import { compactLessonRequest, contextLanguage, type LessonTurn } from './lesson-request';
 import { sameExercise, isCurrentAttempt, getVerbForms, getFormGuidance, type AttemptRef, type EvidenceResult, type ExerciseContext, type HintRequest,
   type LearnerInput, type LearnerQuestion, type VoiceEvent } from '../contracts';
 import type { Operation } from './telemetry-schema';
 import { assessSpelling } from '../assessment/spelling';
 import { guardTranslationFeedback, guardTranslationHint, TRANSLATION_HINTS } from '../assessment/coaching-policy';
-
-const tutorLines = {
-  'explain-translation': '¡Bien! ¿Qué tiempo usaste, cómo lo formaste y por qué?',
-  'explain-translation-alt': '¡Muy bien! ¿Cómo armaste la frase y por qué elegiste ese tiempo?',
-  'explanation-complete': '¡Muy bien! Completaste la explicación. Cuando quieras, pasá a la siguiente frase.',
-  'verb-sentence': '¡Bien! Ahora probá con una frase corta.',
-  'verb-first-form': 'Vamos de a una. Probá con la primera forma.',
-  clarify: '¿Podés repetirlo un poquito más claro?',
-} as const;
 
 export { coachInstructions, contextLanguage } from './lesson-request';
 export const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -39,22 +31,16 @@ export function isSafeCoachText(text: string, context: ExerciseContext): boolean
   }
   return true;
 }
-/** A local next step for a validated oral assessment with no usable spoken line. */
-function practiceCue(context: ExerciseContext, results: readonly EvidenceResult[]): string {
-  const next = results.find(result => result.status !== 'accepted')?.ref.obligation;
-  if (context.mode === 'sentence') {
-    if (context.stage === 'translation') return TRANSLATION_HINTS[0];
-    if (next === 'tense') return '¿Qué tiempo elegiste para contar eso?';
-    if (next === 'structure') return '¿Cómo armaste la frase?';
-    return '¿Por qué te parece que encaja con la situación?';
-  }
-  if (!next) return '¡Muy bien! Ya completaste la parte oral.';
-  if (next === 'meaning') return 'Empecemos por la idea. ¿Qué significa el verbo en español?';
-  if (next.startsWith('sentence:')) return 'Probá con una frase corta sobre algo que te haya pasado.';
-  return 'Vamos de a poco. ¿Podés decir la forma que estás practicando?';
+export interface LiveDiscussion {
+  hear(fragment: string, newTurn?: boolean): void;
+  allow(text: string): boolean | 'pending';
+  started(text: string, buffered: boolean): void;
+  activity?(active: boolean): void;
+  update(text: string): void;
+  ended(complete: boolean): void;
 }
 type VoiceRequest = { context: ExerciseContext } & (
-  | { kind: 'assessment'; input: LearnerInput; audioAvailable: boolean; pronunciationList: boolean }
+  | { kind: 'assessment'; input: LearnerInput; audioAvailable: boolean; compactVerb: boolean }
   | { kind: 'hint'; hint: HintRequest }
   | { kind: 'question'; question: LearnerQuestion }
   | { kind: 'speak'; text: string; resolvesQuestion: boolean; fromHint: boolean }
@@ -69,13 +55,14 @@ export interface RealtimeProtocolOptions {
   setAudioAllowed(allowed: boolean): void;
   /** A Live session owns playback. Its transcript deltas never authorize an assessment. */
   playback: {
-    speak(line: string, slower: boolean, started: () => void, ended: () => void): void;
+    speak(line: string, slower: boolean, started: (buffered?: boolean) => void, ended: () => void): void;
     interrupt(): void;
-    prepare?(hint: string, discussion?: string): void;
-    listen?(lines: readonly string[], started: (line: string, buffered?: boolean) => void, ended: (complete: boolean) => void, speaking: boolean,
-      discussion?: { allow(text: string): boolean; update(text: string): void }): void;
+    prepare?(topic: string, discussion: LiveDiscussion): void;
+    learnerSpeech?(active: boolean): void;
   };
   observeRequest?(requestId: string, operation: Operation): void;
+  observeTurn?(phase: 'start' | 'stop' | 'reset'): void;
+  observeEvent?(event: Record<string, unknown>): void;
   clock?: { setTimeout(callback: () => void, delayMs: number): unknown; clearTimeout(handle: unknown): void };
 }
 export interface RealtimeProtocol {
@@ -89,7 +76,6 @@ export interface RealtimeProtocol {
   dispose(): void;
 }
 export function createRealtimeProtocol(options: RealtimeProtocolOptions): RealtimeProtocol {
-  let explanationCount = 0;
   let context: ExerciseContext | null = null;
   const lesson = options.lesson ?? { sequence: 0, acceptedTranslation: null };
   let disposed = false;
@@ -105,10 +91,8 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
   let turn = 0;
   let latestTranscriptTurn = 0;
   let lastSpoken: string | null = null;
-  // Keep the delivery receipt after an interruption. A delayed result must
-  // still settle its obligations, but must not restart the interrupted reply.
-  let delivered: { turn: number; discussion: boolean; backup?: string } | undefined;
-  let naturalSpeech = false;
+  let naturalSpeech: LiveDiscussion | undefined;
+  let naturalSpeaking = false;
   const retired = new Set<string>();
   const cancellations = new Set<string>();
   const retiredResponses = new Set<string>();
@@ -159,9 +143,9 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
   }
   function fail(request: Pending, message: string) {
     retire(request); uncertain(request, message);
-    // An obsolete malformed verdict must release its refs without disconnecting
-    // the learner during a correction. Connection-level errors still fail closed.
-    if (request.kind === 'assessment' && request.turn !== turn) return;
+    // A bad result on one item cannot close a healthy Live connection.
+    // Unverified attempts stay uncertain. Transport errors still fail closed.
+    if (request.kind === 'assessment') return 'invalid' as const;
     if (request.kind === 'speak') protocol.interrupt();
     emit({ ...base(), type: 'error', code: 'provider', retryable: true, message });
   }
@@ -181,10 +165,10 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
     emit({ ...base(), type: 'response-pending', count: pending.size });
     if (entry.kind === 'speak') {
       speaking = entry;
-      options.playback.speak(entry.text, entry.text === lastSpoken, () => {
+      options.playback.speak(entry.text, entry.text === lastSpoken, buffered => {
         if (speaking !== entry || disposed || !current(entry.context)) return;
         lastSpoken = entry.text;
-        options.setAudioAllowed(true);
+        options.setAudioAllowed(!buffered);
         emit({ ...base(), type: 'speech', speaker: 'assistant', active: true });
       }, () => {
         if (speaking === entry && !disposed) finishPlayback(entry);
@@ -195,7 +179,7 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
     const task = entry.context;
     const targets = entry.kind === 'assessment' ? entry.input.attempts.map(ref => ref.obligation) : [];
     const translating = task.mode === 'sentence' && task.stage === 'translation' && targets.includes('translation');
-    if (entry.kind === 'assessment' && (entry.pronunciationList || translating)) {
+    if (entry.kind === 'assessment' && (entry.compactVerb || translating)) {
       options.send({ type: 'lesson.assess', requestId, itemId: entry.input.utteranceId, mode: task.mode,
         lessonId: task.mode === 'sentence' ? task.sentence.id : task.verb.id, targets });
       return;
@@ -227,7 +211,7 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
   }
   function speak(text: string, captured: ExerciseContext, resolvesQuestion = false, fromHint = false) {
     if (!current(captured) || !isSafeCoachText(text, captured)) return;
-    stopPlayback(resolvesQuestion);
+    if (speaking || naturalSpeech) stopPlayback(resolvesQuestion);
     request({ kind: 'speak', context: captured, text, resolvesQuestion, fromHint });
   }
   function parseResult(response: Record<string, unknown>): unknown {
@@ -249,33 +233,25 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
   }
   function finish(requestEntry: Exclude<Pending, { kind: 'speak' }>, response: Record<string, unknown>) {
     if (!current(requestEntry.context)) { retire(requestEntry); return; }
-    if (response.status !== 'completed') { fail(requestEntry, 'The voice response was interrupted or unavailable. Please retry.'); return; }
+    if (response.status !== 'completed') { return fail(requestEntry, 'The voice response was interrupted or unavailable. Please retry.'); }
     const payload = parseResult(response);
     if (!isObject(payload) || payload.requestId !== requestEntry.id) {
-      // A poor assessment must never award credit or cut off a separately
-      // validated Live answer already being delivered for the same turn.
-      if (requestEntry.kind === 'assessment' && delivered?.turn === requestEntry.turn) {
-        retire(requestEntry);
-        uncertain(requestEntry, 'No verified assessment was available. Please try again.');
-        return;
-      }
-      fail(requestEntry, 'The voice response could not be validated. Please retry.');
-      return;
+      return fail(requestEntry, 'The voice response could not be validated. Please retry.');
     }
     if (requestEntry.kind === 'assessment') {
       // A pure question/command can skip the checklist. Settle the allocated
       // refs with uncertainty, never with positive or negative evidence.
       let results = payload.intent !== 'practice' && Array.isArray(payload.results) && !payload.results.length
         ? requestEntry.input.attempts.map(ref => ref.obligation) : payload.results;
-      // A learner may say only one verb form. Fill omitted slots with the
+      // A learner may try just one form or sentence. Fill omitted slots with the
       // name-only uncertain variant. Unknown or repeated keys still fail.
-      if (requestEntry.pronunciationList && payload.intent === 'practice'
+      if (requestEntry.compactVerb && payload.intent === 'practice'
         && Array.isArray(results) && results.length > 0 && results.length < requestEntry.input.attempts.length) {
         const reported = new Set(results.map(item => isObject(item) ? item.obligation : item));
         results = [...results, ...requestEntry.input.attempts.map(ref => ref.obligation).filter(key => !reported.has(key))];
       }
       if (!Array.isArray(results) || results.length !== requestEntry.input.attempts.length) {
-        fail(requestEntry, 'The assessment was incomplete. Please retry.'); return;
+        return fail(requestEntry, 'The assessment was incomplete. Please retry.');
       }
       const details = isObject(response.usage) ? response.usage.input_token_details : null;
       const audioTokens = isObject(details) ? details.audio_tokens : null;
@@ -287,9 +263,9 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
           ? { obligation: value, status: 'uncertain', audioClear: false, feedback: '' } : value;
         if (!isObject(item) || typeof item.obligation !== 'string' || used.has(item.obligation)
           || typeof item.status !== 'string' || !['accepted', 'incorrect', 'uncertain'].includes(item.status) || typeof item.audioClear !== 'boolean'
-          || typeof item.feedback !== 'string' || item.feedback.length > 600) { fail(requestEntry, 'The assessment format could not be validated.'); return; }
+          || typeof item.feedback !== 'string' || item.feedback.length > 600) { return fail(requestEntry, 'The assessment format could not be validated.'); }
         const ref = requestEntry.input.attempts.find(candidate => candidate.obligation === item.obligation);
-        if (!ref || ref.obligation.startsWith('spelling:')) { fail(requestEntry, 'The assessment targeted an unexpected obligation.'); return; }
+        if (!ref || ref.obligation.startsWith('spelling:')) { return fail(requestEntry, 'The assessment targeted an unexpected obligation.'); }
         used.add(item.obligation);
         const clear = audioAvailable && item.audioClear;
         const feedback = typeof value === 'string' ? 'Still to practice.'
@@ -300,7 +276,7 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
           source: { kind: 'audio', utteranceId: requestEntry.input.utteranceId ?? 'unavailable', audioAvailable },
           feedback });
       }
-      if (typeof payload.intent !== 'string' || !['practice', 'question', 'pause', 'stop', 'change-mode'].includes(payload.intent)) { fail(requestEntry, 'The conversation intent could not be validated.'); return; }
+      if (typeof payload.intent !== 'string' || !['practice', 'question', 'pause', 'stop', 'change-mode'].includes(payload.intent)) { return fail(requestEntry, 'The conversation intent could not be validated.'); }
       const fresh = mapped.filter(result => {
         const latest = latestAttempts.get(result.ref.obligation);
         return latest !== undefined && isCurrentAttempt(latest, result.ref);
@@ -323,53 +299,9 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
         return;
       }
       const eventId = id();
+      // The audio assessor owns evidence only. A verdict must never issue a
+      // second answer, preempt Live, or make the speaker wait for grading.
       emit({ eventId, sessionId: options.sessionId, type: 'assessment', batch: { ...requestEntry.context, eventId, results: fresh } });
-      // Applying evidence can synchronously change the stage. Never read an old hint over a newer turn.
-      if (!completeCurrent || requestEntry.turn !== turn || !context || !sameExercise(context, requestEntry.context)
-        || (payload.intent !== 'question' && payload.intent !== 'practice')) return;
-      if (delivered?.turn === turn && (payload.intent === 'question' || delivered.discussion)) {
-        if (naturalSpeech && current(requestEntry.context)) {
-          const backup = delivered.discussion ? payload.coachText : lastSpoken;
-          if (typeof backup === 'string' && backup.length <= 160 && isSafeCoachText(backup, context)) {
-            delivered.backup = backup;
-          } else if (payload.intent === 'practice') delivered.backup = practiceCue(context, fresh);
-        }
-        return;
-      }
-      let text = current(requestEntry.context) ? payload.coachText : null;
-      if (payload.intent === 'question' && lastSpoken && current(requestEntry.context)) {
-        const words = requestEntry.input.text || audioItems.get(requestEntry.input.utteranceId ?? '')?.transcript || '';
-        if (/(?:^|[^\p{L}])(repeat|say (?:that|it) again|more slowly|slower|repetir|repetí|repetilo|repetís|más (?:lento|despacio)|répéte[rz]|plus lentement)(?!\p{L})/iu.test(words)) {
-          text = lastSpoken;
-        }
-      }
-      if (context.mode === 'sentence' && requestEntry.context.mode === 'sentence') {
-        if (accepted && context.stage === 'explanation') {
-          text = explanationCount++ % 2 ? tutorLines['explain-translation-alt'] : tutorLines['explain-translation'];
-        } else if (requestEntry.context.stage === 'explanation' && context.stage === 'complete') {
-          text = tutorLines['explanation-complete'];
-        }
-      } else if (requestEntry.pronunciationList && payload.intent === 'practice' && current(requestEntry.context)) {
-        const forms = fresh.filter(item => item.ref.obligation.startsWith('pronunciation:'));
-        const attempted = payload.results;
-        // Keep individual corrections for mixed or partial attempts. A clear
-        // three-form list has a predictable next step, selected only after grading.
-        if (forms.length === 3 && Array.isArray(attempted) && attempted.length === 3) {
-          if (forms.every(item => item.status === 'accepted') && fresh.some(item => item.ref.obligation.startsWith('sentence:'))) {
-            text = tutorLines['verb-sentence'];
-          } else if (forms.every(item => item.status === 'incorrect')) text = tutorLines['verb-first-form'];
-        }
-        if (Array.isArray(attempted) && attempted.length && attempted.every(item => isObject(item) && item.audioClear === false)) {
-          text = tutorLines.clarify;
-        }
-      }
-      if (typeof text !== 'string') return;
-      const line = fresh.length && (text.length > 160 || !isSafeCoachText(text, context)) ? practiceCue(context, fresh) : text;
-      if (!isSafeCoachText(line, context)) return;
-      const captured = context;
-      if (payload.intent === 'question') emit({ ...base(), type: 'intent', intent: 'question' });
-      emit({ ...base(), type: 'feedback', identity: captured, text: line });
-      speak(line, captured, payload.intent === 'question');
     } else {
       if (requestEntry.kind === 'question' && typeof payload.text === 'string' && !isSafeCoachText(payload.text, requestEntry.context)) {
         retire(requestEntry);
@@ -378,7 +310,7 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
       }
       if (typeof payload.text !== 'string' || !isSafeCoachText(payload.text, requestEntry.context)
         || requestEntry.kind === 'hint' && requestEntry.context.mode === 'sentence' && requestEntry.context.stage === 'translation'
-          && guardTranslationHint(payload.text, requestEntry.hint.level).fallback) { fail(requestEntry, 'The coach response was withheld to preserve this learning stage. Please try a different question or hint.'); return; }
+          && guardTranslationHint(payload.text, requestEntry.hint.level).fallback) { return fail(requestEntry, 'The coach response was withheld to preserve this learning stage. Please try a different question or hint.'); }
       retire(requestEntry);
       const hintGeneration = hintEpoch;
       if (requestEntry.kind === 'hint') emit({ ...base(), type: 'hint', hint: { ...requestEntry.hint, text: payload.text, source: 'model' } });
@@ -396,12 +328,17 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
     emit({ ...base(), type: 'speech', speaker: 'assistant', active: false });
     if (entry.resolvesQuestion) resolveQuestion();
   }
+  function showSpeech(active: boolean) {
+    if (naturalSpeaking === active) return;
+    naturalSpeaking = active;
+    emit({ ...base(), type: 'speech', speaker: 'assistant', active });
+  }
   function stopPlayback(replacingQuestion = false) {
     options.setAudioAllowed(false);
     options.playback.interrupt();
     if (naturalSpeech) {
-      naturalSpeech = false;
-      emit({ ...base(), type: 'speech', speaker: 'assistant', active: false });
+      naturalSpeech = undefined;
+      showSpeech(false);
     }
     let interruptedQuestion = false;
     for (const entry of pending.values()) if (entry.kind === 'speak') {
@@ -414,56 +351,43 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
     }
     if (interruptedQuestion && !replacingQuestion) resolveQuestion();
   }
-  function quickHint(task: ExerciseContext) {
-    if (task.mode === 'sentence') return task.stage === 'translation' ? TRANSLATION_HINTS[0] : '¿Cómo armaste la frase?';
-    return task.mode === 'verb-image' ? 'Mirá la imagen. ¿Qué acción está haciendo la persona?' : 'Pensá en una situación en la que usarías ese verbo.';
-  }
-  // Only an already translated sentence can enter open grammar discussion.
-  // All other stages keep exact matching for direct hints and repeats.
-  function listenForQuickReply(task: ExerciseContext) {
-    if (delivered?.turn === turn || !options.playback.listen) return;
-    const hint = quickHint(task);
-    const lines = [hint, lastSpoken].filter((line): line is string => !!line && isSafeCoachText(line, task));
-    const capturedTurn = turn;
-    const discussion = task.mode === 'sentence' && task.stage !== 'translation';
-    const active = () => current(task) || (naturalSpeech && delivered?.turn === capturedTurn && delivered.discussion
-      && task.mode === 'sentence' && task.stage === 'explanation' && context?.mode === 'sentence'
-      && context.stage === 'complete' && sameExercise(task, context));
-    const allow = (text: string) => discussion && turn === capturedTurn && active() && !disposed
-      && text.length <= 180 && isSafeCoachText(text, task)
-      && !/^(?:perfecto|exacto|correct[ao]?|incorrect[ao]?|wrong)\b|\b(aprobaste|completaste|equivocaste|puntaje|acertaste|fallaste|passed|failed)\b/iu.test(clean(text));
-    options.playback.listen(lines, (line, buffered) => {
-      if (!current(task) || turn !== capturedTurn || disposed) return;
-      if (!(discussion ? allow(line) : lines.includes(line))) return;
-      naturalSpeech = true;
-      delivered = { turn, discussion };
-      lastSpoken = line;
-      options.setAudioAllowed(!buffered);
-      emit({ ...base(), type: 'speech', speaker: 'assistant', active: true });
-      emit({ ...base(), type: 'feedback', identity: task, text: line });
-    }, complete => {
-      if (!naturalSpeech || turn !== capturedTurn || disposed) return;
-      naturalSpeech = false;
-      options.setAudioAllowed(false);
-      emit({ ...base(), type: 'speech', speaker: 'assistant', active: false });
-      if (complete || !current(task) || disposed || turn !== capturedTurn) return;
-      // The speaker drifted off the approved line. Let the validated reply
-      // take over, including when its verdict arrived during native playback.
-      const backup = delivered?.backup;
-      if (delivered?.discussion) lastSpoken = null;
-      delivered = undefined;
-      if (backup && !learnerAudioItem) speak(backup, task);
-    }, learnerAudioItem !== null, discussion ? { allow, update(text) {
-      if (!naturalSpeech || !delivered?.discussion || delivered.turn !== turn || !current(task) || !allow(text)) return;
-      lastSpoken = text;
-      emit({ ...base(), type: 'feedback', identity: task, text });
-    } } : undefined);
+  function prepareDiscussion(task: ExerciseContext) {
+    const guard = safeDiscussion(task);
+    const epoch = stageEpoch;
+    const active = () => !disposed && epoch === stageEpoch && current(task);
+    const discussion: LiveDiscussion = {
+      ...guard,
+      started(text, buffered) {
+        if (disposed || !context || !sameExercise(task, context)) return;
+        naturalSpeech = discussion;
+        options.setAudioAllowed(!buffered);
+        showSpeech(true);
+        discussion.update(text);
+      },
+      activity(active) {
+        if (naturalSpeech === discussion && !disposed) showSpeech(active);
+      },
+      update(text) {
+        if (naturalSpeech !== discussion || !active()) return;
+        lastSpoken = text;
+        emit({ ...base(), type: 'feedback', identity: task, text });
+      },
+      ended(complete) {
+        if (naturalSpeech !== discussion || disposed) return;
+        naturalSpeech = undefined;
+        if (!complete) lastSpoken = null;
+        options.setAudioAllowed(false);
+        showSpeech(false);
+      },
+    };
+    options.playback.prepare?.(liveLesson(task, lesson.acceptedTranslation), discussion);
   }
   const protocol: RealtimeProtocol = {
     setContext(next) {
       const changed = !context || !current(next);
       if (changed) { stageEpoch++; lastSpoken = null; }
       if (context && !sameExercise(context, next)) {
+        options.observeTurn?.('reset');
         // Discard old evidence while retaining the active item until its speech-stop
         // event, so manual navigation cannot leave the session stuck listening.
         for (const itemId of audioItems.keys()) discardedAudioItems.add(itemId);
@@ -471,21 +395,18 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
         lesson.acceptedTranslation = null; latestAttempts.clear(); clearTranscriptions(); audioItems.clear();
       }
       if (context && !current(next)) {
-        // A valid final verdict may arrive mid-sentence. Let this same
-        // speaker finish, without carrying its captions into the next stage.
-        const finishing = naturalSpeech && delivered?.discussion && delivered.turn === turn
-          && context.mode === 'sentence' && context.stage === 'explanation' && next.mode === 'sentence'
-          && next.stage === 'complete' && sameExercise(context, next);
-        if (!finishing) protocol.interrupt();
+        // An acoustic result may advance this same sentence while Live is
+        // replying. It can finish, but later captions cannot edit the new stage.
+        const advancing = sameExercise(context, next) && context.mode === 'sentence' && next.mode === 'sentence'
+          && ((context.stage === 'translation' && next.stage === 'explanation')
+            || (context.stage === 'explanation' && next.stage === 'complete'));
+        cancelQuestions();
+        if (!advancing || speaking) stopPlayback();
         for (const entry of pending.values()) retire(entry);
       }
       if (next.mode !== 'sentence' || next.stage === 'translation') lesson.acceptedTranslation = null;
       context = next;
-      if (changed) {
-        const hint = quickHint(next);
-        options.playback.prepare?.(isSafeCoachText(hint, next) ? hint : '',
-          next.mode === 'sentence' && next.stage !== 'translation' ? next.sentence.spanish : undefined);
-      }
+      if (changed) prepareDiscussion(next);
     },
     submit(input) {
       if (!context || !sameExercise(context, input) || input.attempts.some(ref => !sameExercise(context!, ref))) return;
@@ -504,11 +425,12 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
       }
       for (const ref of input.attempts) latestAttempts.set(ref.obligation, ref);
       request({ kind: 'assessment', context, input, audioAvailable,
-        pronunciationList: !!audio?.committed && context.mode !== 'sentence'
-          && input.attempts.some(ref => ref.obligation.startsWith('pronunciation:')) });
+        compactVerb: !!audio?.committed && context.mode !== 'sentence'
+          && input.attempts.length > 0 });
     },
     requestHint(hint) {
       if (!context || !sameExercise(context, hint) || (context.mode === 'sentence' && hint.stage !== context.stage)) return;
+      options.observeTurn?.('reset');
       for (const entry of pending.values()) if (entry.kind === 'hint') retire(entry);
       request({ kind: 'hint', context, hint });
     },
@@ -522,6 +444,7 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
     },
     askQuestion(question) {
       if (!context || !sameExercise(context, question) || !question.text.trim() || question.text.length > 4000) return;
+      options.observeTurn?.('reset');
       cancelQuestions(true);
       stopPlayback(true);
       emit({ ...base(), type: 'intent', intent: 'question' }); request({ kind: 'question', context, question });
@@ -531,6 +454,7 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
       let event: unknown;
       try { if (raw.length > 1000000) throw new Error(); event = JSON.parse(raw); } catch { emit({ ...base(), type: 'error', code: 'invalid-event', retryable: true, message: 'A malformed voice event was ignored.' }); return; }
       if (!isObject(event) || typeof event.type !== 'string') return;
+      if (event.type !== 'response.done') options.observeEvent?.(event);
       if (event.type === 'input_audio_buffer.speech_started' && context && typeof event.item_id === 'string') {
         if (discardedAudioItems.has(event.item_id) || audioItems.has(event.item_id) || finalizedTranscripts.has(event.item_id)) return;
         if (!transcriptions.has(event.item_id) && !finalizedTranscripts.has(event.item_id)) {
@@ -539,13 +463,13 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
           emit({ ...base(), type: 'transcription-pending', count: transcriptions.size });
         }
         learnerAudioItem = event.item_id;
+        options.observeTurn?.('start');
         // Duplicate start events must never promote old audio into a new stage.
         audioItems.set(event.item_id, { context, stageEpoch, turn: ++turn, previousLine: lastSpoken });
         if (audioItems.size > 100) audioItems.delete(audioItems.keys().next().value!);
-        stopPlayback(); cancelQuestions();
-        // Live may start a direct reply before the assessor reports the end
-        // of speech. Arm the approved lines as soon as this turn starts.
-        listenForQuickReply(context);
+        if (speaking) stopPlayback();
+        cancelQuestions();
+        options.playback.learnerSpeech?.(true);
         emit({ ...base(), type: 'speech', speaker: 'learner', active: true });
       } else if (event.type === 'input_audio_buffer.speech_stopped') {
         if (typeof event.item_id === 'string') {
@@ -557,9 +481,9 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
           }, 20000);
         }
         if (typeof event.item_id !== 'string' || event.item_id !== learnerAudioItem) return;
+        options.observeTurn?.('stop');
         learnerAudioItem = null; emit({ ...base(), type: 'speech', speaker: 'learner', active: false });
-        const captured = audioItems.get(event.item_id);
-        if (captured && eligibleAudio(captured) && !speaking) listenForQuickReply(captured.context);
+        options.playback.learnerSpeech?.(false);
       } else if (event.type === 'input_audio_buffer.committed' && typeof event.item_id === 'string') {
         const captured = audioItems.get(event.item_id);
         if (!captured || captured.committed || captured.turn < latestTranscriptTurn || finalizedTranscripts.has(event.item_id)
@@ -610,7 +534,10 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
         if (!entry || entry.kind === 'speak' || entry.responseId !== undefined && entry.responseId !== response.id
           || [...pending.values()].some(other => other !== entry && other.responseId !== undefined && other.responseId === response.id)) return;
         entry.responseId = response.id;
-        finish(entry, response);
+        const result = finish(entry, response);
+        // A provider can report success for a structurally unusable verdict.
+        options.observeEvent?.(result === 'invalid' && response.status === 'completed'
+          ? { ...event, response: { ...response, status: 'incomplete' } } : event);
       } else if (event.type === 'error') {
         // Server VAD or generation completion can beat our explicit cancel.
         if (isObject(event.error) && event.error.code === 'response_cancel_not_active'

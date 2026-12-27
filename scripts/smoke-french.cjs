@@ -207,6 +207,13 @@ async function frenchContentPractice(page, state, origin) {
   await page.getByRole('button', { name: 'Enregistrer le profil', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Crédits', exact: true }).click();
   await page.getByRole('heading', { name: 'Dictionnaire', exact: true }).waitFor();
+  const credits = page.locator('.verb-photo-credits');
+  await credits.locator('summary').click();
+  const photoLinks = new Set(await credits.locator('a').evaluateAll(links => links.map(link => link.href)));
+  for (const photo of frenchPhotos) {
+    assert.ok(photoLinks.has(photo.source_url) && photoLinks.has(photo.license_url), photo.asset_id);
+  }
+  await credits.locator('summary').click();
   await page.getByRole('button', { name: 'Apprentissage', exact: true }).click();
   const help = page.getByRole('checkbox', { name: 'Proposer de l’aide et vérifier les autres traductions' });
   assert.equal(await help.isChecked(), false);
@@ -279,7 +286,7 @@ async function frenchContentPractice(page, state, origin) {
     return results;
   }, sources);
   assert.ok(decoded.every(image => image.width > 0 && image.height > 0));
-  assert.equal(new Set(frenchPhotos.map(photo => photo.content_id)).size, 25);
+  assert.deepEqual(new Set(frenchPhotos.map(photo => photo.content_id)), new Set(frenchVerbs.map(verb => verb.id)));
   return { verbCount: frenchVerbs.length, tenseCount: frenchTenses.length, decodedPhotoCount: decoded.length };
 }
 

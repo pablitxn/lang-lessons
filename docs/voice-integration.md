@@ -1,15 +1,21 @@
 # Local voice integration and evidence limits
 
-## Mobile tutor calls · 2026-12-13
+## Mobile tutor calls
 
-The [mobile call measurements](evidence/2026-12-13-mobile-tutor.md) cover
-the current changes. The earlier review below records the starting point.
+The [December 27 measurements](evidence/2026-12-27-live-tutor.md) compare
+the same synthetic exercise before and during the GPT-Live 1.2 changes.
+The [French call trace](evidence/2026-12-27-tutor-phoenix.md) separates
+speech detection, assessment, playback authorization and browser audio.
+The [December 13 measurements](evidence/2026-12-13-mobile-tutor.md) cover
+an earlier version with recorded speech. They do not predict current latency.
 
 Pressing the enabled call button starts two read-only requests for the
 session revision and voice readiness. A click consumes those checks once
 within 750 ms. Cancelling the gesture aborts both requests.
 Keyboard activation and long presses perform fresh checks.
-Only a confirmed start can retry a release, allocate a segment or ask for
+The start click also activates the optional Web Audio context while the
+browser still recognizes a user gesture. Cancellation disposes an unused
+context. Only a confirmed start can retry a release, allocate a segment or ask for
 microphone access. After the checks pass, permission and offer preparation overlap the
 authenticated segment allocation. The browser sends no SDP until the
 matching segment arrives. A cancelled start stops tracks, including tracks
@@ -19,47 +25,85 @@ Page hide cancels pending startup. Opening a lesson never warms up the mic.
 At hangup the client reports call time while reading the current revision.
 It waits for both operations and rechecks ownership before stopping the segment.
 
-### GPT-Live 1.2 conversation and oral assessment
+### Connection and voice selection
+
+The readiness endpoint advertises support for a
+[pre-negotiated data channel](https://developers.openai.com/api/docs/guides/realtime-webrtc-warp#connect-to-gpt-live).
+When available, the browser creates a send/receive audio slot and prepares the
+offer while awaiting microphone permission. Both sides use channel 4.
+The broker accepts only that optional ID and sends it as `transport.dcid`.
+The browser attaches the microphone and verifies segment ownership before
+sending the offer. Older servers and peers can use in-band negotiation.
+This uses one WebRTC optimization and needs no browser flags or extra session.
 
 The broker exchanges SDP with [Live WebRTC](https://developers.openai.com/api/docs/guides/voice-webrtc?api=live)
-through `POST /v1/live/sessions`. It selects `gpt-live-1.2`, Calandria,
-client delegation and `store: false`. The app uses one microphone and one
+through `POST /v1/live/sessions`. It selects `gpt-live-1.2`,
+[high speech eagerness](https://developers.openai.com/api/docs/guides/live-conversations#choose-when-to-start-a-reply),
+client delegation and `store: false`. The broker validates all 38
+[Live voices](https://developers.openai.com/api/docs/guides/live-conversations#voice-options)
+against the same catalog as the browser. Account preferences store the tutor
+voice (Calandria by default), course reader, role voice, reading speed and an
+optional switch to use the tutor voice everywhere. Switching back restores
+the separate choices. Clients without these fields retain existing server
+values. Changing a setting never starts audio or restarts a call.
+The app uses one microphone and one
 WebRTC connection. It requests mono input, echo cancellation, noise suppression
 and automatic gain control. Browser support determines the effective settings.
 The connection is ready after `session.started` confirms a valid Live session ID
 and exactly `gpt-live-1.2`. An unsupported provider or model fails startup. The browser still uses the
 `openai-realtime` adapter identifier to preserve existing lesson integrations.
 
-Before translation acceptance and throughout verb practice, Live can
-deliver a reviewed hint or a repeat. A quiet context update carries the
-current hint. An instruction supplies a specific validated line.
-Only matching output transcript fragments can open this player. If a repeat
-and a hint share an opening, the player waits for a distinguishing word. A diverging
-fragment closes it. An append acknowledgment never proves delivery.
-The player follows remote audio energy and transcript activity through the
-end of speech. During a response, two fresh high microphone samples less
-than 180 ms apart can interrupt before server VAD. Sampling speeds up
-after a loud reading and stops between lines. Both VAD and the **Interrupt**
-control mute locally and stop the current line. Track muting happens before
-the microphone reaches Live. Transcript timing is approximate and can lag
-playback. This is a streaming guard and cannot guarantee word-perfect audio.
+### GPT-Live 1.2 conversation and oral assessment
 
-After translation acceptance, oral questions and explanations enable
-[direct Live discussion](https://developers.openai.com/api/docs/guides/live-prompting).
-The app supplies the authored Spanish sentence and the current mode.
-While the assessor works, Live can respond to the learner's speech.
-The app requires an input fragment on the armed turn, increasing output
-timestamps and bounded coaching text. It screens incoming fragments for
-unsafe markup and premature judgments. It never uses this text to grade.
-Streaming checks cannot prove semantic accuracy or withhold words already
-played. Typed questions and explicit hints keep their existing validation.
+The same [Live discussion](https://developers.openai.com/api/docs/guides/live-prompting)
+runs from the first spoken turn through translation, explanation and both
+verb modes. Live starts quietly. The browser includes a curriculum selector
+with its SDP offer. The server verifies the language and reconstructs just
+the displayed verb, reviewed description for the selected photo or Spanish
+sentence and stage. It never copies client instructions into the prompt.
+Later exercise changes use a silent context update. Accepted wording can
+accompany the explanation stage as bounded, untrusted data.
+
+The first substantive Live input caption arms a reply. The first permitted
+output fragment can open the speaker even before the independent assessor
+detects speech or finishes grading. The call indicator follows microphone
+activity and playback. A pending grade or transcription leaves the microphone
+available. Oral assessments never request a line, dictate a fallback or
+replay an interrupted answer. The server-side assessment path remains the
+only source of oral credit. A malformed result settles that attempt as
+uncertain without disconnecting the caller. A transport failure still
+releases the microphone and ends the session.
+
+Live captions use increasing media timestamps for each speaker. The last
+words of a question can arrive during an answer. The player keeps the first
+600 ms of overlap together and also accepts adjacent words up to 600 ms
+apart until another speech onset. Punctuation alone cannot start a second
+reply. The app checks cumulative output for markup,
+premature grading claims, unattempted forms and translation spoilers.
+A learner can discuss a verb form already tried in this exercise. Captions
+cannot certify pronunciation. The checks cannot establish semantic accuracy
+or retract samples that have played.
+
+Live hears interruptions directly. A fresh input caption outside the
+overlap window can close the previous reply. To yield before captions
+arrive, the app needs both a new voice activity detector (VAD) onset and
+at least five fresh mic readings spanning 320 ms within 550 ms. It rejects
+stale samples and decaying peaks. A VAD event or mic noise alone cannot
+close a conversation. A manual interruption remains immediate and sends a
+stop instruction. Directed readings can also stop on two fresh mic peaks.
+
+Both released audio and new captions renew the reply. After 900 ms of
+inactivity the indicator can return to listening. The speaker stays
+authorized through pauses up to 2.6 seconds in the same reply. Both
+intervals account for any held audio. Neither delays a new question.
+Sampling stops between lines.
 
 When Live starts before the end of the learner's turn, the app checks
 microphone activity where supported. If still loud, a running Web Audio
 player can [hold the remote track](https://developers.openai.com/api/docs/guides/voice-server-controls?api=live#check-speech-before-playback)
-for 600 ms. The gate can open on confirmed speech stop or 80 ms of quiet.
-If the gate misses its 550 ms deadline, the app discards the line and
-uses the graded response. New speech, cancellation and navigation
+for up to 600 ms. The gate can open on confirmed speech stop or 80 ms of quiet.
+At release, the delay follows elapsed time plus 35 ms of headroom.
+If the gate misses its 550 ms deadline, the app discards the line. New speech, cancellation and navigation
 disconnect the buffered audio. The HTML speaker stays muted during this
 path. Browsers supporting a jitter buffer target receive a 30 ms preference.
 
@@ -78,26 +122,43 @@ A bare tense label cannot establish structure or contextual meaning.
 This check uses a bounded classification of the independent caption.
 It cannot grant credit, infer pronunciation or create a negative mark.
 It adds no request and runs independently of the discussion player.
-Each turn has one delivery record so a late verdict can settle the grade
-without repeating speech or undoing an interruption. If the verdict
-finishes the exercise, an active reply can finish in the same exercise
-without publishing previous-stage captions into the completion screen.
+When an assessment advances the same sentence, an active reply can finish
+without publishing previous-stage captions into the new stage.
 
-The browser directs all spoken feedback through Live. The same validated
-text can be spoken again at a slower pace. The player accepts only the
-current turn and closes on interruption, navigation or hangup. The assessor
-cannot open or close playback through an audio buffer event. Previously
-recorded lines, browser speech synthesis and alternate speech models are
-not used. See the [Live checks](evidence/2026-12-26-live-1-2.md).
+For an explicit written question or hint, only a validated line can be
+requested through `<say>`. A matching prefix opens the player and divergence
+closes it. An append acknowledgment alone cannot trigger playback.
+Prerecorded lines, browser speech synthesis and alternate speech models are
+excluded from tutor calls. See the [Live checks](evidence/2026-12-26-live-1-2.md).
+
+### Reading study material aloud
+
+Outside calls, the speaker button reads visible study text using a matching
+installed voice by default. Personal drafts, provider corrections and external
+dictionary text stay on the device. Spanish translation prompts stay silent.
+Reading observes the holds for calls, microphone checks and Situations audio.
+It supplies no assessment evidence.
+
+Choosing a Live voice enables on-demand course reading. A preview uses a
+fixed sample in the study language. `POST /api/realtime/read-aloud` accepts
+only a line ID, voice and speed. The ID is the SHA-256 digest of normalized
+course text and its language. The server resolves it against its own index,
+including the photo hints, and rejects unknown IDs and extra properties.
+It requires practice access and checks for outstanding calls. This lets
+students listen from preferences and the library without starting a lesson.
 
 ### French Situations
 
-`POST /api/realtime/situation-speech` accepts a session ID and one authored
-line ID. The broker verifies student access to the active French Situations
-session and checks for outstanding calls. It allows one stream per learner
-and at most eight simultaneous lines per process. Each authorized request
+`POST /api/realtime/situation-speech` accepts a session ID, one authored
+line ID and an optional voice. The broker verifies student access to the
+active French Situations session and checks for outstanding calls.
+
+### Playback and replay
+
+The two speech routes share a limit of one stream per learner and at most
+eight simultaneous lines per process. Each authorized generation
 starts a [Live WebSocket](https://developers.openai.com/api/docs/guides/voice-websockets?api=live)
-with the role's voice and 40 ms frames of silence. No microphone, assessment,
+with the selected voice and 40 ms frames of silence. No microphone, assessment,
 learner reply, credentials or draft accompanies the script.
 
 The server checks the model, audio format and voice before accepting audio.
@@ -105,10 +166,13 @@ It holds the leading samples for a matching caption, streams 24 kHz mono
 PCM16 over a private, non-cacheable response and closes after the expected
 words and a silent tail. A divergence, cancellation, timeout or transport
 failure ends playback without retry. A later caption cannot recall already
-played samples. The stream is bounded to 20 seconds of audio and a 22-second
-server deadline. The browser schedules consecutive blocks on one Web Audio
-clock and cancels pending audio on stop, hiding the page or switching scenes.
-The learner can continue by typing.
+played samples. The limit is 20 seconds of audio, or 32 seconds for readings
+over 150 characters. The server deadline allows two additional seconds.
+The browser resumes Web Audio while connecting and schedules the first
+verified block with a 60 ms lead. Only the last fully played clip per player
+can be repeated immediately with the same script, session, voice and speed.
+The player drops it when the page is hidden or the player is disposed.
+The learner can stop preparation or playback and continue by typing.
 
 ### Oral assessment
 
@@ -133,14 +197,15 @@ ready notification and drops them on a context change, failure or disconnect.
 The assessor cannot play audio into the phone. The Live sideband and assessor
 close with the lease. No microphone audio is recorded by the application.
 
-For a translation or committed verb attempt with open pronunciation targets,
+For a translation or committed verb attempt with open oral targets,
 the phone sends a compact `lesson.assess` message with the exercise mode,
 curriculum ID, captured item, request ID and requested obligations. The
 broker resolves the authoritative lesson and builds the forced function.
 The grader selects a reviewed hint topic for translations and can group
 verb targets that share a verdict and clarity decision. Duplicate, unknown
-or overlapping targets invalidate a group result. A question only supplies
-coaching and cannot award credit.
+or overlapping targets invalidate a group result. A question without attempted work
+cannot award credit. Omitted verb targets stay uncertain, including when
+only example sentences remain.
 
 For other turns the phone sends `lesson.request` with the lesson, stage,
 request kind and only the applicable inputs. The server resolves the
@@ -183,8 +248,7 @@ the current exercise. Revising it or replacing the exercise discards that text.
 The start of a new utterance interrupts playback. A late assessment can still
 update valid obligations but cannot speak over that utterance. An interrupted
 answer releases its question hold, including when synthesis has completed and
-audio is still playing. Sentence stage changes use short local instructions
-for the new stage, with the same speech validation as other coaching.
+audio is still playing. Sentence stage changes update the context silently.
 
 EN-WP-01 owns this recovery implementation of EN-WP-04 after the separately
 dispatched environment failed provisioning. No other task writes `src/voice`,
@@ -218,9 +282,10 @@ callback. Both paths mark the same bounded set of handled utterance IDs without
 creating an extra provider call. All three routes receive this callback. The root
 forwards an unclaimed final live utterance as conversation-only input, so questions
 remain possible after all obligations are accepted. That path creates no learning
-acceptance. Stop/restart invalidates any queued fallback microtask. Microphone
-speech interrupts playback immediately; pause/stop/question intent is interpreted
-after the correlated model response. The visible pause control disconnects immediately.
+acceptance. Stop/restart invalidates any queued fallback microtask. Spoken
+interruptions follow the activity and caption checks above. The correlated
+model response identifies pause, stop and question intent. The visible
+pause control disconnects immediately.
 `Resume call` reconnects the same lesson and releases pause/question intent. Preferences and
 helper changes must never reconnect the adapter.
 
@@ -266,20 +331,13 @@ function. The protocol ignores assistant text preambles and validates the single
 expected function's arguments. Other functions, duplicate calls, malformed
 arguments and mismatched request identifiers fail closed. Existing attempt,
 audio and coaching checks still apply. The function only carries a result; it
-executes no external action and does not trigger a tool continuation. Live voices the validated line independently.
+executes no external action and does not trigger a tool continuation. Live can respond independently.
 
-Hints are requested per level and stage. Before sentence translation acceptance,
-text and speech use the same strict reviewed prompt envelope in
-`src/assessment/coaching-policy.ts`. Rejected wording never reaches playback.
-For a validated oral assessment with an empty or unsuitable coaching line,
-the app can select a local stage cue and check it before speaking.
-The sentence feature uses the same decisions for
-display and explicitly labels authored fallbacks from fixture/legacy adapters.
-This limits free-form model coaching before acceptance; it does not establish
-general semantic safety. Other stages retain conservative lexical checks. Only
-validated coaching text is scheduled for speech. The streaming checks above
-limit drift during Live playback. Sentence explanation receives the
-accepted learner translation in memory and retains valid alternative constructions.
+Explicit hints are requested per level and stage. Before sentence translation
+acceptance, validated written hints and typed question responses use the
+reviewed prompts in `src/assessment/coaching-policy.ts`. Rejected wording
+never reaches directed playback. Fixture or legacy fallbacks are labeled
+in the sentence feature. Spontaneous speech uses the streaming checks above.
 
 ## Local setup and limits
 
@@ -333,6 +391,15 @@ physical mobile support and acoustic/latency quality have not been verified.
 No public deployment, auth system, analytics, CI or database is installed here.
 
 ## Startup failure diagnostics
+
+A lesson allocation conflict can happen before provider setup. The status
+action reads the current lesson and call state. If the start reply was lost
+and no live receipt exists, recovery is scoped to the original start operation
+and session. It cannot finalize a live call or retire another tab's pending
+start. An active or uncertain call requires explicit action. A new start can
+retire a prior open segment only with a matching terminal broker receipt
+under the session lock. Checking never redials the provider. See the
+[Phoenix guide](observability.md) for the corresponding lifecycle spans.
 
 The authenticated readiness endpoint checks configuration presence. A ready
 response does not prove that the provider will accept a call, that credits or

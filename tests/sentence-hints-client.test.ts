@@ -1,6 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sentenceHintFailureMessage } from '../src/features/sentences/use-written-hint';
+import { parseTeachingExample } from '../src/features/sentences/teaching-example';
+
+test('a parallel French example keeps solutions out of every field before rendering or reading aloud', () => {
+  const target = [{ text: 'Le bébé vient de se réveiller.' }];
+  const lesson = {
+    explanation: 'Pensá en lo que acaba de pasar.',
+    example: 'Nous venons de rentrer.', translation: 'Acabamos de volver.',
+    question: '¿Cómo cambiaría el verbo si hablaras de una sola persona?',
+  };
+  assert.deepEqual(parseTeachingExample(lesson, target), lesson);
+  for (const field of Object.keys(lesson)) {
+    assert.equal(parseTeachingExample({ ...lesson, [field]: '¿Le bebe vient de se reveiller?' }, target), null);
+  }
+  for (const change of [{ example: 'Elle vient de se reveiller.' },
+    { translation: 'nous venons de rentrer !' }, { question: '....?' }, { explanation: '12345' }]) {
+    assert.equal(parseTeachingExample({ ...lesson, ...change }, target), null);
+  }
+});
 
 test('written hint errors distinguish access, throttling, configuration, timeout and validated output in Spanish', () => {
   const messages = [

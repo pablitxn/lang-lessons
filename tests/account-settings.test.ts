@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { DEFAULT_SETTINGS, type LearnerSettings } from '../src/contracts';
 import { accountSettingsKey, createAccountSettings, type AccountSettingsApi, type AccountSettingsEnvelope } from '../src/platform/account-settings';
 import { SETTINGS_KEY, loadSettings, parseSettings, saveSettings, type StoragePort } from '../src/platform/settings-store';
+import { resolveVoices, type AppSettings } from '../src/foundation/voice-preferences';
 
 class MemoryStorage implements StoragePort {
   data = new Map<string, string>();
@@ -33,6 +34,58 @@ function fixture(initial: AccountSettingsEnvelope = envelope(settings())) {
   };
   return { storage, api, reads, writes, remote: () => remote, setRemote(value: AccountSettingsEnvelope) { remote = value; } };
 }
+
+test('a stale device cache with an absent pending voice cannot erase another device’s choice', async () => {
+  const f = fixture({ settings: { ...settings(), tutorVoice: 'nira' }, revision: 1 });
+  f.storage.setItem(accountSettingsKey('first'), JSON.stringify({
+    version: 1, accountId: 'first', settings: settings(), dirty: ['tutorVoice'],
+  }));
+  const first = createAccountSettings({ accountId: 'first', api: f.api, storage: f.storage });
+  await first.sync();
+  assert.equal(first.getSnapshot().settings.tutorVoice, 'nira');
+  assert.equal(f.writes.length, 0);
+  first.dispose();
+});
+
+test('one voice follows the tutor without erasing the other choices, across reloads and language changes', async () => {
+  const f = fixture();
+  const open = (accountId: string) => createAccountSettings({ accountId, api: f.api, storage: f.storage });
+  const first = open('first');
+  await first.sync();
+  const choices: AppSettings = { ...settings(), tutorVoice: 'gleam', readingVoice: 'sillage', situationVoice: 'halo', readingSpeed: 'slow' };
+  first.update(choices);
+  first.update({ ...choices, oneVoice: true });
+  await first.sync();
+  first.dispose();
+  const again = open('first');
+  assert.deepEqual(resolveVoices(again.getSnapshot().settings), { tutor: 'gleam', reading: 'gleam', situation: 'gleam', speed: 'slow' });
+  again.update({ ...again.getSnapshot().settings, learningLanguage: 'fr', tutorVoice: 'brise' });
+  await again.sync();
+  assert.equal(resolveVoices(again.getSnapshot().settings).reading, 'brise');
+  again.update({ ...again.getSnapshot().settings, oneVoice: false });
+  await again.sync();
+  assert.deepEqual(resolveVoices(again.getSnapshot().settings), { tutor: 'brise', reading: 'sillage', situation: 'halo', speed: 'slow' });
+  again.dispose();
+  const other = open('other');
+  assert.deepEqual(resolveVoices(other.getSnapshot().settings), { tutor: 'calandria', reading: 'device', situation: 'auto', speed: 'normal' });
+  other.dispose();
+});
+
+test('an offline voice edit merges with a newer remote voice and unrelated preferences', async () => {
+  const f = fixture();
+  const options = { accountId: 'student', storage: f.storage, api: f.api };
+  const offline = createAccountSettings({ ...options, api: { ...f.api, read: async () => { throw Error('offline'); } } });
+  offline.update({ ...settings(), readingVoice: 'quartz', readingSpeed: 'off' });
+  await offline.sync();
+  assert.equal(offline.getSnapshot().syncFailed, true);
+  offline.dispose();
+  const remote: AppSettings = { ...settings({ theme: 'dark' }), tutorVoice: 'noeul', situationVoice: 'sillage' };
+  f.setRemote(envelope(remote, 5));
+  const connected = createAccountSettings(options);
+  await connected.sync();
+  assert.deepEqual(f.remote(), { settings: { ...remote, readingVoice: 'quartz', readingSpeed: 'off' }, revision: 6 });
+  connected.dispose();
+});
 
 test('a concurrent switch to English keeps its compatible lesson when the local pending choice is French only', async () => {
   const french = settings({ learningLanguage: 'fr' });

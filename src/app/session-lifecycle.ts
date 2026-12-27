@@ -1,5 +1,6 @@
 import type { CallSegmentRef, ProgressSink, SessionCommands } from '../contracts';
 import { createExitCoordinator } from '../foundation/exit-coordinator';
+import { ApplicationRequestError } from '../platform/application-client';
 import type { createSessionRuntime } from './session-runtime';
 
 export interface SessionLifecyclePorts {
@@ -28,6 +29,7 @@ export function createSessionLifecycle(runtime: ReturnType<typeof createSessionR
   const update = (patch: Partial<typeof snapshot>) => { snapshot = { ...snapshot, ...patch }; listeners.forEach(listener => listener()); };
   let decision: ((choice: 'cancel' | 'confirm') => void) | null = null;
   let segment: CallSegmentRef | null = null;
+  let unresolvedStart: string | undefined;
   let intervals: { start: string; end: string }[] = [];
   let connectedAt: number | null = null;
   const observe = () => {
@@ -234,9 +236,11 @@ export function createSessionLifecycle(runtime: ReturnType<typeof createSessionR
           return;
         } finally { if (preparation === pending) preparation = null; }
         if (!current() || token !== epoch) return;
+        unresolvedStart = command.operationId;
         const allocation = ports.sessions.startCall(command).then(result => {
           if (result.session.sessionId !== runtime.sessionId || result.segment.sessionId !== runtime.sessionId
             || result.session.status !== 'open') throw new Error('Call start response mismatch.');
+          unresolvedStart = undefined;
           segment = result.segment; intervals = []; connectedAt = null;
           if (!current() || token !== epoch) runtime.stop();
           return segment;
@@ -257,12 +261,49 @@ export function createSessionLifecycle(runtime: ReturnType<typeof createSessionR
           // A failed stop still reaches the outer unresolved-lifecycle fence.
           await endSegment();
         }
-      })().catch(() => { if (current()) update({ error: 'The tutor call could not be started. Session state needs checking.' }); })
+      })().catch(error => {
+        if (!current()) return;
+        if (unresolvedStart && error instanceof ApplicationRequestError) {
+          const known = new Map([
+            [401, 'Your sign-in expired. Sign in again before starting the tutor.'],
+            [403, 'Your account does not have access to tutor calls.'],
+            [404, 'This lesson has changed. Reopen it before starting the tutor again.'],
+            [429, 'Too many requests. Wait a moment before calling the tutor again.'],
+          ]).get(error.status);
+          if (known) { unresolvedStart = undefined; update({ callError: known }); return; }
+          if (error.status === 409) {
+            update({ error: 'The lesson or call changed. Check the current call before trying again.' });
+            return;
+          }
+        }
+        update({ error: segment ? 'The previous call record needs checking before another call.'
+          : 'The tutor call could not be started. Session state needs checking.' });
+      })
         .finally(() => { callOperation = null; if (current()) update({ busy: Boolean(exitOperation), callStarting: false }); });
+      return callOperation;
+    },
+    /** Never treat the absence of a local segment as proof of a server-side stop. */
+    checkCall(check: (operationId?: string) => Promise<'none' | 'active' | 'uncertain' | 'changed'>,
+      restored: (state: 'none' | 'active' | 'uncertain') => void): Promise<void> {
+      if (callOperation) return callOperation;
+      if (!current() || !snapshot.error || snapshot.frozen || snapshot.busy || snapshot.canRetryExit) return Promise.resolve();
+      update({ busy: true });
+      callOperation = (async () => {
+        if (segment) await endSegment();
+        if (!current()) return;
+        const state = await check(unresolvedStart);
+        if (!current()) return;
+        unresolvedStart = undefined;
+        restored(state === 'changed' ? 'none' : state);
+        update({ error: '', callError: state === 'changed' ? 'This lesson has changed. Reopen it before starting the tutor again.' : '' });
+      })().catch(() => {
+        if (current()) update({ error: 'The call status could not be verified. Check it again before calling.' });
+      }).finally(() => { callOperation = null; if (current()) update({ busy: false }); });
       return callOperation;
     },
     stop(): Promise<void> {
       cancelPress();
+      if (snapshot.error && !callOperation) return Promise.resolve();
       epoch++; preparation?.abort(); runtime.pause();
       if (callOperation) return callOperation;
       update({ busy: true, error: '', callError: '' });

@@ -1,7 +1,9 @@
 import { Icon } from '../ui/Icon';
 import { PaperPlane } from '../ui/PaperPlane';
 import { useLessonIntent } from './use-lesson-intent';
-import { useEffect, type ReactNode } from 'react';
+import { VerbOverview } from '../features/verbs/VerbLevels';
+import type { VerbFilter } from '../foundation/verb-levels';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { LearningLanguage, LessonMode } from '../contracts';
 import { LessonDialog } from '../ui/mobile/components';
 import { ResourceDialog } from './resources/ResourceDialog';
@@ -66,6 +68,7 @@ export function LessonCatalog({ language, name, preferredMode, onPrepare, signin
   progress?: ReactNode;
   children?: ReactNode;
 }) {
+  const [filter, setFilter] = useState<VerbFilter>();
   const intent = useLessonIntent(language, signingOut ? undefined : onPrepare);
   const french = language === 'fr';
   const progressTitle = french ? 'Progrès' : 'Progress';
@@ -107,8 +110,9 @@ export function LessonCatalog({ language, name, preferredMode, onPrepare, signin
         triggerText={progressTitle} triggerIcon="progress"
         closeLabel={french ? 'Fermer le suivi des progrès' : 'Close progress'} onHoldChange={noHold}>
         {progress ?? <p>{french ? 'Aucun progrès enregistré pour le moment.' : 'No saved progress is available here yet.'}</p>}
+        <VerbOverview language={language} onFilter={setFilter} />
       </LessonDialog>
-      <ResourceDialog language={language} />
+      <ResourceDialog language={language} filter={filter} onClose={() => setFilter(undefined)} />
     </nav>
   </section>;
 }

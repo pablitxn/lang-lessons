@@ -27,7 +27,7 @@ const verbSession = (language: 'en' | 'fr', mode: 'verb-image' | 'verb-visible' 
   return { voice, session };
 };
 
-test('French verb sessions use pedagogical fields and keep English obligations separate', () => {
+test('both French modes accept a full written round without granting oral completion', () => {
   for (const mode of ['verb-image', 'verb-visible'] as const) {
     const { voice, session } = verbSession('fr', mode);
     try {
@@ -41,14 +41,21 @@ test('French verb sessions use pedagogical fields and keep English obligations s
       assert.equal(labels.length, mode === 'verb-image' ? 10 : 9);
       assert.ok(labels.some(item => item.obligation === 'pronunciation:present'));
       assert.ok(!labels.some(item => item.obligation === 'spelling:past'));
-      for (const form of session.fields) {
-        const answer = getFormGuidance(context.verb, form)!.accepted[0]!;
-        session.edit(form, answer); session.finalize(form, answer);
-        assert.equal(session.getSnapshot().assessment.evidence[`spelling:${form}`]?.status, 'accepted');
+      const remaining = new Set(verbsForLanguage('fr').map(verb => verb.id));
+      while (remaining.size) {
+        const current = session.getSnapshot().assessment.context;
+        if (current.mode === 'sentence') throw new Error('Expected verb context');
+        assert.ok(remaining.delete(current.verb.id), current.verb.id);
+        for (const form of session.fields) {
+          const answer = getFormGuidance(current.verb, form)!.accepted[0]!;
+          session.edit(form, answer); session.finalize(form, answer);
+          assert.equal(session.getSnapshot().assessment.evidence[`spelling:${form}`]?.status, 'accepted');
+        }
+        assert.equal(session.getSnapshot().pictureComplete, mode === 'verb-image');
+        assert.equal(session.getSnapshot().assessment.completed, false, 'written work cannot manufacture oral completion');
+        assert.equal(session.nextVerb(current.exerciseId), true);
       }
-      assert.equal(session.getSnapshot().pictureComplete, mode === 'verb-image');
       assert.equal(voice.connects, 0);
-      assert.equal(session.getSnapshot().assessment.completed, false, 'written work cannot manufacture oral completion');
     } finally { session.dispose(); }
   }
   assert.ok(requiredObligations('verb-image').includes('spelling:past'));
@@ -72,16 +79,17 @@ test('French photo history preserves drafts and exact image across repeated navi
     const restoredContext = restored.getSnapshot().assessment.context;
     assert.equal(restoredContext.mode !== 'sentence' && restoredContext.verb.image.src, saved.photoSrc);
     const seen = new Set<string>();
-    for (let i = 0; i < 25; i++) {
+    const verbs = verbsForLanguage('fr');
+    for (let i = 0; i < verbs.length; i++) {
       const context = session.getSnapshot().assessment.context;
       if (context.mode === 'sentence') throw new Error('Expected verb context');
       assert.ok(context.verb.id.startsWith('fr-'));
       assert.ok(photosForLanguage('fr').some(photo => photo.verbId === context.verb.id && photo.src === context.verb.image.src));
       seen.add(context.verb.id);
-      if (i < 24) assert.equal(session.skip(), true);
+      if (i < verbs.length - 1) assert.equal(session.skip(), true);
     }
-    assert.equal(seen.size, 25);
-    for (let i = 0; i < 24; i++) assert.equal(session.previous(), true);
+    assert.deepEqual(seen, new Set(verbs.map(verb => verb.id)));
+    for (let i = 1; i < verbs.length; i++) assert.equal(session.previous(), true);
     const returned = session.getSnapshot().assessment.context;
     assert.equal(returned.mode !== 'sentence' && returned.verb.image.src, first.verb.image.src);
     assert.equal(session.getSnapshot().drafts.infinitive, 'un brouillon');

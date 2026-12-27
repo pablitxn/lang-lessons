@@ -33,16 +33,19 @@ The small profile avatars use the app's existing credited collection.
 
 The [line inventory](../../../src/content/situation-lines.ts) enumerates the
 34 authored lines, including follow-up questions and alternate endings.
-The player sends only the current session ID and an authored line ID when
-the learner taps **Écouter** or submits a spoken turn. Each playback starts
-a new GPT-Live 1.2 WebSocket session. Brise voices the station, hotel and
-café. Sillage voices the bakery and hair salon. No prerecorded speech ships
+The player sends the current session ID, an authored line ID and an optional
+voice override when the learner taps **Écouter** or submits a spoken turn.
+Each new generation starts a GPT-Live 1.2 WebSocket session. By default,
+Brise voices the station, hotel and café. Sillage voices the bakery and hair salon.
+Learners can change this in **Préférences → Voix**. No prerecorded speech ships
 with the app. A failed request leaves the French text available.
 
 The [broker](../../../server/situation-voice.ts) expands numbers, prices and
 times into French, confirms the model, voice and format, and checks transcript
 fragments against the selected line. It streams mono 24 kHz PCM to the browser
-without caching. New branches should keep their line IDs aligned across the
+without persistent storage. The player can repeat the last completed line
+in memory while the session and voice still match.
+New branches should keep their line IDs aligned across the
 server and client. Extend the spoken number map when introducing new values.
 Check every path with the offline tests. A real listening check requires
 explicit authorization for paid inference.

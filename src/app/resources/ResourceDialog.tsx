@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import type { VerbFilter } from '../../foundation/verb-levels';
 import type { LearningLanguage } from '../../contracts';
 import { Icon } from '../../ui/Icon';
 import { useInterfaceSounds } from '../../ui/interface-sounds-context';
@@ -25,7 +26,7 @@ function getReader(language: LearningLanguage) {
   return request;
 }
 
-function Book({ language, close }: { language: LearningLanguage; close(): void }) {
+function Book({ language, filter, close }: { language: LearningLanguage; filter: VerbFilter | undefined; close(): void }) {
   const [attempt, setAttempt] = useState(0);
   const [book, setBook] = useState<Awaited<ReturnType<typeof loadReader>> | 'error'>();
   useEffect(() => {
@@ -34,7 +35,7 @@ function Book({ language, close }: { language: LearningLanguage; close(): void }
       () => { if (active) setBook('error'); });
     return () => { active = false; };
   }, [language, attempt]);
-  if (book && book !== 'error') return <book.Reader library={book.library} />;
+  if (book && book !== 'error') return <book.Reader library={book.library} initialFilter={filter} />;
   const fr = language === 'fr';
   return <div className="resource-loading" lang={fr ? 'fr' : 'es'}>
     {book === 'error' ? <>
@@ -45,12 +46,21 @@ function Book({ language, close }: { language: LearningLanguage; close(): void }
   </div>;
 }
 
-export function ResourceDialog({ language }: { language: LearningLanguage }) {
+export function ResourceDialog({ language, filter, onClose }: {
+  language: LearningLanguage; filter: VerbFilter | undefined; onClose(): void;
+}) {
   const sounds = useInterfaceSounds();
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const title = language === 'fr' ? 'Ressources' : 'Resources';
+  useEffect(() => {
+    if (filter && !dialog.current?.open) {
+      dialog.current?.showModal();
+      setOpen(true);
+      void sounds?.play('navigate');
+    }
+  }, [filter, sounds]);
   function prepare() {
     if (!networkHints()?.saveData) void getReader(language);
   }
@@ -62,8 +72,8 @@ export function ResourceDialog({ language }: { language: LearningLanguage }) {
       <span>{title}</span>
     </button>
     <dialog id={id} ref={dialog} className="resource-dialog" aria-label={title}
-      onClose={event => { if (!event.currentTarget.open) { void sounds?.play('back'); setOpen(false); } }}>
-      {open && <Book key={language} language={language} close={() => dialog.current?.close()} />}
+      onClose={event => { if (!event.currentTarget.open) { void sounds?.play('back'); setOpen(false); onClose(); } }}>
+      {open && <Book key={language} language={language} filter={filter} close={() => dialog.current?.close()} />}
     </dialog>
   </div>;
 }

@@ -9,6 +9,7 @@ import { Icon } from '../../ui/Icon';
 import { LoadingStatus } from '../../ui/LoadingStatus';
 import { Notice } from '../../ui/Notice';
 import { LessonToolsVisible } from '../../ui/mobile/lesson-tools-context';
+import { PracticeHeading, PracticeMission } from '../../ui/mobile/PracticeGuide';
 import { PictureCue } from './PictureCue';
 import { WordCue } from './WordCue';
 import { VERB_HINTS } from './verb-hints';
@@ -81,6 +82,11 @@ function VerbPractice({ session, practice, settings, sessionControls, rootVoiceE
   const forms = getVerbForms(context.verb);
   const labels = { ...LABELS, participle: french ? 'Participe passé · masculin singulier' : LABELS.participle };
   const text = (english: string, fr: string) => french ? fr : english;
+  const isPicture = context.mode === 'verb-image';
+  const title = isPicture ? text('Find the verb', 'Trouve le verbe') : text('Verb forms', 'Conjugaison');
+  const mission = isPicture
+    ? text('Write all three forms of the verb.', 'Écris les trois formes du verbe.')
+    : text('Write the past tense and past participle of this verb.', 'Conjugue ce verbe avec « je », puis donne son participe passé.');
   const referenceRows = !showTools ? [] : french ? [
     ['Sens', 'Donne le sens du verbe en espagnol.'],
     ['Prononciation', 'Prononce l’infinitif, le présent avec « je » et le participe passé. Entraîne-toi à faire les liaisons.'],
@@ -117,14 +123,23 @@ function VerbPractice({ session, practice, settings, sessionControls, rootVoiceE
       <ReferenceTable language={language} title={text('Verb practice reference', 'Guide de conjugaison')} caption={text('Four complementary ways to practice', 'Quatre façons de s’entraîner')} columns={french ? ['Exercice', 'Consigne'] : ['Work', 'What to do']}
         rows={referenceRows} onHoldChange={session.controller.setPresentationHold} controls={sessionControls} />
     </div>}>
-      <div className={context.mode === 'verb-image' ? 'verbs-workspace verbs-workspace-picture' : 'verbs-workspace'}>
+      <PracticeHeading title={title} language={language} unit="forms" completed={state.acceptedForms} total={session.fields.length} />
+      <div className={isPicture ? 'verbs-workspace verbs-workspace-picture' : 'verbs-workspace'}>
         <div className="verbs-prompt">
-          {context.mode === 'verb-image' ? <PictureCue language={language} key={snapshot.exerciseId} image={context.verb.image} imageRef={picture}
+          {isPicture ? <PictureCue language={language} key={snapshot.exerciseId} image={context.verb.image} imageRef={picture}
             information={pictureInformation(practice.photos, context.verb)} navigation={arrows} onHoldChange={session.controller.setPresentationHold} />
             : <WordCue language={language} key={snapshot.exerciseId} base={getFormGuidance(context.verb, forms[0]!)?.accepted.join(' / ') ?? ''}
-              information={context.verb.language === 'fr' ? context.verb.image.alt : VERB_HINTS[context.verb.id]} navigation={arrows} onHoldChange={session.controller.setPresentationHold} />}
+              information={context.verb.language === 'fr' ? context.verb.examples.infinitive[0]! : VERB_HINTS[context.verb.id]} navigation={arrows} onHoldChange={session.controller.setPresentationHold} />}
+          <PracticeMission language={language}>{mission}</PracticeMission>
         </div>
         <div className="verbs-answers">
+          <div className="practice-response-heading">
+            <h3>{text('Your answers', 'Tes réponses')}</h3>
+            <button type="button" className="practice-skip" onClick={next} data-ready={state.writtenComplete} data-skip-written-check>
+              {state.writtenComplete ? text('Next', isPicture ? 'Suivante' : 'Suivant') : text('Skip', 'Passer')}
+              <Icon name="arrowRight" size={18} />
+            </button>
+          </div>
           {session.fields.map(form => {
             const obligation = `spelling:${form}` as const;
             const record = snapshot.evidence[obligation];

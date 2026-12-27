@@ -19,6 +19,13 @@ test('dictionary index distinguishes repeated forms, ambiguous entries and separ
   assert.equal(lookupVerbInPractice(practice, 'en', 'cut', '')?.verb, verb);
 });
 
+test('French sentence lookup leaves suis ambiguous while recognizing both participles', async () => {
+  const practice = await loadVerbPractice('fr', 'verb-visible');
+  assert.equal(lookupVerbInPractice(practice, 'fr', 'suis', 'Je suis le guide.'), null);
+  assert.equal(lookupVerbInPractice(practice, 'fr', 'été', 'J’ai été guide.')?.verb.id, 'fr-etre');
+  assert.equal(lookupVerbInPractice(practice, 'fr', 'suivi', 'J’ai suivi le guide.')?.verb.id, 'fr-suivre');
+});
+
 for (const language of ['en', 'fr'] as const) {
   test(`${language} preparing a picture preserves the verb order and photo rotations across rounds`, async () => {
     const practice = await loadVerbPractice(language, 'verb-image');

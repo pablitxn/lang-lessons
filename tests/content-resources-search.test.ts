@@ -8,13 +8,27 @@ function expectFirst(library: Library, query: string, id: string) {
   assert.equal(findResources(library, 'terms', query)[0]?.id, id, library.language + ' · ' + query);
 }
 
+const frenchSharedAliases = new Map([
+  ['suis', ['fr-etre', 'fr-suivre']], ['je suis', ['fr-etre', 'fr-suivre']],
+  ['gustar', ['fr-aimer', 'fr-plaire']], ['batir', ['fr-batir', 'fr-battre']],
+]);
+
+function expectVerbMatch(library: Library, query: string, id: string) {
+  const shared = frenchSharedAliases.get(query);
+  if (library.language === 'fr' && shared) {
+    const matches = findResources(library, 'verbs', query).slice(0, 2).map(item => item.id);
+    assert.deepEqual(matches, shared, query);
+    assert.ok(matches.includes(id));
+  } else expectFirst(library, query, id);
+}
+
 for (const library of [english, french]) {
   test(library.language + ' search prioritizes exact titles, accepted forms and Spanish meanings across sections', () => {
     for (const entry of library.resources) {
       expectFirst(library, entry.title, entry.id);
       if (entry.section !== 'verbs') continue;
       const forms = Object.values(entry.verb.forms).flatMap(form => form.accepted);
-      for (const query of [...entry.verb.spanishMeanings, ...forms]) expectFirst(library, query, entry.id);
+      for (const query of [...entry.verb.spanishMeanings, ...forms]) expectVerbMatch(library, query, entry.id);
     }
   });
 
@@ -46,17 +60,18 @@ test('French search accepts the whole conjugation row, individual pronouns and e
   for (const entry of french.resources) {
     if (entry.section !== 'verbs' || entry.verb.language !== 'fr') continue;
     for (const { pronoun, form } of entry.verb.presentConjugation) {
-      expectFirst(french, form, entry.id);
+      expectVerbMatch(french, form, entry.id);
       for (const subject of new Set([pronoun, ...pronoun.split(' / ')])) {
-        const phrase = subject === 'je' && ['ai', 'écris', 'offre', 'ouvre'].includes(form)
+        const phrase = subject === 'je' && /^[aeiouyœ]/u.test(form.normalize('NFD'))
           ? 'j’' + form : subject + ' ' + form;
-        expectFirst(french, phrase, entry.id);
+        expectVerbMatch(french, phrase, entry.id);
       }
     }
   }
   for (const [query, id] of [
     ['j’ai', 'fr-avoir'], ["j'ai", 'fr-avoir'], ['JʼÉCRIS', 'fr-ecrire'], ["J'ouvre.", 'fr-ouvrir'],
     ['je puis', 'fr-pouvoir'], ['VOUS E\u0302TES ?', 'fr-etre'], ['nous recevons', 'fr-recevoir'],
+    ['J’APPRENDS', 'fr-apprendre'], ["j'éteins", 'fr-eteindre'], ['il plait', 'fr-plaire'],
     ['DÛ', 'fr-devoir'], ['il recoit', 'fr-recevoir'], ['«Plus‑que‑parfait»', 'fr-plus-que-parfait'],
   ] as const) expectFirst(french, query, id);
 });

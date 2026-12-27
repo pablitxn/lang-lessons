@@ -1,4 +1,5 @@
-import { DEFAULT_SETTINGS, TENSES, isLessonMode, isAppIcon, isSoundPack, tensesForLanguage, type LearnerSettings, type SoundSettings } from '../contracts';
+import { DEFAULT_SETTINGS, TENSES, isLessonMode, isAppIcon, isSoundPack, tensesForLanguage, type SoundSettings } from '../contracts';
+import { parseVoicePreferences, type AppSettings } from '../foundation/voice-preferences';
 
 export const SETTINGS_KEY = 'lang-lessons.settings.v1';
 export interface StoragePort {
@@ -6,7 +7,7 @@ export interface StoragePort {
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
 }
-function defaults(): LearnerSettings {
+function defaults(): AppSettings {
   return { ...DEFAULT_SETTINGS, difficulty: { ...DEFAULT_SETTINGS.difficulty } };
 }
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -28,10 +29,11 @@ function parseSounds(value: Record<string, unknown>): SoundSettings | null {
   return { soundEnabled, soundPack, soundVolume, navigationSounds, notificationSounds };
 }
 /** Reconstruct allowed fields so extra stored values are never propagated. */
-export function parseSettings(value: unknown): LearnerSettings | null {
+export function parseSettings(value: unknown): AppSettings | null {
   if (!isRecord(value)) return null;
   const sounds = parseSounds(value);
-  if (!sounds) return null;
+  const voices = parseVoicePreferences(value);
+  if (!sounds || !voices) return null;
   const appIcon = Object.hasOwn(value, 'appIcon') ? value.appIcon : DEFAULT_SETTINGS.appIcon;
   if (!isAppIcon(appIcon) || value.schemaVersion !== 1 || typeof value.helpEnabled !== 'boolean'
     || (value.learningLanguage !== undefined && value.learningLanguage !== 'en' && value.learningLanguage !== 'fr')
@@ -42,25 +44,25 @@ export function parseSettings(value: unknown): LearnerSettings | null {
     || !isLevel(value.difficulty.vocabulary)
     || !isLessonMode(value.preferredMode, value.learningLanguage)) return null;
   return {
-    ...sounds,
+    ...sounds, ...voices,
     schemaVersion: 1, learningLanguage: value.learningLanguage === 'fr' ? 'fr' : 'en', helpEnabled: value.helpEnabled, untimedHelp: value.untimedHelp === true,
     difficulty: { grammar: value.difficulty.grammar, vocabulary: value.difficulty.vocabulary },
     preferredMode: value.preferredMode,
-    theme: (value.theme as LearnerSettings['theme'] | undefined) ?? 'system', appIcon,
-    sentenceTense: tensesForLanguage(value.learningLanguage === 'fr' ? 'fr' : 'en').some(tense => tense === value.sentenceTense) ? value.sentenceTense as LearnerSettings['sentenceTense'] : 'all',
+    theme: (value.theme as AppSettings['theme'] | undefined) ?? 'system', appIcon,
+    sentenceTense: tensesForLanguage(value.learningLanguage === 'fr' ? 'fr' : 'en').some(tense => tense === value.sentenceTense) ? value.sentenceTense as AppSettings['sentenceTense'] : 'all',
   };
 }
 export function browserStorage(): StoragePort | undefined {
   try { return window.localStorage; } catch { return undefined; }
 }
-export function loadSettings(storage?: StoragePort): LearnerSettings {
+export function loadSettings(storage?: StoragePort): AppSettings {
   try {
     const raw = storage?.getItem(SETTINGS_KEY);
     if (!raw || raw.length > 4096) return defaults();
     return parseSettings(JSON.parse(raw)) ?? defaults();
   } catch { return defaults(); }
 }
-export function saveSettings(settings: LearnerSettings, storage?: StoragePort): boolean {
+export function saveSettings(settings: AppSettings, storage?: StoragePort): boolean {
   const safe = parseSettings(settings);
   if (!safe || !storage) return false;
   try { storage.setItem(SETTINGS_KEY, JSON.stringify(safe)); return true; } catch { return false; }

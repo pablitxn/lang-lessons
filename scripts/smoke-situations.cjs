@@ -243,7 +243,7 @@ async function run(browser, origin) {
     await page.waitForFunction(() => window.roleFixture.played.some(url => url.startsWith('blob:')));
     assert.equal(await page.evaluate(() => window.roleFixture.tracks[0].readyState), 'ended');
     await layout(page, 'recorded-review');
-    await button(page, /Il y a beaucoup de bruit/).click();
+    await button(page, /^Il y a beaucoup de bruit/).click();
     await page.getByText(/Étape 2 sur 3/).waitFor();
     assert.equal(await page.evaluate(() => window.roleFixture.revoked.some(url => url.startsWith('blob:'))), true);
     await reply(page, 'Y a-t-il un supplément ?');
@@ -253,7 +253,7 @@ async function run(browser, origin) {
     await button(page, /Un café entre amis · Changer/).waitFor();
     await reply(page, 'Salut.');
     await page.getByText('Choisir une formulation pour continuer').click();
-    await button(page, /Ça te dit de prendre un café/).click();
+    await button(page, /^Ça te dit de prendre un café/).click();
     await reply(page, 'Dimanche après-midi.');
     await reply(page, 'En terrasse !');
     assert.match(await page.locator('.role-bubble').innerText(), /dimanche.*terrasse/);

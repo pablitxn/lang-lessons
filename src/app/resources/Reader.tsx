@@ -1,8 +1,13 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { findResources, type Library, type Resource, type Section } from '../../content/resources/library';
+import { filters, levelLabels, useVerbLevels } from '../../features/verbs/VerbLevels';
+import type { VerbFilter } from '../../foundation/verb-levels';
+import { levelCounts, type LevelsSnapshot } from '../../platform/verb-levels';
 import { Icon } from '../../ui/Icon';
+import { useStopReading } from '../../ui/ReadAloud';
 import { useInterfaceSounds } from '../../ui/interface-sounds-context';
 import { Article } from './Article';
+import { VerbTable } from './VerbTable';
 import './reader.css';
 
 interface Visit { id: string; top: number }
@@ -10,7 +15,14 @@ type History = { visits: Visit[]; position: number };
 
 const overview = { en: 'Tabla comparativa', fr: 'Tableau comparatif' };
 
-function Index({ library, selected, visit, visible }: {
+type Filter = VerbFilter | 'all';
+function matches(snapshot: LevelsSnapshot | undefined, id: string, filter: Filter) {
+  return filter === 'all' || (snapshot?.ratings.get(id)?.level ?? 'unrated') === filter;
+}
+
+function Index({ library, selected, visit, visible, snapshot, filter, setFilter, showTable }: {
+  showTable(button: HTMLButtonElement): void;
+  snapshot: LevelsSnapshot | undefined; filter: Filter; setFilter(filter: Filter): void;
   library: Library; selected: Resource | undefined; visit(id: string): void; visible: boolean;
 }) {
   const { language, sections, readerLanguage } = library;
@@ -21,7 +33,13 @@ function Index({ library, selected, visit, visible }: {
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const searching = Boolean(query.trim());
-  const results = useMemo(() => findResources(library, section, query), [library, section, query]);
+  const labels = levelLabels[language];
+  const counts = snapshot?.totals ? levelCounts(snapshot, language) : null;
+  const filtering = !searching && section === 'verbs' && filter !== 'all';
+  const results = useMemo(() => {
+    const found = findResources(library, section, query);
+    return filtering ? found.filter(item => matches(snapshot, item.id, filter)) : found;
+  }, [library, section, query, filtering, snapshot, filter]);
 
   useLayoutEffect(() => {
     if (!searching) setSection(selected?.section ?? 'tenses');
@@ -39,7 +57,7 @@ function Index({ library, selected, visit, visible }: {
         <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6" strokeLinecap="round"/>
       </svg>
       <input ref={input} type="search" aria-label={search} placeholder={fr ? 'Rechercher' : search} value={query}
-        onChange={event => { setQuery(event.target.value); list.current?.scrollTo(0, 0); }}
+        onChange={event => { setQuery(event.target.value); setFilter('all'); list.current?.scrollTo(0, 0); }}
         onKeyDown={event => {
           if (event.nativeEvent.isComposing) return;
           if (event.key === 'Escape' && query) { event.preventDefault(); clear(); }
@@ -54,36 +72,67 @@ function Index({ library, selected, visit, visible }: {
         <button key={key} aria-pressed={section === key} onClick={() => { setSection(key); list.current?.scrollTo(0, 0); }}>
           {sections[key]}
         </button>)}</div>}
+    {filtering && counts && <select className="resource-level-filter" lang={language}
+      aria-label={fr ? 'Filtrer par niveau' : 'Filter by level'} value={filter}
+      onChange={event => { setFilter(event.target.value as Filter); list.current?.scrollTo(0, 0); }}>
+      <option value="all">{labels.all} ({snapshot?.totals?.[language]})</option>
+      {filters.map(level => <option key={level} value={level}>{labels[level]} ({counts[level]})</option>)}
+    </select>}
     <div className="resource-list" ref={list}>
       {!searching && section === 'tenses' && <button className="resource-row resource-overview"
         aria-current={selected ? undefined : 'page'} onClick={() => visit('overview')}>
         <Icon name="learning" size={23} />{overview[language]}
       </button>}
-      {!results.length && <div className="resource-empty">
+      {!results.length && filtering && <div className="resource-empty">
+        <p>{fr ? 'Aucun verbe à ce niveau.' : 'No verbs at this level.'}</p>
+        <button onClick={() => setFilter('all')}>{labels.all}</button>
+      </div>}
+      {!results.length && !filtering && <div className="resource-empty">
         <p>{fr ? 'Essaie un temps, un verbe ou un mot de l’exemple.' : 'Probá con el nombre de un tiempo, un verbo o una palabra del ejemplo.'}</p>
         <button onClick={clear}>{fr ? 'Voir le sommaire' : 'Ver el índice'}</button>
       </div>}
-      {results.map((entry, index) => <div key={entry.id}>
-        {!searching && entry.section === 'tenses' && results[index - 1]?.group !== entry.group && <h4>{entry.group}</h4>}
-        <button className="resource-row" aria-current={entry === selected ? 'page' : undefined} onClick={() => visit(entry.id)}>
-          <span lang={entry.section === 'terms' ? readerLanguage : language}>{entry.title}</span>
-          {searching ? <small>{sections[entry.section]}</small> : entry.section === 'verbs' && <small lang="es">{entry.verb.spanishMeanings[0]}</small>}
-        </button>
-      </div>)}
+      {results.map((entry, index) => {
+        const level = snapshot?.ratings.get(entry.id)?.level;
+        return <div key={entry.id}>
+          {!searching && entry.section === 'tenses' && results[index - 1]?.group !== entry.group && <h4>{entry.group}</h4>}
+          <button className="resource-row" aria-current={entry === selected ? 'page' : undefined} onClick={() => visit(entry.id)}>
+            {level && <span className="verb-level-dot" data-level={level} role="img" aria-label={labels[level]} title={labels[level]} />}
+            <span lang={entry.section === 'terms' ? readerLanguage : language}>{entry.title}</span>
+            {searching ? <small>{sections[entry.section]}</small> : entry.section === 'verbs' && <small lang="es">{entry.verb.spanishMeanings[0]}</small>}
+          </button>
+        </div>;
+      })}
+      {!searching && section === 'verbs' && snapshot && <button type="button" className="verb-table-link"
+        onClick={event => showTable(event.currentTarget)}>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+          <rect x="3" y="4" width="18" height="16" rx="3" /><path d="M3 9h18M3 14.5h18M10 9v11" />
+        </svg>
+        {fr ? 'Tableau des verbes' : 'Tabla de verbos'}
+      </button>}
     </div>
   </nav>;
 }
 
-export function Reader({ library }: { library: Library }) {
+export function Reader({ library, initialFilter }: { library: Library; initialFilter: VerbFilter | undefined }) {
   const sounds = useInterfaceSounds();
   const { language, sections, readerLanguage, resources, byId } = library;
   const fr = language === 'fr';
-  const [history, setHistory] = useState<History>({ visits: [{ id: resources[0]!.id, top: 0 }], position: 0 });
-  const [indexOpen, setIndexOpen] = useState(false);
+  const levels = useVerbLevels();
+  const snapshot = levels?.snapshot;
+  const [tableOpen, setTableOpen] = useState(false);
+  const tableTrigger = useRef<HTMLButtonElement>(null);
+  const [filter, setFilter] = useState<Filter>(initialFilter ?? 'all');
+  const [history, setHistory] = useState<History>(() => {
+    const first = initialFilter && resources.find(item => item.section === 'verbs' && matches(snapshot, item.id, initialFilter));
+    return { visits: [{ id: (first ?? resources[0]!).id, top: 0 }], position: 0 };
+  });
+  const [indexOpen, setIndexOpen] = useState(() => Boolean(initialFilter) && window.matchMedia('(max-width: 740px)').matches);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const current = history.visits[history.position]!;
   const entry = byId.get(current.id);
   const pane = useRef<HTMLElement>(null);
+  const stopReading = useStopReading();
+  useLayoutEffect(() => { stopReading?.(); }, [stopReading, indexOpen, tableOpen]);
 
   // The reader owns its history. It never touches the application's lesson URL.
   function navigate(id?: string, offset = 0) {
@@ -103,6 +152,23 @@ export function Reader({ library }: { library: Library }) {
     pane.current?.focus({ preventScroll: true });
     pane.current?.scrollTo(0, current.top);
   }, [current, indexOpen]);
+  useLayoutEffect(() => {
+    if (!tableOpen && tableTrigger.current) {
+      tableTrigger.current.focus({ preventScroll: true });
+      tableTrigger.current = null;
+    }
+  }, [tableOpen]);
+  function visitVerb(id: string) {
+    tableTrigger.current = null;
+    setTableOpen(false);
+    setFilter('all');
+    navigate(id);
+    if (id === current.id) {
+      const visits = history.visits.slice();
+      visits[history.position] = { id, top: 0 };
+      setHistory({ ...history, visits });
+    }
+  }
   function toggleIndex() {
     void sounds?.play(indexOpen ? 'back' : 'select');
     if (!indexOpen) {
@@ -117,12 +183,14 @@ export function Reader({ library }: { library: Library }) {
   const back = fr ? 'Retour' : 'Atrás';
   const forward = fr ? 'Avancer' : 'Adelante';
   const section = entry?.section ?? 'tenses';
-  const siblings = resources.filter(item => item.section === section);
+  // Keep the open article readable when its new level removes it from the index.
+  const siblings = resources.filter(item => item.section === section
+    && (section !== 'verbs' || item === entry || matches(snapshot, item.id, filter)));
   const position = entry ? siblings.indexOf(entry) : -1;
   const previous = siblings[position - 1];
   const next = siblings[position + 1];
 
-  return <div className="resource-reader" lang={readerLanguage} data-index={indexOpen}>
+  return <div className="resource-reader" lang={readerLanguage} data-index={indexOpen} data-table={tableOpen}>
     <div className="resource-bar">
       <h2 lang={language}><Icon name="reference" size={33} />{title}</h2>
       <button className="resource-toggle" aria-expanded={indexOpen} onClick={toggleIndex}>
@@ -137,10 +205,11 @@ export function Reader({ library }: { library: Library }) {
       </div>
       <form method="dialog"><button lang={language} aria-label={close} title={close}><Icon name="close" size={21} /></button></form>
     </div>
-    <Index library={library} selected={entry} visit={navigate} visible={indexOpen} />
+    <Index library={library} selected={entry} visit={navigate} visible={indexOpen} snapshot={snapshot} filter={filter} setFilter={setFilter}
+      showTable={button => { tableTrigger.current = button; setTableOpen(true); void sounds?.play('navigate'); }} />
     <article ref={pane} className="resource-page" tabIndex={-1} aria-labelledby="resource-title">
       <div key={current.id} className="resource-body">
-        {entry ? <Article library={library} entry={entry} visit={navigate} answer={answers[entry.id]}
+        {entry ? <Article library={library} levels={levels} entry={entry} visit={navigate} answer={answers[entry.id]}
           respond={choice => setAnswers({ ...answers, [entry.id]: choice })} /> : <>
           <h2 id="resource-title">{overview[language]}</h2>
           <div className="ll-table-scroll">
@@ -162,5 +231,7 @@ export function Reader({ library }: { library: Library }) {
         </nav>
       </div>
     </article>
+    {tableOpen && levels && <VerbTable library={library} levels={levels} visit={visitVerb}
+      back={() => { setTableOpen(false); void sounds?.play('back'); }} />}
   </div>;
 }

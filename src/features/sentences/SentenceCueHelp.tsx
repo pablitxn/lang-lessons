@@ -1,21 +1,47 @@
+import { useRef } from 'react';
 import type { LearningLanguage } from '../../contracts';
+import { Icon } from '../../ui/Icon';
+import { ListenButton } from '../../ui/ReadAloud';
 import { InfoTooltip } from '../../ui/mobile/InfoTooltip';
+import { PracticeHint } from '../../ui/mobile/PracticeGuide';
 
 const protectedSurfaces = ['.sentence-cue-help', '.sentences-written-controls', '.sentences-written .ll-spelling', '.ll-dock'] as const;
 
-/** The prompt shares the same floating information control as both verb exercises. */
-export function SentenceCueHelp({ language, hintLanguage, spanish, hint, id, open, setOpen, anchor, setAnchor, disabled = false }: {
-  language: LearningLanguage; hintLanguage: 'es' | 'fr';
+/** A French hint stays attached to its own prompt, even on a short screen. */
+export function SentenceCueHelp({ language, spanish, hint, id, open, setOpen, anchor, setAnchor, disabled = false }: {
+  language: LearningLanguage;
   spanish: string; hint: string; id: string; open: boolean; setOpen(open: boolean): void;
   anchor?: HTMLElement | null; setAnchor?: (anchor: HTMLElement | null) => void; disabled?: boolean;
 }) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  if (language === 'fr') return <div className="ll-cue sentence-cue-help sentence-french-cue"
+    onKeyDown={event => {
+      if (event.key !== 'Escape' || !open) return;
+      event.preventDefault(); event.stopPropagation();
+      trigger.current?.focus({ preventScroll: true });
+      setOpen(false);
+    }}>
+    <div className="sentence-cue-question">
+      <p className="ll-spanish" lang="es">{spanish}</p>
+      <button ref={trigger} type="button" className="ll-button ll-info-button sentences-help-button practice-hint"
+        data-skip-written-check aria-label="Aide à la traduction" aria-expanded={open} aria-controls={open ? id : undefined}
+        aria-describedby={open ? id : undefined} disabled={disabled} onClick={() => setOpen(!open)}>
+        {open ? <><Icon name="close" size={18} />Fermer</> : <PracticeHint language={language} />}
+      </button>
+    </div>
+    {open && <div className="sentence-hint-tooltip" lang="fr">
+      <span role="tooltip" lang="fr" id={id}>{hint}</span>
+      <ListenButton language="fr" text={hint} />
+    </div>}
+  </div>;
   return <div className="ll-cue sentence-cue-help">
     <p className="ll-spanish" lang="es">{spanish}</p>
-    <div className="sentence-cue-information" onPointerEnter={event => { if (event.currentTarget.contains(event.target as Node)) setAnchor?.(null); }}
+    <div className="sentence-cue-information" onPointerMove={event => { if (event.currentTarget.contains(event.target as Node)) setAnchor?.(null); }}
       onFocusCapture={event => { if (event.currentTarget.contains(event.target as Node)) setAnchor?.(null); }}
       onClickCapture={event => { if (event.currentTarget.contains(event.target as Node)) setAnchor?.(null); }}>
-      <InfoTooltip text={hint} label={language === 'fr' ? 'Aide à la traduction' : 'Ayuda para traducir'} language={hintLanguage} id={id} open={open} onOpenChange={setOpen}
-        buttonClassName="sentences-help-button" relatedTriggerSelector=".sentences-error-trigger"
+      <InfoTooltip text={hint} label="Ayuda para traducir" language="es" id={id} open={open} onOpenChange={setOpen}
+        triggerContent={<PracticeHint language={language} />}
+        buttonClassName="sentences-help-button practice-hint" relatedTriggerSelector=".sentences-error-trigger"
         externalAnchor={anchor ?? null} portal placement={anchor ? 'below' : 'above'} anchorBoundarySelector=".sentence-cue-help"
         avoidSelectors={protectedSurfaces} disabled={disabled} />
     </div>

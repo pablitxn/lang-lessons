@@ -4,8 +4,10 @@ import { Notice } from '../ui/Notice';
 import { LoadingStatus } from '../ui/LoadingStatus';
 import { AppIconPicker } from '../ui/AppIconPicker';
 import { SoundPreferences } from '../ui/SoundPreferences';
+import { VoicePreferences } from './VoicePreferences';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { LearnerSettings } from '../contracts';
+import type { AppSettings } from '../foundation/voice-preferences';
 import { getTenseGuide } from '../content/tense-guide';
 import './preferences.css';
 
@@ -67,7 +69,7 @@ const notices = new Map([
 export function Preferences({ settings, onChange: applyChange, onClose, notice, profile, onSignOut, signingOut,
   resumeLearning, syncFailed, onRetrySync }: {
   resumeLearning: boolean; syncFailed: boolean; onRetrySync: () => Promise<void>;
-  settings: LearnerSettings; onChange: (settings: LearnerSettings) => void;
+  settings: AppSettings; onChange: (settings: AppSettings) => void;
   onClose: () => void; notice: string;
   profile?: ReactNode; onSignOut?: (() => void) | undefined; signingOut?: boolean;
 }) {
@@ -83,7 +85,7 @@ export function Preferences({ settings, onChange: applyChange, onClose, notice, 
   const [retrying, setRetrying] = useState(false);
   // A background refresh or a newly seeded account is not a user edit.
   const [edited, setEdited] = useState(resumeLearning);
-  function onChange(next: LearnerSettings) {
+  function onChange(next: AppSettings) {
     setEdited(true);
     applyChange(next);
   }
@@ -227,7 +229,7 @@ export function Preferences({ settings, onChange: applyChange, onClose, notice, 
         {section === 'sounds' && <SoundPreferences settings={settings} onChange={onChange} />}
         {section === 'voice' && <section className="preferences-section" aria-labelledby="microphone-title">
           <h3 id="microphone-title">{localize('Voice', 'Voix')}</h3>
-          <p className="muted">{localize('Calls are optional. You can always practice by writing.', 'Les appels sont facultatifs. Tu peux toujours t’entraîner à l’écrit.')}</p>
+          <VoicePreferences settings={settings} onChange={onChange} />
           <div className="microphone-panel" data-state={checking ? 'checking' : microphoneFailed ? 'warning' : permission}>
             <div className="microphone-symbol"><Icon name="voice" size={40} /></div>
             <div className="microphone-copy">
@@ -267,7 +269,7 @@ export function Preferences({ settings, onChange: applyChange, onClose, notice, 
           <label className="check-label"><input type="checkbox" aria-describedby="help-note" checked={settings.helpEnabled} onChange={event => onChange({ ...settings, helpEnabled: event.target.checked })} />{localize('Offer help after written corrections', 'Proposer de l’aide et vérifier les autres traductions')}</label>
           <p className="muted setting-note" id="help-note">{localize(
             'When enabled, translations that do not match a local example are sent to the tutor for review. Otherwise they stay unchecked.',
-            'Si tu actives cette option, les traductions qui ne correspondent à aucun exemple de l’application sont envoyées au tuteur pour vérification. Sinon, elles restent sans vérification.',
+            'Si tu actives cette option, les traductions que l’application ne reconnaît pas sont envoyées au tuteur IA. Tu peux aussi travailler sans vérification automatique et demander de l’aide pour un seul essai.',
           )}</p>
           <label className="check-label"><input type="checkbox" checked={settings.untimedHelp} onChange={event => onChange({ ...settings, untimedHelp: event.target.checked })} />{localize('Keep sound-help offers available until dismissed', 'Garder l’aide à la prononciation visible jusqu’à ce que tu la fermes')}</label>
         </section>}

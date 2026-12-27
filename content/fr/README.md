@@ -1,8 +1,8 @@
 # French curriculum for Spanish-speaking learners
 
 This pack includes three shared lesson modes and [Situations](situations/README.md),
-a French conversation lesson with five everyday settings. It has 25 useful
-third-group/irregular verbs and 162 sentence prompts across nine constructions.
+a French conversation lesson with five everyday settings. It has 100
+verbs from all three groups and 162 sentence prompts across nine constructions.
 Every construction has two distinct Spanish prompts for each of the nine
 grammar/vocabulary pairs. The levels describe relative task complexity within
 each construction.
@@ -52,31 +52,75 @@ past uses `venir de` + infinitive; negative contrasts do not misrepresent
 and explicit agreement examples. Temporal anchors appear in the visible
 Spanish prompts.
 
-The 247 French answers include multiple formulations for every question,
+The 252 French answers include multiple formulations for every question,
 including inversion and `est-ce que` where appropriate. Alternatives also cover
 gender agreement when Spanish leaves gender open, and the rectified spellings
 `connaitre`, `connaitrai` and `plait`. Written comparison still checks other accents.
+
+The [sentence glossary](sentence-glossary.json) contains original Spanish
+glosses for the French words used in these answers. When adding an answer,
+include any new forms in lowercase with curly apostrophes. Keep elisions
+and hyphenated inversions together.
+
+The [sentence dictionary](sentence-dictionary.json) groups these words by
+lemma. Each entry supplies a French `kind`, an optional `plural`, any
+additional surface `forms` and an ordered list of `senses`. Each sense has a
+French `definition`, an original French `example` and its natural `spanish`
+translation. Use `domain` to distinguish a specialized meaning. Keep examples
+distinct from exercise solutions. The French reading catalog includes each
+lemma and example. The sentence feedback tests check lookup coverage and
+the content of the entries. Context-specific guidance belongs in
+`src/features/sentences/french-glossary.ts`.
+
+Each prompt ID also has a [French hint](sentence-hints.json) for the
+**Un indice** button. Keep it short enough to read aloud and help the learner reason about
+the meaning without revealing the answer or naming the construction. The
+Spanish hint seeds remain separate editorial material.
 
 Sentence practice remains broader than the fixed verb-form inventory. Literary
 passé simple/passé antérieur and subjunctive paradigms are outside this everyday
 practice expansion. The six existing reference examples per verb remain intact.
 
-The inventory is: être, avoir, aller, faire, dire, pouvoir, vouloir, devoir,
+## Verb inventory
+
+The original 25 verbs are être, avoir, aller, faire, dire, pouvoir, vouloir, devoir,
 savoir, voir, venir, tenir, prendre, mettre, lire, écrire, boire, ouvrir, offrir,
 courir, partir, sortir, dormir, recevoir and connaître. The rectified spelling
 connaitre is also accepted in the infinitive field. Sortir explicitly teaches
 être for intransitive movement and avoir for taking an object out. Être itself
-uses avoir in the passé composé. IPA and Spanish sound guides are teaching aids;
-they cannot establish pronunciation correctness without audio.
+uses avoir in the passé composé.
+
+The December 27 expansion adds apprendre, comprendre, répondre, attendre,
+entendre, suivre, vivre, croire, sentir, revenir, devenir, rendre, vendre,
+servir, perdre, plaire, valoir, construire, battre, mordre, fondre, éteindre,
+couvrir, atteindre and reprendre.
+
+The next 50 verbs are parler, aimer, manger, acheter, chercher, trouver,
+demander, donner, regarder, écouter, jouer, travailler, étudier, marcher,
+porter, apporter, préparer, couper, dessiner, commencer, fermer, arriver,
+rester, appeler, envoyer, choisir, finir, réussir, remplir, grandir, réfléchir,
+rougir, nourrir, bâtir, applaudir, conduire, rire, sourire, parcourir, rejoindre,
+enseigner, reconnaître, découvrir, souffrir, craindre, permettre, promettre,
+surprendre, montrer and payer. These include the spelling changes in
+nous mangeons and nous commençons, and the alternative forms paie and paye.
+
+Both verb modes draw from the full set.
+Existing verb IDs, order and photographs are preserved for saved exercises.
+Each new verb adds six translated examples to Resources. Searching for
+`je suis` there returns both être and suivre. Sentence lookup leaves the
+isolated form ambiguous. IPA and Spanish sound guides are teaching aids and
+cannot establish pronunciation correctness without audio.
 
 ## Source and authorship record
 
 The exercises, Spanish explanations, sound guides and translations were authored
 for Lang Lessons. They are not copied dictionary example quotations. French meanings and infinitive IPA were cross-checked against the corresponding
 French Wiktionnaire entries. The authored paradigms and examples also received
-an independent curriculum review. On 2026-10-24 the MediaWiki API returned all 25 live
-revision IDs and wikitext; the pinned URLs, selected source excerpts and content
-hashes are in
+an independent curriculum review. The first 25 entries were retrieved on
+2026-10-24 and the remaining 75 on 2026-12-27. These additions were checked against
+the corresponding Wiktionnaire conjugation tables for present forms, past
+participles, IPA and future stems. Each record retains its own retrieval date.
+The pinned URLs, selected source excerpts and content hashes are in
 [`french.snapshot.json`](../../src/features/verbs/dictionary/french.snapshot.json).
 Raw external pages, audio and third-party photographs from those pages are not
 redistributed.
@@ -107,14 +151,17 @@ not exhaustive. The original English snapshot is unchanged.
 
 ## Verb photograph reuse
 
-[`asset-ledger.json`](asset-ledger.json) maps every French verb to three real local
-photographs already reviewed and shipped with English. It preserves the source
+[`asset-ledger.json`](asset-ledger.json) maps every French verb to three distinct
+real local photographs already reviewed and shipped with English. The 300
+mappings reuse 72 files. Each mapping preserves the source
 asset ID, exact file bytes, source/download/license URLs, creator, attribution,
 original review date and transformations. No generated image, stock subscription,
 new photo download or external runtime request is introduced. Reused files stay
 at their original paths; French context and selection are independent.
 
-Each mapping has its own Spanish context, accessible description and tooltip.
+Each mapping preserves its Spanish context and accessible description.
+The `tooltip_fr` field supplies the visible French clue and the exact text of
+its optional reading. Keep this clue specific to the photograph and verb.
 Abstract states and actions absent from a still photograph are explicitly marked
 as contextual. For example, vouloir describes an imagined desire, offrir uses
 flowers with an explicit gift context, and boire identifies a visible drink

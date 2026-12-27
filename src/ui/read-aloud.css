@@ -1,0 +1,63 @@
+.spoken-text {
+  display: inline-flex;
+  vertical-align: middle;
+  align-items: center;
+  max-width: 100%;
+  gap: 4px;
+}
+.spoken-text > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+button.listen-button {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--primary, #08675f);
+  background: transparent;
+  cursor: pointer;
+  line-height: 1;
+}
+.listen-button::before, .listen-button > svg { grid-area: 1 / 1; }
+.listen-button::before {
+  content: '';
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.listen-button > svg { position: static; width: 18px; height: 18px; }
+.listen-button:where(:enabled):is(:hover, :focus-visible)::before { background: color-mix(in srgb, currentColor 19%, transparent); }
+.listen-button:is([data-reading=loading], [data-reading=playing])::before { background: var(--primary, #08675f); }
+.listen-button:is([data-reading=loading], [data-reading=playing]) > svg { color: var(--primary-ink, white); }
+.listen-button[aria-busy="true"]::before {
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  background: transparent;
+}
+.listen-button[aria-busy="true"] > svg { color: currentColor; width: 15px; height: 15px; }
+@keyframes reading-pending { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: no-preference) {
+  .listen-button[aria-busy="true"]::before { animation: reading-pending .8s linear infinite; }
+}
+.listen-button:disabled { cursor: not-allowed; opacity: .48; }
+.reading-notice {
+  position: fixed;
+  inset: auto 0 max(18px, env(safe-area-inset-bottom));
+  margin: auto;
+  width: max-content;
+  max-width: min(28rem, calc(100vw - 32px));
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 500 .875rem/1.45 var(--font-ui, system-ui, sans-serif);
+  letter-spacing: normal;
+  text-align: left;
+  pointer-events: none;
+}

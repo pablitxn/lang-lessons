@@ -195,8 +195,8 @@ test('sentence tools keep help in the cue and support scoped dictionary and opti
       assert.equal(await dictionaryCard.count(), 0); assert.equal(await rewriteToggle.count(), 0, 'Editing the main translation removes optional practice');
       await lesson.locator('.ll-incorrect').first().waitFor();
       assert.equal(await lesson.locator('[data-gap], .sentences-feedback-label, .sentences-comparison-note').count(), 0);
-      await dictionaryToggle.click();
-      assert.equal(await dictionaryToggle.getAttribute('aria-pressed'), 'false');
+      assert.equal(await dictionaryToggle.count(), 0, 'Revising an accepted answer closes dictionary mode');
+      assert.equal(await lesson.locator('.sentence-dictionary-word').count(), 0);
       const issue = lesson.locator('.sentences-error-trigger').first(); await issue.waitFor();
       assert.equal(await issue.innerText(), 'living', 'Only the exact model-reviewed learner text is annotated');
       const beforeIssue = dictionaryRequests.length; const beforeMarker = await exerciseLayout(page);
@@ -224,6 +224,7 @@ test('sentence tools keep help in the cue and support scoped dictionary and opti
       await page.keyboard.press('Escape'); await hintTooltip.waitFor({ state: 'hidden' });
       hintFailure = undefined;
       await answer.fill("We've been living here since 2020."); await answer.press('Enter'); await rewriteToggle.waitFor();
+      assert.equal(await dictionaryToggle.getAttribute('aria-pressed'), 'false');
       await dictionaryToggle.click();
       await rewriteToggle.click(); assert.equal(await rewriteField.inputValue(), ''); assert.equal(await rewriteResult.count(), 0);
 

@@ -1,29 +1,42 @@
 import { isObject } from './protocol';
-import type { Operation, Outcome, TelemetryReport, TokenUsage } from './telemetry-schema';
+import type { Operation, Outcome, PlaybackEnd, PlaybackPath, PlaybackReport, TelemetryReport, TokenUsage } from './telemetry-schema';
 
+export type PlaybackObserver = (event: 'signal' | PlaybackEnd) => void;
 interface Pending { sequence: number; operation: Operation; startedAt: number; firstOutputMs?: number; responseId?: string; timer: ReturnType<typeof setTimeout> }
 export interface RealtimeTelemetry {
   start(id: string, operation: Operation): void;
   receive(raw: string): void;
+  observe(event: Record<string, unknown>): void;
+  connection(outcome: Outcome, durationMs: number, modelVerified: boolean, bufferAvailable: boolean): void;
+  turn(phase: 'start' | 'stop' | 'reset'): void;
+  playback(path: PlaybackPath, buffered: boolean, holdMs?: number): PlaybackObserver | undefined;
   close(outcome: Outcome): void;
   flush(): Promise<void>;
 }
 /** Only allowlisted numeric metrics leave this module. Provider content is never relayed. */
-export function createRealtimeTelemetry(options: { endpoint: string; receipt: string; fetch: typeof fetch; now?: () => number }): RealtimeTelemetry {
+export function createRealtimeTelemetry(options: { endpoint: string; receipt: string; fetch: typeof fetch; now?: () => number; batch?: boolean }): RealtimeTelemetry {
   const pending = new Map<string, Pending>();
   const seen = new Set<string>();
   const queue: TelemetryReport[] = [];
   const now = options.now ?? (() => performance.now());
   let sequence = 0; let closed = false; let sending: Promise<void> | undefined;
-  const elapsed = (entry: Pending) => Math.max(0, Math.min(600_000, now() - entry.startedAt));
+  let batchTimer: ReturnType<typeof setTimeout> | undefined;
+  let reportedConnection = false;
+  let learner: { startedAt: number; stoppedAt?: number } | undefined;
+  let activePlayback: PlaybackObserver | undefined;
+  const bounded = (ms: number) => Math.max(0, Math.min(600_000, ms));
+  const elapsed = (entry: Pending) => bounded(now() - entry.startedAt);
   function pump() {
-    if (sending) return;
+    clearTimeout(batchTimer);
+    batchTimer = undefined;
+    if (sending || !queue.length) return;
     sending = (async () => {
       while (queue.length) {
-        const report = queue.shift()!;
+        const reports = queue.splice(0, options.batch ? 8 : 1);
+        const payload = reports.length === 1 ? { report: reports[0] } : { reports };
         try {
           await options.fetch(options.endpoint, { method: 'POST', credentials: 'same-origin', keepalive: true,
-            headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ receipt: options.receipt, report }),
+            headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ receipt: options.receipt, ...payload }),
             signal: AbortSignal.timeout(2500) });
         } catch { /* Bounded, best-effort telemetry never changes learning or reconnects voice. */ }
       }
@@ -34,7 +47,9 @@ export function createRealtimeTelemetry(options: { endpoint: string; receipt: st
       if (report.kind !== 'session') return;
       queue.shift();
     }
-    queue.push(report); pump();
+    queue.push(report);
+    if (!options.batch || report.kind === 'session' || queue.length >= 8) pump();
+    else if (!sending) batchTimer ??= setTimeout(pump, 250);
   }
   function finish(id: string, outcome: Outcome, usage?: TokenUsage) {
     const entry = pending.get(id); if (!entry) return;
@@ -43,6 +58,47 @@ export function createRealtimeTelemetry(options: { endpoint: string; receipt: st
       ...(entry.firstOutputMs === undefined ? {} : { firstOutputMs: entry.firstOutputMs }), ...(usage ? { usage } : {}) });
   }
   const telemetry: RealtimeTelemetry = {
+    connection(outcome, durationMs, modelVerified, bufferAvailable) {
+      if (closed || reportedConnection || sequence >= 512) return;
+      reportedConnection = true;
+      enqueue({ kind: 'connection', sequence: ++sequence, outcome, durationMs: bounded(durationMs), modelVerified, bufferAvailable });
+    },
+    turn(phase) {
+      if (closed) return;
+      if (phase === 'reset') learner = undefined;
+      else if (phase === 'start') learner = { startedAt: now() };
+      else if (learner) learner.stoppedAt ??= now();
+    },
+    playback(path, buffered, holdMs) {
+      if (closed || sequence >= 512) return;
+      activePlayback?.('replaced');
+      // Both clocks are local to the same adapter. A provider caption's media
+      // timestamp cannot be subtracted from the assessor's speech-stop event.
+      const turn = learner;
+      learner = undefined;
+      const opened = now();
+      const report: PlaybackReport = { kind: 'turn', sequence: ++sequence, outcome: 'completed', path, buffered,
+        durationMs: turn ? bounded(opened - turn.startedAt) : 0,
+        ...(turn && (turn.stoppedAt === undefined ? { beforeVadStop: true } : { vadToPlaybackMs: bounded(opened - turn.stoppedAt) })),
+        ...(buffered && holdMs !== undefined ? { holdMs } : {}) };
+      // Reuse the existing WebRTC sampler. Keep only the first and last rise
+      // and export one report at the end, even on a silent or aborted line.
+      const observe: PlaybackObserver = event => {
+        if (activePlayback !== observe) return;
+        const elapsedMs = bounded(now() - opened);
+        if (event === 'signal') {
+          report.gateToSignalMs ??= elapsedMs;
+          report.signalSpanMs = elapsedMs - report.gateToSignalMs;
+          return;
+        }
+        activePlayback = undefined;
+        report.openMs = elapsedMs;
+        report.endReason = event;
+        enqueue(report);
+      };
+      activePlayback = observe;
+      return observe;
+    },
     start(id, operation) {
       if (closed || id.length > 256 || seen.has(id) || pending.size >= 16 || sequence >= 512) return;
       seen.add(id);
@@ -52,7 +108,10 @@ export function createRealtimeTelemetry(options: { endpoint: string; receipt: st
     receive(raw) {
       if (closed || raw.length > 1_000_000) return;
       let event: unknown; try { event = JSON.parse(raw); } catch { return; }
-      if (!isObject(event)) return;
+      if (isObject(event)) telemetry.observe(event);
+    },
+    observe(event) {
+      if (closed || typeof event.type !== 'string') return;
       if (event.type === 'input_audio_buffer.speech_started' && typeof event.item_id === 'string') {
         telemetry.start(`audio:${event.item_id}`, 'transcription'); return;
       }
@@ -84,11 +143,12 @@ export function createRealtimeTelemetry(options: { endpoint: string; receipt: st
     },
     close(outcome) {
       if (closed) return; closed = true;
+      activePlayback?.('session');
       const finalOutcome = pending.size > 0 && outcome === 'completed' ? 'incomplete' : outcome;
       for (const id of pending.keys()) finish(id, 'incomplete');
       enqueue({ kind: 'session', outcome: finalOutcome });
     },
-    async flush() { while (sending) await sending; },
+    async flush() { pump(); while (sending) await sending; },
   };
   return telemetry;
 }

@@ -21,6 +21,7 @@ export const MIGRATIONS = [
   { version: '2026-10-19-practice-reentry', source: new URL('./migrations/practice-reentry.sql', import.meta.url) },
   { version: '2026-10-24-learning-language', source: new URL('./migrations/learning-language.sql', import.meta.url) },
   { version: '2026-12-26-french-situations', source: new URL('./migrations/french-situations.sql', import.meta.url) },
+  { version: '2026-12-27-verb-levels', source: new URL('./migrations/verb-levels.sql', import.meta.url) },
 ] as const;
 export async function migrateLearningDatabase(pool: Pool) {
   const migrations = await Promise.all(MIGRATIONS.map(async migration => {

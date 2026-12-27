@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ActivePractice, LearnerSettings, LearningLanguage, LessonMode, ProgressSink, SessionCommands } from '../contracts';
+import type { TutorVoice } from '../foundation/live-model';
 import type { LessonRenderer } from './LessonSession';
 import type { SessionLifecycle } from './session-lifecycle';
 import { useRootExitRegistration } from './navigation-context';
@@ -22,6 +23,7 @@ export interface PersistedSessionServices {
   enter?(input: { mode: LessonMode; language?: LearningLanguage; operationId: string }): Promise<PracticeEntry>;
   current?(signal?: AbortSignal): Promise<ActivePractice | null>;
   reconcileClose?(sessionId: string): Promise<void>;
+  reconcileStart?(sessionId: string, operationId: string): Promise<void>;
   reportCall?(segment: import('../contracts').CallSegmentRef, intervals: readonly { start: string; end: string }[]): Promise<void>;
   prepareSnapshots?(): Promise<WrittenSnapshotStore>;
   progress(sessionId: string, mode?: LessonMode, language?: LearningLanguage, writtenStreamId?: string, snapshots?: WrittenSnapshotStore): SessionProgressBinding | Promise<SessionProgressBinding>;
@@ -46,6 +48,7 @@ export type LessonEntry = ReturnType<typeof beginLessonEntry>;
 /** Enter atomically selects the saved practice before mounting any producer. */
 export function PersistedLesson({ mode, services, arrival, ...props }: {
   arrival?: LessonEntry | undefined;
+  tutorVoice: TutorVoice;
   onRetryExit: () => void;
   mode: LessonMode; services: PersistedSessionServices; settings: LearnerSettings; preferencesOpen: boolean;
   voiceStatusTarget: HTMLElement | null; renderLesson?: LessonRenderer | undefined; fallback: ReactNode;
@@ -129,6 +132,7 @@ export function PersistedLesson({ mode, services, arrival, ...props }: {
 }
 function BoundLesson({ prepared, services, renderLesson: fallbackRenderer, ...props }: {
   onRetryExit: () => void;
+  tutorVoice: TutorVoice;
   prepared: PreparedLesson; services: PersistedSessionServices; mode: LessonMode; settings: LearnerSettings; preferencesOpen: boolean;
   voiceStatusTarget: HTMLElement | null; renderLesson?: LessonRenderer | undefined; fallback: ReactNode;
 }) {
@@ -158,9 +162,15 @@ function BoundLesson({ prepared, services, renderLesson: fallbackRenderer, ...pr
       initialCallState={callState} endRestoredCall={async () => {
         if (!services.reconcileClose) throw new Error('Call cleanup is unavailable');
         await services.reconcileClose(sessionId);
-      }} checkRestoredCall={async () => {
-        const current = await services.current?.();
-        return current?.session.sessionId === sessionId ? current.callState : 'none';
+      }} checkRestoredCall={async startOperationId => {
+        if (!services.current) throw new Error('Call status is unavailable');
+        const current = await services.current(AbortSignal.timeout(10000));
+        if (current?.session.sessionId !== sessionId) return 'changed';
+        if (startOperationId && current.callState === 'none') {
+          if (!services.reconcileStart) throw new Error('Call recovery unavailable');
+          await services.reconcileStart(sessionId, startOperationId);
+        }
+        return current.callState;
       }}
       renderLesson={(mode, lesson) => {
         const bound = { ...lesson, ...(progress.writtenPractice ? { writtenPractice: progress.writtenPractice } : {}), ...(progress.writtenActivity ? { writtenActivity: progress.writtenActivity } : {}), progressSink: progress.sink, canWrite: progress.canWrite, onProgressError: () => { if (!progress.hasQueueError?.()) setSaveFailed(true); } };

@@ -1,14 +1,15 @@
 import type { Pool } from 'pg';
-import { SOUND_FIELDS, type LearnerSettings } from '../../src/contracts';
+import { SOUND_FIELDS } from '../../src/contracts';
+import { VOICE_FIELDS, type AppSettings } from '../../src/foundation/voice-preferences';
 import { parseSettings } from '../../src/platform/settings-store';
 import { authorize, denyUnresolvedGrants, type AccessPolicy, type AuthenticatedIdentity } from './authorization';
 import { exactKeys, requireRevision, RepositoryError, transaction } from '../data/database';
 
-export interface AccountPreferences { readonly settings: LearnerSettings | null; readonly revision: number }
-const preservableFields = ['appIcon', ...SOUND_FIELDS] as const;
+export interface AccountPreferences { readonly settings: AppSettings | null; readonly revision: number }
+const preservableFields = ['appIcon', ...SOUND_FIELDS, ...VOICE_FIELDS] as const;
 
 /** Storage migration can repair legacy browser values; account writes require the complete current shape. */
-export function validateLearnerPreferences(value: unknown): LearnerSettings {
+export function validateLearnerPreferences(value: unknown): AppSettings {
   const fields = ['schemaVersion', 'theme', 'helpEnabled', 'untimedHelp', 'difficulty', 'preferredMode', 'sentenceTense'];
   if (value && typeof value === 'object') {
     for (const key of ['learningLanguage', ...preservableFields]) if (Object.hasOwn(value, key)) fields.push(key);
@@ -50,7 +51,9 @@ export function createLearnerPreferencesRepository(pool: Pool, policy: AccessPol
         // Earlier v1 clients omit newer fields even when changing unrelated preferences.
         if (legacyFields.length && current.rows[0]) {
           const saved = parseSettings(current.rows[0].settings);
-          if (saved) for (const key of legacyFields) Object.assign(settings, { [key]: saved[key] });
+          if (saved) for (const key of legacyFields) {
+            if (Object.hasOwn(saved, key)) Object.assign(settings, { [key]: saved[key] });
+          }
         }
         const revision = expectedRevision + 1;
         await client.query(`INSERT INTO learning_user_preferences(user_id,revision,settings) VALUES ($1,$2,$3)

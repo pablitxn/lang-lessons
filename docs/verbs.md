@@ -29,10 +29,11 @@ hovered, when keyboard-focused, or after a touch reveals the photo controls.
 The expand control follows the same visibility behavior. Keyboard navigation
 retains focus on the corresponding arrow, or Next at the beginning of history.
 
-Both verb modes use shuffled rounds of all 25 verbs, with no repetition within
-a round or immediately across its boundary. Picture mode also keeps a shuffled
-photo bag per verb: each of that verb's photos appears before its bag is refilled.
-With the current three photos per verb, three rounds cover all 75 photographs.
+Both verb modes shuffle the full course inventory of 25 English or 100 French
+verbs without repetition within a round or immediately across its boundary.
+Picture mode keeps a separate shuffled photo bag per verb. Three rounds cover
+each verb's three photographs. The French course can use one photograph for
+different verbs, each with its own contextual clue.
 Photo bags may have different sizes without changing the verb rotation.
 Navigation retains each item's exact photograph, partial drafts and checked
 spelling. Reaching the end appends a new round; revisiting history consumes no
@@ -56,6 +57,25 @@ oral assessment.
 
 The 2026-10-16 integration request and verification receipt below describe the
 original checkpoint; they do not describe the current production interface.
+
+## Personal verb levels
+
+Resources offers optional self-assessment through a badge beside the verb
+title and in the full table at the end of the verb list. Lessons stay focused
+on practice. The three choices are `learn`, `review` and `known`. Choosing
+“Not rated” clears the rating. Progress counts unmarked verbs separately and opens
+the Resources index filtered to the selected level in the current language.
+The reader keeps the current article visible when a change removes it from the
+filtered list. Search spans the whole library and resets the level filter.
+
+The account service exposes GET and POST at `/api/learning/verb-levels`.
+It authorizes the authenticated student and checks the account header against
+the session to catch a changed cookie in another tab. The verb ID determines
+the language. POST accepts `verbId`, `level` and `expectedRevision`. An initial
+write uses revision zero. Clearing saves a null level with the next revision.
+On conflict, the client reloads the authoritative state and leaves the next
+choice to the learner. A rating never advances the deck, creates an exercise
+event or grants written or oral credit.
 
 ## Entry point and ownership
 

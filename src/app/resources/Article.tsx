@@ -4,11 +4,14 @@ import type { Library, Resource } from '../../content/resources/library';
 import type { LessonArticle } from '../../content/resources/types';
 import { frenchPresent } from '../../content/french-present';
 import { Icon } from '../../ui/Icon';
+import { ListenButton, SpokenText } from '../../ui/ReadAloud';
+import { LevelRetry, VerbLevelBadge, type LoadedLevels } from '../../features/verbs/VerbLevels';
 import { Timeline } from './Timeline';
 import './article.css';
 
 interface ArticleProps {
   library: Library;
+  levels: LoadedLevels | null;
   entry: Resource;
   visit(id: string): void;
   answer: number | undefined;
@@ -25,7 +28,9 @@ function prose(text: string, language: LearningLanguage) {
 function HighlightedExample({ language, text, focus }: { language: LearningLanguage; text: string; focus: string }) {
   const start = text.indexOf(focus);
   return <p lang={language} className="resource-quote">
-    {start < 0 ? text : <>{text.slice(0, start)}<mark>{focus}</mark>{text.slice(start + focus.length)}</>}
+    <SpokenText language={language} text={text}>
+      {start < 0 ? text : <>{text.slice(0, start)}<mark>{focus}</mark>{text.slice(start + focus.length)}</>}
+    </SpokenText>
   </p>;
 }
 
@@ -49,7 +54,8 @@ function Correction({ mistake, language }: { mistake: LessonArticle['mistake']; 
     <p className="resource-incorrect" lang={language}><Icon name="cross" size={20} />
       <span className="ll-sr-only" lang={fr ? 'fr' : 'es'}>{fr ? 'Incorrect' : 'Incorrecto'}</span>{line(left, 'del')}</p>
     <p className="resource-correct" lang={language}><Icon name="check" size={20} />
-      <span className="ll-sr-only" lang={fr ? 'fr' : 'es'}>{fr ? 'Correct' : 'Correcto'}</span>{line(rightWords, 'ins')}</p>
+      <span className="ll-sr-only" lang={fr ? 'fr' : 'es'}>{fr ? 'Correct' : 'Correcto'}</span>{line(rightWords, 'ins')}
+      <ListenButton language={language} text={right} /></p>
     <p lang="es">{prose(why, language)}</p>
   </>;
 }
@@ -96,7 +102,6 @@ function VerbGuide({ entry, link }: { entry: Extract<Resource, { section: 'verbs
           Para sacar algo, usá <i lang="fr">avoir</i> como en <i lang="fr">elle a sorti les clés</i> (sacó las llaves).</>
           : verb.language === 'fr' ? <>El auxiliar del <i lang="fr">passé composé</i> es <strong lang="fr">{verb.auxiliary}</strong>.</>
           : 'Compará la forma base, el pasado y el participio en oraciones completas.'}</p>
-        <small lang={language}>{fr ? verb.image.attribution.replace(/^Photo:/, 'Photo :') : verb.image.attribution}</small>
       </div>
     </div>
     <h3>{fr ? 'Formes et prononciation' : 'Formas y pronunciación'}</h3>
@@ -108,28 +113,30 @@ function VerbGuide({ entry, link }: { entry: Extract<Resource, { section: 'verbs
         <dt>{fr && form === 'participle' ? 'Participe passé' : formNames[form]}</dt>
         <dd>
           <div className="resource-sounds">
-            <strong lang={language}>{guidance.accepted.join(' / ')}</strong>
+            <strong lang={language}><SpokenText language={language} text={guidance.accepted.join(' / ')} /></strong>
             <span className="resource-ipa" lang={language + '-fonipa'}>{guidance.ipa}</span>
           </div>
           <p lang="es" className="resource-pronunciation">{guidance.spanishSoundGuide}</p>
-          {getFormExamples(verb, form).map(example => <p className="resource-example" key={example} lang={language}>{example}</p>)}
+          {getFormExamples(verb, form).map(example => <p className="resource-example" key={example} lang={language}>
+            <SpokenText language={language} text={example} />
+          </p>)}
         </dd>
       </div>;
     })}</dl>
     {verb.language === 'fr' && <>
       <h3>Conjugaison au présent</h3>
-      <p lang="fr" className="resource-example">{frenchPresent(verb)}</p>
+      <p lang="fr" className="resource-example"><SpokenText language="fr" text={frenchPresent(verb, 'spoken')}>{frenchPresent(verb)}</SpokenText></p>
     </>}
     <h3>{fr ? 'Le verbe à différents temps' : 'El verbo en distintos tiempos'}</h3>
     <ul className="resource-examples">{examples.map(({ text, tense, translation }) =>
       <li key={text}>{link(tense)}
-        <p className="resource-example" lang={language}>{text}</p>
+        <p className="resource-example" lang={language}><SpokenText language={language} text={text} /></p>
         <p lang="es" className="resource-translation">{translation}</p>
       </li>)}</ul>
   </>;
 }
 
-export function Article({ library, entry, visit, answer, respond }: ArticleProps) {
+export function Article({ library, levels, entry, visit, answer, respond }: ArticleProps) {
   const { language, readerLanguage, byId, resources } = library;
   const fr = language === 'fr';
   function link(id: string) {
@@ -139,7 +146,14 @@ export function Article({ library, entry, visit, answer, respond }: ArticleProps
     </button>;
   }
   const title = <h2 id="resource-title" lang={entry.section === 'terms' ? readerLanguage : language}>{entry.title}</h2>;
-  if (entry.section === 'verbs') return <>{title}<VerbGuide entry={entry} link={link} /></>;
+  if (entry.section === 'verbs') return <>
+    <div className="resource-verb-heading">
+      <div className="resource-lemma">{title}<ListenButton language={language} text={entry.title} /></div>
+      {levels && (levels.snapshot.readFailed ? <LevelRetry language={language} retry={levels.store.refresh} />
+        : <VerbLevelBadge verbId={entry.id} lemma={entry.title} language={language} levels={levels} />)}
+    </div>
+    <VerbGuide entry={entry} link={link} />
+  </>;
   if (entry.section === 'terms') {
     const { term } = entry;
     return <>
@@ -181,7 +195,7 @@ export function Article({ library, entry, visit, answer, respond }: ArticleProps
     <p lang="es">{prose(article.usage, language)}</p>
     <h3>{fr ? 'Exemples en contexte' : 'Ejemplos en contexto'}</h3>
     <ul className="resource-examples">{article.examples.map(([example, translation, note]) =>
-      <li key={example}><p className="resource-example" lang={language}>{example}</p>
+      <li key={example}><p className="resource-example" lang={language}><SpokenText language={language} text={example} /></p>
         <p lang="es" className="resource-translation">{translation}</p><p lang="es">{prose(note, language)}</p>
       </li>)}
     </ul>

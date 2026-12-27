@@ -11,13 +11,14 @@ pronunciation guides and coaching. Switching back restores the English interface
 
 | Existing capability | French implementation |
 | --- | --- |
-| Picture and visible-word verb practice | Separate 25-verb curriculum; infinitive, present je/j’ without the pronoun, masculine singular past participle |
+| Picture and visible-word verb practice | Separate 100-verb curriculum with infinitive, present je/j’ without the pronoun and masculine singular past participle |
 | Real photographs, expansion, preload and history | Reviewed local photograph reuse with French contextual cues and provenance |
 | Typed form checks and sound help | Accent-sensitive NFC comparison, IPA and Spanish pronunciation guidance |
 | Oral meaning, pronunciation and original sentences | French-specific rubric, independent audio evidence, stale-attempt rejection |
 | Reference and completion dictionary | Full present conjugation, auxiliary/agreement notes, attributed French entries |
 | Sentence translation, tense and explanation | Nine French constructions, Spanish prompts, all nine difficulty pairs per construction |
 | Written hints and tutor | Spanish coaching, canonical session language and no-answer-leak policy |
+| Personal verb levels | Per-student self-assessment in resource articles and the full verb table, with level filters in Progrès and Ressources |
 | Account preferences | Persistent learningLanguage, legacy English default and field-level offline merging |
 | Drafts, photos and progress | Canonical account + mode + language sessions; existing IndexedDB scope retained |
 | Professor views and feedback | Language attribution on sessions/results and Spanish French feedback |
@@ -62,7 +63,8 @@ reviewed language-aware rollback; do not delete or relabel learner history.
 ## Verification
 
 Run `npm run check` for behavior, content, type and production build checks.
-Run `node scripts/smoke-french.cjs 5174` and `node scripts/smoke-situations.cjs 5174`
+Run `node scripts/smoke-french.cjs 5174`, `node scripts/smoke-verb-levels.cjs 5174`
+and `node scripts/smoke-situations.cjs 5174`
 against a running development app with the supplied Playwright/Chrome tooling.
 The browser helpers exercise actual rendering with simulated authenticated
 service responses and no provider allocation. Real SQL

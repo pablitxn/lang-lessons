@@ -79,6 +79,17 @@
   padding: 7px 16px;
   gap: .62em;
 }
+.role-listen[aria-busy="true"] .role-icon {
+  box-sizing: border-box;
+  border: 2px solid;
+  border-right-color: transparent;
+  border-radius: 50%;
+  padding: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .role-listen[aria-busy="true"] .role-icon { animation: role-preparing .9s linear infinite; }
+}
+@keyframes role-preparing { to { transform: rotate(1turn); } }
 .role-conversation .role-bubble {
   position: relative;
   margin-top: 14px;
@@ -142,6 +153,8 @@
 }
 .role-hint details, .role-guidance details { margin-top: 8px; }
 .role-meanings { display: grid; gap: 8px; margin-block: 8px; }
+.role-example { display: flex; align-items: center; gap: 6px; }
+.role-example .role-choice { flex: 1; min-width: 0; }
 .situations summary { color: var(--primary); }
 .role-hint details p, .role-choice, .role-interim { font: 520 1.0625rem/1.45 var(--font-reading); }
 .role-form .role-guidance, .role-conversation .role-guidance { border-left: 3px solid var(--gold); }

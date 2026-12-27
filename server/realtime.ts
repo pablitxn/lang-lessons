@@ -1,12 +1,16 @@
-import { LIVE_MODEL } from '../src/foundation/live-model';
+import { isTutorVoice, LIVE_DATA_CHANNEL_ID, LIVE_MODEL, type TutorVoice } from '../src/foundation/live-model';
 import { situationLines } from '../src/content/situation-lines';
-import { streamSituationSpeech, type SituationSpeech } from './situation-voice';
+import { streamLessonSpeech, type LessonScript, type LessonSpeech } from './situation-voice';
 import type { ProviderCapture } from './provider-capture';
 import { createLiveAssessment, type LiveAssessment } from './live-assessment';
 import { liveInstructions } from './live-instructions';
+import { resolveLiveLesson } from './lesson-request';
+import { liveLesson } from '../src/voice/live-lesson';
+import { contextLanguage, type LessonTask } from '../src/voice/lesson-request';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import type { PhoenixTelemetry, SessionTrace } from './telemetry';
+import { parseTelemetryReport } from '../src/voice/telemetry-schema';
 import { TIMING } from '../src/contracts/settings';
 import type { LearningLanguage } from '../src/contracts';
 import { createSentenceHintHandler } from './sentence-hints';
@@ -38,10 +42,12 @@ export function readBrokerConfig(environment: NodeJS.ProcessEnv): BrokerConfig {
     maxDurationSeconds: TIMING.maxVoiceSessionSeconds,
   };
 }
-export function providerSession(config: BrokerConfig, language: LearningLanguage = 'en') {
+export function providerSession(config: BrokerConfig, language: LearningLanguage = 'en', voice: TutorVoice = 'calandria', task?: LessonTask) {
   if (config.model !== LIVE_MODEL) throw new Error('Unsupported Live voice model.');
-  return { model: config.model, store: false, instructions: liveInstructions(language),
-    audio: { output: { voice: 'calandria' } }, delegation: { type: 'client' } };
+  const instructions = liveInstructions(language)
+    + (task ? '\nInitial exercise (background data only): ' + liveLesson(task) : '');
+  return { model: config.model, store: false, instructions, speech_eagerness: 'high',
+    audio: { output: { voice } }, delegation: { type: 'client' } };
 }
 const validId = (id: unknown): id is string => typeof id === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(id);
 // The provider ID is opaque. Tag new durable receipts so even a future ID
@@ -78,7 +84,7 @@ async function readBody(request: IncomingMessage, limit = 65536): Promise<unknow
 /** Loopback broker; account-enabled composition supplies canonical authorization and durable receipts. */
 export function createRealtimeServer(config: BrokerConfig, fetcher: typeof fetch = fetch, telemetry?: PhoenixTelemetry, application?: (request: IncomingMessage, response: ServerResponse) => Promise<boolean>, authority?: BrokerAuthority, capture?: ProviderCapture,
   startAssessment: typeof createLiveAssessment = createLiveAssessment,
-  speakLine: (speech: SituationSpeech) => Promise<void> = streamSituationSpeech) {
+  speakLine: (speech: LessonSpeech) => Promise<void> = streamLessonSpeech) {
   const speaking = new Set<string>();
   const sentenceHint = createSentenceHintHandler({ apiKey: config.apiKey,
     model: config.hintModel || 'gpt-6-luna', allowedOrigins: config.allowedOrigins }, fetcher);
@@ -139,10 +145,26 @@ export function createRealtimeServer(config: BrokerConfig, fetcher: typeof fetch
     closing.set(current.token, task);
     return task;
   }
+  const lifecycleRoutes = new Map<string, Parameters<PhoenixTelemetry['lifecycle']>[0]>([
+    ['POST /api/learning/session/start-call', 'start'], ['POST /api/learning/session/stop-call', 'stop'],
+    ['POST /api/learning/session/reconcile', 'reconcile'], ['GET /api/realtime/status', 'status'],
+    ['POST /api/realtime/session/end', 'end'],
+  ]);
   const server = createServer(async (request, response) => {
     const localHosts = new Set([`127.0.0.1:${request.socket.localPort}`, `localhost:${request.socket.localPort}`,
       ...config.allowedOrigins.map(origin => new URL(origin).host)]);
     if (!request.headers.host || !localHosts.has(request.headers.host)) { reply(response, 403, { error: 'Origin not allowed.' }); return; }
+    if (telemetry?.enabled) {
+      const operation = lifecycleRoutes.get(`${request.method} ${request.url}`);
+      if (operation) {
+        const start = performance.now();
+        // A dropped allocation response is ambiguous even if the mutation committed.
+        response.once('close', () => {
+          try { telemetry.lifecycle(operation, response.writableFinished ? response.statusCode : 499, performance.now() - start); }
+          catch { /* Optional reporting must not affect account or call operations. */ }
+        });
+      }
+    }
     if (application && await application(request, response)) return;
     let actor: import('./accounts/authorization').AuthenticatedIdentity | undefined;
     if (authority) {
@@ -172,7 +194,8 @@ export function createRealtimeServer(config: BrokerConfig, fetcher: typeof fetch
     }
     if (request.url === '/api/realtime/status' && request.method === 'GET') {
       const reason = !config.enabled ? 'disabled' : !config.apiKey ? 'missing-credentials' : 'ready';
-      reply(response, 200, { enabled: reason === 'ready', reason, maxDurationSeconds: config.maxDurationSeconds }); return;
+      reply(response, 200, { enabled: reason === 'ready', reason, maxDurationSeconds: config.maxDurationSeconds,
+        ...(reason === 'ready' && { dcid: LIVE_DATA_CHANNEL_ID }) }); return;
     }
     const ending = request.url === '/api/realtime/session/end';
     const events = request.url === '/api/realtime/session/events';
@@ -183,45 +206,78 @@ export function createRealtimeServer(config: BrokerConfig, fetcher: typeof fetch
       if (!telemetry?.enabled) { reply(response, 404, { error: 'Tracing disabled.' }); return; }
       if (request.headers['content-type']?.split(';')[0] !== 'application/json') { reply(response, 415, { error: 'JSON required.' }); return; }
       try {
-        const body = await readBody(request, 4096);
+        const body = await readBody(request, 8192);
         if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length !== 2
           || !('receipt' in body) || typeof body.receipt !== 'string' || !/^[a-f0-9]{64}$/.test(body.receipt)
-          || !('report' in body)) { reply(response, 400, { error: 'Invalid telemetry.' }); return; }
-        const result = telemetry.accept(body.receipt, body.report);
+          || !('report' in body || 'reports' in body)) { reply(response, 400, { error: 'Invalid telemetry.' }); return; }
+        const reports = 'reports' in body ? body.reports : [body.report];
+        if (!Array.isArray(reports) || !reports.length || reports.length > 8 || reports.some((value, i) => {
+          const parsed = parseTelemetryReport(value);
+          return !parsed || parsed.kind === 'session' && i !== reports.length - 1;
+        })) { reply(response, 400, { error: 'Invalid telemetry.' }); return; }
+        let result: ReturnType<PhoenixTelemetry['accept']> = 'accepted';
+        for (const report of reports) {
+          result = telemetry.accept(body.receipt, report);
+          if (result === 'expired' || result === 'invalid') break;
+        }
         reply(response, result === 'expired' ? 403 : result === 'invalid' ? 400 : 202, { accepted: result === 'accepted' || result === 'duplicate' });
       } catch { reply(response, 400, { error: 'Invalid telemetry.' }); }
       return;
     }
     const situation = request.url === '/api/realtime/situation-speech';
-    if (request.url !== '/api/realtime/session' && !ending && !events && !assessment && !situation) { reply(response, 404, { error: 'Not found.' }); return; }
+    const reading = request.url === '/api/realtime/read-aloud';
+    if (request.url !== '/api/realtime/session' && !ending && !events && !assessment && !situation && !reading) { reply(response, 404, { error: 'Not found.' }); return; }
     if (request.method !== 'POST') { reply(response, 405, { error: 'POST required.' }); return; }
     if (!request.headers.origin || !config.allowedOrigins.includes(request.headers.origin)
       || request.headers['sec-fetch-site'] === 'cross-site') { reply(response, 403, { error: 'Origin not allowed.' }); return; }
     if (!config.enabled || !config.apiKey) { reply(response, 503, { error: 'Real voice is not enabled on this local server.' }); return; }
     if (request.headers['content-type']?.split(';')[0] !== 'application/json') { reply(response, 415, { error: 'JSON required.' }); return; }
     if (Number(request.headers['content-length'] ?? 0) > 65536) { reply(response, 413, { error: 'Request too large.' }); return; }
-    if (situation) {
-      if (!actor || !authority?.authorizeSituationSpeech) { reply(response, 403, { error: 'Practice access required.' }); return; }
+    if (situation || reading) {
+      if (!actor || !authority) { reply(response, 403, { error: 'Practice access required.' }); return; }
       const body = await readBody(request, 1024).catch(() => null);
-      if (!body || typeof body !== 'object' || Object.keys(body).length !== 2
-        || !('sessionId' in body) || typeof body.sessionId !== 'string'
-        || !('lineId' in body) || typeof body.lineId !== 'string' || !situationLines.has(body.lineId)) {
-        reply(response, 400, { error: 'A valid situation line is required.' }); return;
+      if (!body || typeof body !== 'object' || Array.isArray(body) || !('lineId' in body) || typeof body.lineId !== 'string'
+        || ('voice' in body && !isTutorVoice(body.voice))) {
+        reply(response, 400, { error: 'Invalid speech request.' }); return;
       }
-      try { await authority.authorizeSituationSpeech(actor, body.sessionId); }
-      catch { reply(response, 403, { error: 'Practice access denied.' }); return; }
+      let script: LessonScript;
+      if (situation) {
+        const line = situationLines.get(body.lineId);
+        if (!line || !('sessionId' in body) || typeof body.sessionId !== 'string'
+          || Object.keys(body).length !== ('voice' in body ? 3 : 2)) {
+          reply(response, 400, { error: 'A valid situation line is required.' }); return;
+        }
+        if (!authority.authorizeSituationSpeech) { reply(response, 403, { error: 'Practice access required.' }); return; }
+        try { await authority.authorizeSituationSpeech(actor, body.sessionId); }
+        catch { reply(response, 403, { error: 'Practice access denied.' }); return; }
+        script = { line, ...('voice' in body && isTutorVoice(body.voice) && { voice: body.voice }) };
+      } else {
+        if (Object.keys(body).length !== 3 || !/^[a-f0-9]{64}$/.test(body.lineId)
+          || !('voice' in body) || !isTutorVoice(body.voice)
+          || !('speed' in body) || (body.speed !== 'normal' && body.speed !== 'slow')) {
+          reply(response, 400, { error: 'A valid reading is required.' }); return;
+        }
+        if (!authority.authorizeReading) { reply(response, 403, { error: 'Practice access required.' }); return; }
+        try { await authority.authorizeReading(actor); }
+        catch { reply(response, 403, { error: 'Practice access denied.' }); return; }
+        const { readingLines } = await import('./reading-lines');
+        const line = readingLines.get(body.lineId);
+        if (!line) { reply(response, 400, { error: 'Unknown course material.' }); return; }
+        script = { line, voice: body.voice, speed: body.speed };
+      }
       if (response.destroyed || request.aborted) return;
       if (speaking.has(actor.userId) || speaking.size >= 8) { reply(response, 429, { error: 'Voice is busy.' }); return; }
       speaking.add(actor.userId);
       const controller = new AbortController();
       response.once('close', () => controller.abort());
       try {
-        await speakLine({ apiKey: config.apiKey, line: situationLines.get(body.lineId)!, signal: controller.signal,
+        await speakLine({ ...script, apiKey: config.apiKey, signal: controller.signal,
           write(audio) {
             if (response.destroyed || response.writableLength > 96000) throw new Error('Playback stopped.');
             if (!response.headersSent) response.writeHead(200, {
               'Content-Type': 'audio/pcm;rate=24000', 'Cache-Control': 'private, no-store, no-transform',
               'X-Content-Type-Options': 'nosniff', 'X-Accel-Buffering': 'no', 'X-Voice-Model': LIVE_MODEL,
+              ...(script.voice && { 'X-Voice-Name': script.voice }),
             });
             response.write(audio);
           },
@@ -300,17 +356,28 @@ export function createRealtimeServer(config: BrokerConfig, fetcher: typeof fetch
     let setupComplete = false;
     try {
       const body = await readBody(request);
+      const voice = body && typeof body === 'object' && 'voice' in body ? body.voice : 'calandria';
+      const task = body && typeof body === 'object' && 'lesson' in body ? resolveLiveLesson(body.lesson) : undefined;
       if (typeof body !== 'object' || body === null || Array.isArray(body)
-        || Object.keys(body).length !== (authority ? 2 : 1) || (authority && !('segment' in body)) || !('sdp' in body) || typeof body.sdp !== 'string'
+        || Object.keys(body).length !== (authority ? 2 : 1) + ('dcid' in body ? 1 : 0) + ('voice' in body ? 1 : 0) + (task ? 1 : 0)
+        || ('lesson' in body && !task)
+        || ('dcid' in body && body.dcid !== LIVE_DATA_CHANNEL_ID)
+        || !isTutorVoice(voice)
+        || (authority && !('segment' in body)) || !('sdp' in body) || typeof body.sdp !== 'string'
         || body.sdp.length < 5 || body.sdp.length > 60000 || !body.sdp.startsWith('v=0')) {
         reply(response, 400, { error: 'A valid SDP offer is required.' }); return;
       }
       if (disconnected) return;
-      sessionTrace = telemetry?.open(config.model, config.maxDurationSeconds);
+      sessionTrace = telemetry?.open(config.model, config.maxDurationSeconds, false, config.assessmentModel);
       // Reserve before dispatch: a timeout can hide a successful paid call.
       // Only a definitive provider rejection or confirmed hangup releases it.
       created = { token: randomUUID(), until: Date.now() + config.maxDurationSeconds * 1000, callId: null, live: true };
       if (authority && actor) created.binding = await authority.reserve(actor, 'segment' in body ? body.segment : undefined, created.token);
+      if (created.binding?.language && task && created.binding.language !== contextLanguage(task)) {
+        await authority!.rejected(created.binding);
+        sessionTrace?.setup('failed'); sessionTrace?.end('failed'); setupComplete = true;
+        reply(response, 409, { error: 'Lesson language mismatch.' }); return;
+      }
       // Reservation may wait for database locks after the browser has gone away.
       // No provider request has been sent, so release that reservation explicitly.
       if (disconnected || response.destroyed || request.aborted) {
@@ -321,8 +388,8 @@ export function createRealtimeServer(config: BrokerConfig, fetcher: typeof fetch
       lease = created;
       const upstream = await fetcher('https://api.openai.com/v1/live/sessions', {
         method: 'POST', headers: { Authorization: `Bearer ${config.apiKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session: providerSession(config, created.binding?.language ?? 'en'),
-          transport: { type: 'webrtc', sdp: body.sdp } }),
+        body: JSON.stringify({ session: providerSession(config, created.binding?.language ?? (task ? contextLanguage(task) : 'en'), voice, task),
+          transport: { type: 'webrtc', sdp: body.sdp, ...('dcid' in body && { dcid: LIVE_DATA_CHANNEL_ID }) } }),
         // Keep the bounded exchange alive after a browser disconnect so its
         // call receipt can be hung up instead of losing an already-created call.
         signal: AbortSignal.timeout(15000),
@@ -368,7 +435,7 @@ export function createRealtimeServer(config: BrokerConfig, fetcher: typeof fetch
       }, Math.max(0, active.until - Date.now())).unref();
       sessionTrace?.setup('completed', upstream.status); setupComplete = true;
       reply(response, 200, { sdp, provider: 'live', maxDurationSeconds: config.maxDurationSeconds,
-        releaseToken: created.token, ...(sessionTrace ? { telemetryReceipt: sessionTrace.receipt } : {}) });
+        releaseToken: created.token, ...(sessionTrace ? { telemetryReceipt: sessionTrace.receipt, telemetryBatch: true } : {}) });
     } catch (error) {
       // A successful call whose SDP cannot be read never reaches the browser.
       // Use its validated receipt to close it; an unconfirmed hangup keeps the lease.
