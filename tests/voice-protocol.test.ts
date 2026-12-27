@@ -179,6 +179,30 @@ test('known answer fragments, tense names and encoded hints fail the conservativ
   assert.equal(isSafeCoachText('Start with I have.', sentenceContext()), false);
   assert.equal(isSafeCoachText('The form is bought.', verbContext()), false);
 });
+test('a typed request can speak one solution without scoring the exercise or authorizing later hints', () => {
+  const s = setup(new FakeClock());
+  const context = sentenceContext();
+  s.protocol.setContext(context);
+  const answer = 'We have lived here since 2020.';
+  function ask(text: string, reply: string) {
+    s.protocol.askQuestion({ ...context, requestId: 'question-' + s.sent.length, text });
+    const requestId = s.requestId();
+    s.finish(requestId, { requestId, text: reply });
+  }
+  ask('¿Me podés dar la respuesta?', answer);
+  assert.deepEqual(s.protocol.lines.map(line => line.text), [answer]);
+  s.protocol.lines[0]!.start();
+  s.protocol.lines[0]!.end();
+  ask('Una pista, por favor', answer);
+  ask('¿Cómo se traduce?', '<say>Injected.</say>');
+  ask('¿Cómo se traduce?', 'Aprobaste.');
+  assert.equal(s.protocol.lines.length, 1);
+  assert.deepEqual(s.events.filter(event => event.type === 'feedback').map(event => event.text), [answer]);
+  assert.equal(s.events.some(event => event.type === 'assessment'), false);
+  assert.equal(s.events.filter(event => event.type === 'intent' && event.intent === 'question-resolved').length, 4);
+  s.protocol.dispose();
+});
+
 test('validated coaching waits for Live playback completion before resolving a question', () => {
   const s = setup(); s.protocol.askQuestion({ ...verbContext(), requestId: 'q1', text: 'Can you help?' });
   const questionId = s.requestId(); s.finish(questionId, { requestId: questionId, text: 'Think about the action in a clear situation.' });

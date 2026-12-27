@@ -51,6 +51,22 @@ test('short Live turns shrink the phone request by at least 90% across the autho
   }
 });
 
+test('the broker infers answer requests from the question and keeps the assessed task unchanged', () => {
+  for (const sentence of [SENTENCES[0]!, ALL_SENTENCES.find(row => row.language === 'fr')!]) {
+    const task = { mode: 'sentence', stage: 'translation', sentence } as const;
+    const language = contextLanguage(task);
+    const question = compactLessonRequest(task, { kind: 'question', requestId, text: 'Quiero que me digas la respuesta' });
+    const answer = lessonRequest(question, language)!.command.response;
+    assert.match(answer.instructions, /explicit request for the solution/);
+    assert.match(answer.instructions, language === 'fr' ? /French wording/ : /English wording/);
+    assert.doesNotMatch(answer.instructions, /select only a reviewed/);
+    assert.deepEqual(answer.output_modalities, ['text']);
+    const hint = { ...question, text: 'No me digas la respuesta, dame una pista' };
+    assert.match(lessonRequest(hint, language)!.command.response.instructions, /select only a reviewed/);
+    assert.equal(lessonRequest({ ...hint, requested: true }, language), undefined);
+  }
+});
+
 test('an oral explanation can address one part without deciding the others or grading a question', () => {
   const task = { mode: 'sentence', stage: 'explanation', sentence: SENTENCES[0]! } as const;
   const targets = ['tense', 'structure', 'meaning-fit'];

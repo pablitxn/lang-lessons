@@ -88,6 +88,16 @@ can include pauses. The player samples inbound WebRTC energy or the output
 of a released Web Audio hold about every 50 ms. Both fields can be absent
 when no signal was observed. These measurements cannot establish what came
 out of a physical speaker. No audio levels, captions or mic samples are sent.
+
+On browsers with inbound audio statistics, compare `app.playback.packets_received`,
+`packets_lost`, `concealed_samples` and `max_jitter_ms` under that same prefix.
+The first three are counter changes between samples while the speaker is
+open, including quiet time. A reset starts a new baseline. A missing field
+means there were insufficient observations. Concealed samples are a count of
+samples synthesized by the receiver. A loss or jitter spike can help explain
+a broken-up reply but cannot establish what the listener heard. No additional
+polls, raw WebRTC reports or network identifiers are sent.
+
 A verdict that the provider marked completed but the client could not
 validate appears as an incomplete assessment. It leaves the attempt uncertain.
 Use the numeric durations for latency analysis. Span placement in the

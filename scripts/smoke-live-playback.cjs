@@ -19,6 +19,7 @@ const origin = 'http://127.0.0.1:' + port;
       const { createRealtimeProtocol } = await import('/src/voice/protocol.ts');
       const { holdSpeech } = await import('/src/voice/live-audio.ts');
       const { verbContext } = await import('/tests/helpers/assessment-fixtures.ts');
+      const { ALL_VERBS } = await import('/src/content/index.ts');
       const a = new AudioContext();
       await a.resume();
       const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -69,13 +70,15 @@ const origin = 'http://127.0.0.1:' + port;
       if (buffered.hasSignal()) throw Error('Audio still connected after discard');
 
       const records = [];
-      for (const scenario of ['mic', 'pause', 'vad', 'burstWithVad', 'speech']) {
+      for (const scenario of ['answer', 'backchannel', 'hint', 'mic', 'pause', 'vad', 'burstWithVad', 'speech']) {
         const begin = performance.now(), clock = () => Math.round(performance.now() - begin);
         const events = [], frames = [], reasons = [];
         const live = createLivePlayback({ peer: local, started() {}, send() {}, failed() { throw Error('Live failed'); },
           observePlayback() { return event => { if (event !== 'signal') reasons.push(event); }; },
           interrupted() { protocol.interrupt(); } });
-        const task = verbContext();
+        const task = ['answer', 'backchannel', 'hint'].includes(scenario)
+          ? { ...verbContext(), mode: 'verb-visible', language: 'fr', verb: ALL_VERBS.find(v => v.id === 'fr-manger') }
+          : verbContext();
         const protocol = createRealtimeProtocol({ sessionId: task.sessionId, playback: live.playback,
           send() {}, emit() {}, setAudioAllowed(open) {
             events.push([open, clock()]);
@@ -88,16 +91,17 @@ const origin = 'http://127.0.0.1:' + port;
         const output = (delta, start_ms) => send({ type: 'session.output_transcript.delta', delta, start_ms, end_ms: start_ms + 200 });
         send({ type: 'session.started', session: { id: 'live_test', model: 'gpt-live-1.2' } });
         vad('started', 'first');
-        send({ type: 'session.input_transcript.delta', delta: 'Una pista', start_ms: 0, end_ms: 200 });
+        const question = scenario === 'answer' ? 'Decime el participio' : 'Una pista';
+        send({ type: 'session.input_transcript.delta', delta: question, start_ms: 0, end_ms: 200 });
         vad('stopped', 'first');
-        output('Mirá', 400);
+        output('Para este verbo,', 400);
         const poll = setInterval(() => {
           meter.getFloatTimeDomainData(samples);
           if (samples.some(x => Math.abs(x) > 0.02)) frames.push([clock(), !speaker.muted && !speaker.paused]);
         }, 10);
         answer.value = 0.28;
         await sleep(300);
-        output(' dónde', 700);
+        output(scenario === 'answer' || scenario === 'hint' ? ' el participio es mangé.' : ' fijate', 700);
         if (['mic', 'burstWithVad', 'speech'].includes(scenario)) mic.value = 0.25;
         if (scenario === 'pause') answer.value = 0;
         if (scenario === 'vad') vad('started', 'second');
@@ -112,8 +116,12 @@ const origin = 'http://127.0.0.1:' + port;
         }
         if (scenario === 'vad') vad('stopped', 'second');
         if (scenario === 'pause') await sleep(1500);
+        if (scenario === 'backchannel') {
+          await sleep(650);
+          send({ type: 'session.input_transcript.delta', delta: 'Ajá.', start_ms: 1400, end_ms: 1550 });
+        }
         const resume = clock();
-        output(' está la bolsa.', resume + 500);
+        output(' Escuchá el final.', resume + 500);
         answer.value = 0.28;
         await sleep(650);
         answer.value = 0;
@@ -128,12 +136,12 @@ const origin = 'http://127.0.0.1:' + port;
       return records;
     });
     for (const { scenario, events, reasons, finalFrames, unmuted } of result) {
-      const interrupted = scenario === 'speech';
+      const interrupted = scenario === 'speech' || scenario === 'hint';
+      console.log(scenario, { events, reasons, finalFrames, unmuted });
       assert.ok(finalFrames > 12, scenario + ' needs incoming audio through the end');
       assert.deepEqual(events.map(([open]) => open), interrupted ? [true, false] : [true], scenario);
-      assert.deepEqual(reasons, interrupted ? ['speech'] : [], scenario);
+      assert.deepEqual(reasons, interrupted ? [scenario === 'hint' ? 'content' : 'speech'] : [], scenario);
       assert.equal(unmuted, interrupted ? 0 : finalFrames, scenario);
-      console.log(scenario, { events, finalFrames, unmuted });
     }
   } finally { await browser.close(); }
 })().catch(err => { console.error(err); process.exitCode = 1; });

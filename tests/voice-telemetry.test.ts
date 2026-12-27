@@ -171,6 +171,31 @@ test('one bounded relay request includes the verified connection, grade and meas
   assert.ok(!('signalSpanMs' in reports[4]));
   assert.equal(reports[5]?.kind, 'session');
 });
+test('playback reports only per-line audio counter deltas and peak jitter, including counter resets', async () => {
+  const reports: TelemetryReport[] = [];
+  const telemetry = createRealtimeTelemetry({ endpoint: '/api/realtime/telemetry', receipt: 'a'.repeat(64), batch: true,
+    fetch: async (_url, init) => { reports.push(...JSON.parse(String(init?.body)).reports); return Response.json({}); },
+    now: () => 10 });
+  const first = telemetry.playback('discussion', false)!;
+  const packet = { id: 'PRIVATE', trackIdentifier: 'PRIVATE', packetsReceived: 100, packetsLost: 8, concealedSamples: 2120, jitter: 0.015 };
+  first.inbound!(packet);
+  first.inbound!({ packetsReceived: 230, packetsLost: 9, concealedSamples: 3080, jitter: 0.009 });
+  first('quiet');
+  const next = telemetry.playback('directed', false)!;
+  first.inbound!(packet);
+  next.inbound!(packet);
+  next.inbound!({ packetsReceived: 5, packetsLost: 0, concealedSamples: -1, jitter: NaN });
+  next.inbound!({ packetsReceived: 27, packetsLost: 0, jitter: 0.044 });
+  next('session');
+  telemetry.close('completed');
+  await telemetry.flush();
+  for (const report of reports) assert.ok(parseTelemetryReport(report));
+  assert.doesNotMatch(JSON.stringify(reports), /PRIVATE|trackIdentifier|audioLevel/);
+  const playback = reports.filter(row => row.kind === 'turn');
+  assert.deepEqual(playback.map(r => [r.packetsReceived, r.packetsLost, r.concealedSamples, r.maxJitterMs]),
+    [[130, 1, 960, 15], [22, 0, undefined, 44]]);
+});
+
 test('a failed account allocation is visible before a voice receipt exists without tracing arbitrary HTTP paths', async t => {
   const exporter = new InMemorySpanExporter();
   const telemetry = new PhoenixTelemetry(collector, exporter);

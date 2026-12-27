@@ -216,9 +216,12 @@ export function createLivePlayback(options: LiveOptions) {
             }
             sampleTime = row.timestamp;
           }
-          if (row.type === 'inbound-rtp' && time(row.totalAudioEnergy)) {
-            remoteSignal = energy !== undefined && row.totalAudioEnergy - energy > 0.000001;
-            energy = row.totalAudioEnergy;
+          if (row.type === 'inbound-rtp') {
+            if (time(row.totalAudioEnergy)) {
+              remoteSignal = energy !== undefined && row.totalAudioEnergy - energy > 0.000001;
+              energy = row.totalAudioEnergy;
+            }
+            try { current.observe?.inbound?.(row); } catch { /* Optional metrics cannot change playback. */ }
           }
         }
         if (current.audible && (current.held?.hasSignal?.() ?? remoteSignal)) {
@@ -300,6 +303,10 @@ export function createLivePlayback(options: LiveOptions) {
           return;
         }
         if (line?.discussion && line.firstOutput !== undefined) {
+          // A short acknowledgment often has its own caption, even without
+          // a new turn. Keep a real interruption or a following word actionable.
+          if (line.audible && event.start_ms - outputEnd < DISCUSSION_IDLE_MS
+            && /^(?:aja|m+h+m*|h+m+|uhhuh)$/u.test(normalize(event.delta))) return;
           // Measure continuity from the preceding learner word as well as
           // the first reply fragment. A question can outlast an early reply
           // onset by several chunks, even through the assessor's speech stop.

@@ -1,5 +1,6 @@
 import { getFormGuidance, getVerbForms } from '../contracts';
 import type { LessonTask } from './lesson-request';
+import { requestsAnswer } from './answer-request';
 import { spokenWords } from './tense-context';
 
 const excerpt = (text: string) => text.replace(/[<>\p{Cc}]/gu, ' ').trim().slice(0, 360);
@@ -22,9 +23,15 @@ export function liveLesson(task: LessonTask, wording?: string | null) {
   });
 }
 
-const verdict = /\b(aprobaste|completaste|puntaje|passed|failed|la respuesta es|se traduce como|the answer is|la reponse est)\b/;
+const verdict = /\b(aprobaste|completaste|puntaje|passed|failed)\b/;
+const solution = /\b(la respuesta es|se traduce como|the answer is|la reponse est)\b/;
 const tense = /\b(presente?|passe|pasado|futur[oe]?|past|perfect[oa]?|continu(?:o|ous)|progresivo|auxiliar[y]?|partici(?:pe|pio|ple)|imparfait|condi[ct]ion(?:al|nel)|plus que parfait|preterito|imperfecto|pluscuamperfecto|gerundio)\b/;
 const tokens = (text: string) => ' ' + text.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+
+export function safeTutorLine(text: string) {
+  return !!text.trim() && text.length <= 600 && !/[<>\p{Cc}]|```|https?:|base64|\\u[0-9a-f]{4}/iu.test(text)
+    && !verdict.test(spokenWords(text));
+}
 
 /** Screen the cumulative spoken caption, independently of explicit written
  * hints. This can stop a stream but cannot retract audio already rendered. */
@@ -55,23 +62,24 @@ export function safeDiscussion(task: LessonTask) {
   }
   // A teacher can refer to a form the learner just tried. Remember only
   // which forms were heard on this exercise. This never updates evidence.
-  let tail = '', current = '';
+  let tail = '', current = '', requested = false;
   const canQuote = (form: string) => supplied.has(form) || current.includes(' ' + form + ' ');
   function hear(fragment: string, newTurn = false) {
-    if (task.mode === 'sentence' || !hidden.size) return;
     if (newTurn) {
-      for (const form of hidden) if (canQuote(form)) supplied.add(form);
+      if (task.mode !== 'sentence') for (const form of hidden) if (canQuote(form)) supplied.add(form);
       tail = '';
     }
     // Live may still be completing an input word during the first output
     // fragments. Do not permanently unlock "mange" on the way to "manger".
-    tail = (tail + fragment).slice(-160);
-    current = tokens(tail);
+    tail = (tail + fragment).slice(-512);
+    requested = requestsAnswer(tail);
+    if (task.mode !== 'sentence') current = tokens(tail);
   }
   function allow(text: string): boolean | 'pending' {
-    if (!text.trim() || text.length > 420 || /[<>\p{Cc}]|```|https?:|base64|\\u[0-9a-f]{4}/iu.test(text)) return false;
+    if (!safeTutorLine(text)) return false;
+    if (requested) return true;
     const words = spokenWords(text);
-    if (verdict.test(words) || translating && tense.test(words)) return false;
+    if (solution.test(words) || translating && tense.test(words)) return false;
     const padded = translating ? ' ' + words + ' ' : tokens(text);
     for (const phrase of hidden) {
       const match = ' ' + phrase + ' ';
