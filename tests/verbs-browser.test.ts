@@ -41,6 +41,20 @@ test('both verb lessons render real images and enforce their shared-controller g
         const lesson = page.locator('.verbs-lesson');
         await lesson.waitFor();
         const original = await lesson.getAttribute('data-exercise');
+        const acceptedForms = lesson.locator('.practice-progress [data-filled="true"]');
+        assert.equal(await acceptedForms.count(), 0);
+        const answerTop = () => lesson.locator('.verbs-answers').evaluate((area: HTMLElement) => area.offsetTop);
+        const checkHint = async (before: number) => {
+          assert.equal(await answerTop(), before, 'A hint keeps the answer fields in place');
+          const overlapsText = await lesson.locator('.verbs-info-tooltip').evaluate((panel: HTMLElement) => {
+            const hint = panel.getBoundingClientRect();
+            const mission = panel.closest('.verbs-prompt')!.querySelector('.practice-mission')!;
+            const box = mission.getBoundingClientRect();
+            return getComputedStyle(mission).opacity !== '0' && hint.left < box.right && hint.right > box.left
+              && hint.top < box.bottom && hint.bottom > box.top;
+          });
+          assert.equal(overlapsText, false, 'A floating hint does not cut through visible instructions');
+        };
         assert.equal(await lesson.getAttribute('data-verb'), 'be');
         assert.equal(await lesson.getByRole('region', { name: 'Coach response' }).count(), 0);
         assert.equal(await lesson.getByRole('textbox', { name: 'Ask your coach a question' }).count(), 0);
@@ -121,8 +135,10 @@ test('both verb lessons render real images and enforce their shared-controller g
           assert.equal(await lesson.locator('.verbs-photo-context').count(), 0);
           assert.equal(await lesson.locator('.verbs-photo-credit').count(), 0);
           const information = lesson.getByRole('button', { name: 'Picture information', exact: true });
+          const beforeHint = await answerTop();
           await information.hover();
           await lesson.getByRole('tooltip').waitFor();
+          await checkHint(beforeHint);
           assert.equal(await lesson.getByRole('tooltip').innerText(), 'The sea asks only for your presence.');
           assert.equal(await lesson.getByRole('tooltip').getAttribute('lang'), 'en');
           await lesson.getByRole('tooltip').hover();
@@ -192,9 +208,11 @@ test('both verb lessons render real images and enforce their shared-controller g
 
           const information = cue.getByRole('button', { name: 'Verb information', exact: true });
           assert.equal(await information.isVisible(), true);
+          const beforeHint = await answerTop();
           await information.hover();
           const tooltip = cue.getByRole('tooltip');
           await tooltip.waitFor();
+          await checkHint(beforeHint);
           assert.equal(await tooltip.innerText(), 'A name, a place, a feeling: simply existing in the moment.');
           assert.equal(await tooltip.getAttribute('lang'), 'en');
           await tooltip.hover();
@@ -226,6 +244,7 @@ test('both verb lessons render real images and enforce their shared-controller g
         assert.equal(await observations.getAttribute('data-spelling-submissions'), mode === 'image' ? '4' : '2');
         const card = page.getByRole('region', { name: mode === 'image' ? 'Completed picture dictionary' : 'Completed verb dictionary' });
         await card.waitFor();
+        assert.equal(await acceptedForms.count(), mode === 'image' ? 3 : 2);
         const acceptedPast = page.getByRole('textbox', { name: 'Past', exact: true });
         const practice = card.getByRole('button', { name: 'Escribe otros ejemplos', exact: true });
         await practice.click();
@@ -343,6 +362,7 @@ test('both verb lessons render real images and enforce their shared-controller g
         await card.getByRole('button', { name: mode === 'image' ? 'Next picture' : 'Next verb', exact: true }).click();
         await page.waitForFunction(() => document.querySelector('.verbs-lesson')?.getAttribute('data-generation') === '2');
         assert.equal(await lesson.getAttribute('data-verb'), 'beat');
+        assert.equal(await acceptedForms.count(), 0);
         assert.equal(await observations.getAttribute('data-completed'), '1');
         assert.equal(await page.getByRole('textbox', { name: 'Past', exact: true }).inputValue(), '');
         assert.equal(await lesson.locator('.verb-sentence-practice').count(), 0, 'Next exercise removes the previous optional practice');
@@ -374,6 +394,7 @@ test('both verb lessons render real images and enforce their shared-controller g
           assert.equal(await page.getByRole('textbox', { name: 'Past participle', exact: true }).inputValue(), 'been');
           assert.equal(await page.getByRole('textbox', { name: 'Base form', exact: true }).inputValue(), 'be');
           assert.equal(await lesson.locator('.ll-spelling.ll-correct').count(), 3);
+          assert.equal(await acceptedForms.count(), 3, 'Reviewing the original picture restores its progress');
           await page.clock.runFor(3000);
           assert.equal(await lesson.getAttribute('data-verb'), 'be', 'Completed exercises stay available for review');
           assert.equal(await observations.getAttribute('data-completed'), '1');
@@ -381,6 +402,7 @@ test('both verb lessons render real images and enforce their shared-controller g
           assert.equal(await next.evaluate((button: HTMLElement) => document.activeElement === button), true, 'At the start of history, focus moves to the available arrow');
           await next.click();
           assert.equal(await past.inputValue(), 'beat', 'Forward restores edits made on a previous visit');
+          assert.equal(await acceptedForms.count(), 1);
           assert.equal(await lesson.locator('.verbs-picture').getAttribute('src'), secondPhoto);
         } else {
           assert.equal(await lesson.getByRole('button', { name: 'Previous word', exact: true }).count(), 0);
@@ -408,6 +430,13 @@ test('both verb lessons render real images and enforce their shared-controller g
             assert.equal(await cue.getAttribute('data-revealed'), null, 'The next cue resets touch reveal state');
           }
         }
+        const skip = lesson.getByRole('button', { name: 'Skip', exact: true });
+        const beforeSkip = await lesson.getAttribute('data-exercise');
+        if (viewport.width < 600) await skip.tap();
+        else await skip.click();
+        assert.notEqual(await lesson.getAttribute('data-exercise'), beforeSkip, 'The visible control advances in one gesture');
+        assert.equal(await acceptedForms.count(), 0);
+        assert.equal(await observations.getAttribute('data-completed'), '1', 'Skipping does not grant completion');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
         await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

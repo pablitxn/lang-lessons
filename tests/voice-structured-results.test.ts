@@ -111,7 +111,7 @@ test('compact verdicts cannot omit, duplicate or introduce obligations', () => {
       const payload = assessment(id);
       f.finish(id, [tool({ ...payload, results: [...payload.results, ...names] })]);
       assert.ok(assessments(f.events)[0]?.batch.results.every(result => result.status === 'uncertain'));
-      assert.ok(f.events.some(event => event.type === 'error'));
+      assert.equal(f.events.some(event => event.type === 'error'), false, 'An invalid grade cannot disconnect Live');
     } finally { f.protocol.dispose(); }
   }
 });
@@ -121,7 +121,7 @@ test('a pure spoken question can omit the checklist but cannot certify or reject
     const id = f.assess([pronunciation, { ...pronunciation, obligation: 'meaning' }]);
     f.finish(id, [tool({ requestId: id, intent: 'question', coachText: '¿Qué significa el verbo?', results: [] })]);
     assert.deepEqual(assessments(f.events)[0]!.batch.results.map(item => item.status), ['uncertain', 'uncertain']);
-    assert.equal(f.protocol.lines.at(-1)?.text, '¿Qué significa el verbo?');
+    assert.equal(f.protocol.lines.length, 0);
     assert.equal(f.events.some(event => event.type === 'error'), false);
   } finally { f.protocol.dispose(); }
 });
@@ -204,7 +204,7 @@ for (const [description, output] of invalidOutputs) test(`structured results rej
     f.finish(id, output(id));
     assert.equal(assessments(f.events).some(event => event.batch.results.some(result => result.status === 'accepted')), false);
     assert.equal(assessments(f.events).at(-1)?.batch.results[0]?.status, 'uncertain');
-    assert.equal(f.events.some(event => event.type === 'error'), true);
+    assert.equal(f.events.some(event => event.type === 'error'), false, 'The attempt stays uncertain and Live stays connected');
   } finally { f.protocol.dispose(); }
 });
 

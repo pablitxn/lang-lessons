@@ -102,7 +102,7 @@ async function explore(browser, width, height, language, theme) {
   await checkWidth();
   await article.locator('.resource-pager button').last().click();
   assert.equal(await article.locator('h2').innerText(), french ? 'Imparfait' : 'Past perfect continuous');
-  await article.locator('.resource-contrast button').click();
+  await article.locator('.resource-contrast .resource-link').click();
   assert.equal(await scroll(), 0);
   const bar = dialog.locator('.resource-bar');
   const initialBar = await bar.boundingBox();

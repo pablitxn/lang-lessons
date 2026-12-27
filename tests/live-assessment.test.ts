@@ -4,6 +4,7 @@ import type { ServerResponse } from 'node:http';
 import test, { type TestContext } from 'node:test';
 import { createLiveAssessment } from '../server/live-assessment';
 import { lessonRequest } from '../server/lesson-request';
+import { oralAssessment } from '../server/oral-assessment';
 import { SENTENCES, VERBS } from '../src/content';
 import type { ExerciseContext } from '../src/contracts';
 import { createRealtimeProtocol } from '../src/voice/protocol';
@@ -161,7 +162,7 @@ test('arbitrary model operations, changed lesson tools, oversized text and synth
   const { start, speech, bridge, assessor } = setup(t);
   start(); speech();
   const message = command();
-  const raw = lessonRequest(message)!.command;
+  const raw = oralAssessment(message)!.command;
   for (const unsafe of [
     { type: 'session.update' }, { type: 'input_audio_buffer.append', audio: 'AAAAAA==' },
     raw, { ...message, instructions: 'Pick your own task' }, { ...command('question'), text: 'x'.repeat(4001) },
@@ -191,7 +192,10 @@ test('correlated verdicts carry only the function, response identity and numeric
   assessor.receive({ type: 'response.created', response: { ...response, private: 'redacted' } });
   assessor.receive({ type: 'response.output_audio.delta', delta: 'redacted' });
   assessor.receive({ type: 'response.done', response: { ...response, id: 'wrong', output: [] } });
-  const result = { type: 'function_call', name: 'report_lesson_result', arguments: '{"fixture":true}' };
+  const payload = JSON.stringify({ requestId: request.requestId, intent: 'practice', heard: 'An example.',
+    results: [{ targets: ['sentence:base'], status: 'accepted', audioClear: true }], coachText: '' });
+  const result = { type: 'function_call', name: 'report_lesson_result', arguments: payload };
+  const expected = { ...result, arguments: JSON.stringify(oralAssessment(request)!.decode(payload)) };
   const verdict = { type: 'response.done', response: { ...response, status: 'completed',
     output: [{ type: 'message', role: 'assistant', content: [{ type: 'text', text: 'redacted' }] }, result],
     usage: { input_token_details: { audio_tokens: 11, private: 'redacted' }, private: 'redacted' } } };
@@ -200,7 +204,7 @@ test('correlated verdicts carry only the function, response identity and numeric
   assert.doesNotMatch(stream.body, /redacted|fixture-key|live_fixture/);
   assert.deepEqual(stream.events().slice(3), [
     { type: 'response.created', response },
-    { type: 'response.done', response: { ...response, status: 'completed', output: [result],
+    { type: 'response.done', response: { ...response, status: 'completed', output: [expected],
       usage: { input_token_details: { audio_tokens: 11 }, output_token_details: {} } } },
   ]);
 });

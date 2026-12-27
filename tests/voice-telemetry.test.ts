@@ -131,6 +131,65 @@ test('browser observation correlates out-of-order responses, redacts payloads an
   assert.equal(reports[1]?.outcome, 'incomplete'); assert.equal(reports[2]?.kind, 'session');
   assert.doesNotMatch(JSON.stringify(reports), /SECRET|request-|response-/);
 });
+test('one bounded relay request includes the verified connection, grade and measured playback without stale timing', async () => {
+  const bodies: { reports: TelemetryReport[] }[] = [];
+  let now = 100;
+  const telemetry = createRealtimeTelemetry({ endpoint: '/api/realtime/telemetry', receipt: 'a'.repeat(64), batch: true,
+    fetch: async (_url, init) => { bodies.push(JSON.parse(String(init?.body))); return Response.json({}); }, now: () => now });
+  telemetry.connection('completed', 99, true, true);
+  telemetry.connection('completed', 999, true, false);
+  telemetry.turn('start');
+  now += 900; telemetry.turn('stop');
+  telemetry.start('r1', 'assessment');
+  now += 150; telemetry.turn('stop');
+  telemetry.observe({ type: 'response.done', response: { id: 'a', status: 'completed', metadata: { request_id: 'r1' } } });
+  now += 50; telemetry.playback('preview', true, 80)?.('quiet');
+  telemetry.turn('start');
+  now += 500; const signal = telemetry.playback('discussion', false);
+  telemetry.turn('stop');
+  now += 175; signal!('signal');
+  now += 1500; signal!('signal');
+  now += 25; signal!('new-input');
+  telemetry.turn('start'); telemetry.turn('reset');
+  const interrupted = telemetry.playback('directed', false);
+  signal!('signal');
+  signal!('quiet');
+  assert.equal(bodies.length, 0);
+  telemetry.close('completed'); await telemetry.flush();
+  interrupted!('signal');
+  assert.equal(bodies.length, 1);
+  const reports = bodies[0]!.reports;
+  assert.equal(reports.length, 6);
+  for (const report of reports) assert.ok(parseTelemetryReport(report));
+  assert.deepEqual(reports[2], { kind: 'turn', sequence: 3, outcome: 'completed', path: 'preview', durationMs: 1100,
+    vadToPlaybackMs: 200, buffered: true, holdMs: 80, openMs: 0, endReason: 'quiet' });
+  assert.deepEqual(reports[3], { kind: 'turn', sequence: 4, outcome: 'completed', path: 'discussion', durationMs: 500,
+    beforeVadStop: true, buffered: false, gateToSignalMs: 175, signalSpanMs: 1500, openMs: 1700, endReason: 'new-input' });
+  assert.ok(reports[4] && !('gateToSignalMs' in reports[4]));
+  assert.ok(reports[4]?.kind === 'turn' && !('vadToPlaybackMs' in reports[4]) && !('beforeVadStop' in reports[4]));
+  assert.equal(reports[4].endReason, 'session');
+  assert.ok(!('signalSpanMs' in reports[4]));
+  assert.equal(reports[5]?.kind, 'session');
+});
+test('a failed account allocation is visible before a voice receipt exists without tracing arbitrary HTTP paths', async t => {
+  const exporter = new InMemorySpanExporter();
+  const telemetry = new PhoenixTelemetry(collector, exporter);
+  const server = createRealtimeServer(readBrokerConfig({}), async () => assert.fail('Unexpected provider call'), telemetry,
+    async (_request, response) => { response.writeHead(409); response.end('PRIVATE'); return true; });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(async () => { server.closeAllConnections(); server.close(); await telemetry.shutdown(); });
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  for (const path of ['/api/learning/session/start-call', '/api/learning/session/PRIVATE']) {
+    const response = await fetch(base + path, { method: 'POST', body: 'PRIVATE' });
+    assert.equal(response.status, 409);
+  }
+  await telemetry.flush();
+  const spans = exporter.getFinishedSpans();
+  assert.equal(spans.length, 1);
+  assert.equal(spans[0]!.name, 'realtime.lifecycle.start');
+  assert.equal(spans[0]!.attributes['http.response.status_code'], 409);
+  assert.doesNotMatch(JSON.stringify(spans[0]!.attributes), /PRIVATE/);
+});
 test('transcription metadata excludes transcripts and missing usage stays absent', async () => {
   const reports: TelemetryReport[] = [];
   const telemetry = createRealtimeTelemetry({ endpoint: 'http://127.0.0.1/telemetry', receipt: 'a'.repeat(64),
@@ -181,14 +240,20 @@ test('broker validates the telemetry origin, receipt and schema before export wi
   });
   const session = await post('session', { sdp: 'v=0\r\nfixture-offer' }); assert.equal(session.status, 200);
   const payload = await session.json(); assert.match(payload.telemetryReceipt, /^[a-f0-9]{64}$/);
+  assert.equal(payload.telemetryBatch, true);
   assert.doesNotMatch(JSON.stringify(payload), /FAKE_PROVIDER_KEY|collector/);
   const valid = { receipt: payload.telemetryReceipt, report };
+  for (const reports of [[], [report, { ...report, transcript: 'PRIVATE' }], Array(9).fill(report), [{ kind: 'session', outcome: 'completed' }, report]]) {
+    assert.equal((await post('telemetry', { receipt: payload.telemetryReceipt, reports })).status, 400);
+  }
+  await telemetry.flush();
+  assert.deepEqual(exporter.getFinishedSpans().map(span => span.name), ['realtime.session.create']);
   assert.equal((await post('telemetry', valid, 'https://hostile.invalid')).status, 403);
   assert.equal((await post('telemetry', { ...valid, receipt: '0'.repeat(64) })).status, 403);
   assert.equal((await post('telemetry', { ...valid, report: { ...report, text: 'PRIVATE' } })).status, 400);
   assert.equal((await post('telemetry', valid)).status, 202);
   assert.equal((await post('telemetry', valid)).status, 202);
-  assert.equal((await post('telemetry', { ...valid, report: { kind: 'session', outcome: 'completed' } })).status, 202);
+  assert.equal((await post('telemetry', { receipt: payload.telemetryReceipt, reports: [report, { kind: 'session', outcome: 'completed' }] })).status, 202);
   assert.equal((await post('telemetry', valid)).status, 403);
   await telemetry.flush(); assert.equal(exporter.getFinishedSpans().length, 3); assert.equal(calls, 1);
 });
@@ -257,8 +322,9 @@ test('the adapter reports assessed questions without inventing separate usage fo
   assert.ok(sent.some(raw => raw.includes('<say>Please ask again.</say>')));
   adapter.disconnect();
   for (let i = 0; i < 5 && reports.at(-1)?.kind !== 'session'; i++) await new Promise<void>(resolve => setImmediate(resolve));
-  assert.deepEqual(reports.map(report => report.kind === 'response' ? report.operation : report.kind), ['question', 'session']);
-  assert.equal(reports[1]?.outcome, 'completed'); assert.doesNotMatch(JSON.stringify(reports), /PRIVATE_QUESTION|Please ask again/);
+  assert.deepEqual(reports.map(report => report.kind === 'response' ? report.operation : report.kind), ['connection', 'question', 'session']);
+  assert.ok(reports[0]?.kind === 'connection' && reports[0].modelVerified);
+  assert.equal(reports[2]?.outcome, 'completed'); assert.doesNotMatch(JSON.stringify(reports), /PRIVATE_QUESTION|Please ask again/);
 });
 
 test('missing terminal responses time out without inventing usage or completing the session', async t => {

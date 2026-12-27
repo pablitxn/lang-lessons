@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Pool } from 'pg';
 import { DEFAULT_SETTINGS } from '../src/contracts';
+import { TUTOR_VOICES } from '../src/foundation/live-model';
 import { createLearnerPreferencesRepository, validateLearnerPreferences } from '../server/accounts/preferences';
 import { createLearningHttpHandler, type LearningHttpServices } from '../server/learning-http';
 import { RepositoryError } from '../server/data/database';
@@ -102,6 +103,35 @@ async function fixture() {
     await guard.query("SELECT pg_advisory_unlock(hashtextextended('p2-disposable-fixture',0))"); guard.release(); await admin.end();
   } };
 }
+
+test('preferences accept every built-in Live voice and reject invalid audio settings without coercion', () => {
+  assert.equal(new Set(TUTOR_VOICES).size, 38);
+  for (const voice of TUTOR_VOICES) {
+    const settings = { ...DEFAULT_SETTINGS, tutorVoice: voice, readingVoice: voice, situationVoice: voice, oneVoice: false, readingSpeed: 'normal' };
+    assert.deepEqual(validateLearnerPreferences(settings), settings);
+  }
+  for (const patch of [{ tutorVoice: 'auto' }, { tutorVoice: 'device' }, { tutorVoice: 'Compás' },
+    { tutorVoice: '__proto__' }, { readingVoice: 'auto' }, { readingVoice: ['brise'] }, { situationVoice: 'device' },
+    { situationVoice: { name: 'sillage' } }, { situationVoice: null }, { readingSpeed: 0.75 }, { oneVoice: 'true' }]) {
+    assert.throws(() => validateLearnerPreferences({ ...DEFAULT_SETTINGS, ...patch }), /invalid-input/);
+  }
+});
+
+test('legacy preference writes retain saved voice choices, and explicit resets and account boundaries persist', isolated, async () => {
+  const f = await fixture();
+  const identity = { userId: 'student' };
+  try {
+    const choices = { tutorVoice: 'compas', readingVoice: 'sillage', situationVoice: 'nuri', oneVoice: true, readingSpeed: 'slow' };
+    await f.repository.update(identity, { settings: { ...DEFAULT_SETTINGS, ...choices }, expectedRevision: 0 });
+    const legacy = { ...DEFAULT_SETTINGS, theme: 'dark' };
+    await f.repository.update(identity, { settings: legacy, expectedRevision: 1 });
+    assert.deepEqual(await f.repository.read(identity), { settings: { ...legacy, ...choices }, revision: 2 });
+    const reset = { ...legacy, tutorVoice: 'calandria', readingVoice: 'device', situationVoice: 'auto', oneVoice: false, readingSpeed: 'normal' };
+    await f.repository.update(identity, { settings: reset, expectedRevision: 2 });
+    assert.deepEqual(await f.repository.read(identity), { settings: reset, revision: 3 });
+    assert.deepEqual(await f.repository.read({ userId: 'other' }), { settings: null, revision: 0 });
+  } finally { await f.cleanup(); }
+});
 
 test('preferences persist all fields for each enabled actor and remain isolated across accounts', isolated, async () => {
   const f = await fixture();

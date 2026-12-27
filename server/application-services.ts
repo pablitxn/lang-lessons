@@ -5,6 +5,7 @@ import { createAuthAdapter, type LoginPolicy } from './auth/better-auth';
 import { approvedAccountAccess } from './accounts/approved-policy';
 import { createStudentTimeZoneRepository } from './accounts/student-timezone';
 import { createLearnerPreferencesRepository } from './accounts/preferences';
+import { createVerbLevelsRepository } from './accounts/verb-levels';
 import { createAccountRepository } from './accounts/repository';
 import { createUserManagementRepository } from './accounts/management';
 import { createDailyProgressRepository, type DailyGroupingPolicy } from './accounts/daily-progress';
@@ -54,6 +55,7 @@ export function createApplicationServices(config: {
     auth,
     timeZone: identity => createStudentTimeZoneRepository(config.pool, identity),
     preferences: createLearnerPreferencesRepository(config.pool, access),
+    verbLevels: createVerbLevelsRepository(config.pool, access),
     activePractice: createActivePracticeRepository(config.pool, data),
     accounts: createAccountRepository(config.pool, access, { allowStudentFeedback: true }),
     management: createUserManagementRepository(config.pool),

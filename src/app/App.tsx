@@ -3,6 +3,7 @@ import { BrandMark } from '../ui/BrandMark';
 import { setDocumentIcon } from '../ui/app-icons';
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_SETTINGS, type CurrentUser, type LearnerSettings, type LearningLanguage, type LessonMode } from '../contracts';
+import { resolveVoices, type AppSettings } from '../foundation/voice-preferences';
 import { browserStorage, loadSettings, saveSettings } from '../platform/settings-store';
 import { createAccountSettings, type AccountSettingsApi } from '../platform/account-settings';
 import { resolveLessonRoute } from './routes';
@@ -19,6 +20,8 @@ import { createRootNavigator } from './root-navigation';
 import { RootExitRegistration, type RegisterRootExit } from './navigation-context';
 import { createInterfaceSounds } from '../platform/interface-sounds';
 import { InterfaceSounds } from '../ui/interface-sounds-context';
+import { ReadAloudProvider } from '../ui/ReadAloud';
+import '../ui/read-aloud.css';
 import './global.css';
 
 const StandaloneLesson = lazy(() => import('./LessonSession').then(module => ({ default: module.LessonSession })));
@@ -38,7 +41,7 @@ export interface AppProps {
   preferencesApi?: AccountSettingsApi;
 }
 export function App({ lessons = {}, renderLesson, requireExitRegistration = false, homeProgress, sessionServices, homeContent, onSignOut, accountEmail, account, profileSettings, preferencesApi }: AppProps) {
-  const [settings, setSettings] = useState(() => preferencesApi ? { ...DEFAULT_SETTINGS, difficulty: { ...DEFAULT_SETTINGS.difficulty } } : loadSettings(browserStorage()));
+  const [settings, setSettings] = useState<AppSettings>(() => preferencesApi ? { ...DEFAULT_SETTINGS, difficulty: { ...DEFAULT_SETTINGS.difficulty } } : loadSettings(browserStorage()));
   const [sounds] = useState(createInterfaceSounds);
   useLayoutEffect(sounds.mount, [sounds]);
   useLayoutEffect(() => { sounds.configure(settings); }, [sounds, settings]);
@@ -49,6 +52,7 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
   const [mode, setMode] = useState(() => preferencesApi ? null : resolveLessonRoute(window.location.hash, settings.learningLanguage));
   const [arrival, setArrival] = useState<LessonEntry>();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const { tutor: tutorVoice, reading, situation, speed } = resolveVoices(settings);
   const [resumeLearning, setResumeLearning] = useState(false);
   const [voiceStatusTarget, setVoiceStatusTarget] = useState<HTMLDivElement | null>(null);
   const [notice, setNotice] = useState('');
@@ -224,7 +228,9 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
   }
 
   if (!settingsReady) return <LoadingStatus variant="page">{french ? 'Chargement des préférences…' : 'Loading preferences…'}</LoadingStatus>;
-  return <InterfaceSounds.Provider value={sounds}><RootExitRegistration.Provider value={registerExit}><div className="app-shell" lang={learningSettings.learningLanguage} data-lesson={mode || undefined} onClickCapture={event => {
+  return <InterfaceSounds.Provider value={sounds}>
+    <ReadAloudProvider voice={reading} situation={situation} speed={speed} preferencesOpen={settingsOpen} language={learningSettings.learningLanguage}>
+    <RootExitRegistration.Provider value={registerExit}><div className="app-shell" lang={learningSettings.learningLanguage} data-lesson={mode || undefined} onClickCapture={event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const anchor = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#/"]') : null;
     if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
@@ -260,10 +266,10 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
         <LessonToolsVisible.Provider value={false}>{sessionServices ?
           <PersistedLesson key={`${sessionServices.actorId}:${sessionLanguage}:${mode}`} mode={mode} services={sessionServices} arrival={arrival} settings={learningSettings}
             onRetryExit={() => { void navigator.current?.request(lastDestination.current); }}
-            preferencesOpen={settingsOpen} voiceStatusTarget={voiceStatusTarget} renderLesson={renderLesson}
+            tutorVoice={tutorVoice} preferencesOpen={settingsOpen} voiceStatusTarget={voiceStatusTarget} renderLesson={renderLesson}
             fallback={lessons[mode] ?? <p>{french ? 'Cette leçon est indisponible.' : 'This lesson is unavailable.'}</p>} /> :
           <Suspense fallback={<LoadingStatus variant="lesson">{french ? 'Ouverture de la leçon…' : 'Opening lesson…'}</LoadingStatus>}>
-            <StandaloneLesson key={`${sessionLanguage}:${mode}`} mode={mode} settings={learningSettings} preferencesOpen={settingsOpen} voiceStatusTarget={voiceStatusTarget}
+            <StandaloneLesson key={`${sessionLanguage}:${mode}`} mode={mode} settings={learningSettings} tutorVoice={tutorVoice} preferencesOpen={settingsOpen} voiceStatusTarget={voiceStatusTarget}
               renderLesson={renderLesson} fallback={lessons[mode] ?? <p>{french ? 'Cette leçon est indisponible.' : 'This lesson is unavailable.'}</p>} />
           </Suspense>}</LessonToolsVisible.Provider>
       </> : <LessonCatalog language={learningSettings.learningLanguage} name={account?.name} signingOut={signingOut}
@@ -277,5 +283,6 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
       resumeLearning={resumeLearning} syncFailed={syncFailed} onRetrySync={() => accountSettings.current?.sync() ?? Promise.resolve()}
       profile={typeof profileSettings === 'function' ? profileSettings(settings.learningLanguage) : profileSettings}
       onSignOut={onSignOut ? () => void signOut() : undefined} signingOut={signingOut} />}
-  </div></RootExitRegistration.Provider></InterfaceSounds.Provider>;
+  </div></RootExitRegistration.Provider>
+  </ReadAloudProvider></InterfaceSounds.Provider>;
 }

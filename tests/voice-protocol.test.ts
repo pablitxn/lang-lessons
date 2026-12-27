@@ -301,7 +301,7 @@ test('only a correlated assessment cancellation is harmless during the next Live
   assert.ok(s.events.some(e => e.type === 'error'));
   s.protocol.dispose();
 });
-test('only a played line from the same stage is available to repeat more slowly', () => {
+test('repeat context stays within one stage and an oral repeat never schedules a second script', () => {
   const s = setup(new FakeClock());
   playQuestion(s, 'first');
   s.receive({ type: 'input_audio_buffer.speech_started', item_id: 'repeat' });
@@ -310,7 +310,7 @@ test('only a played line from the same stage is available to repeat more slowly'
   const instructions = () => (s.sent.at(-1)?.response as { instructions: string }).instructions;
   assert.match(instructions(), /"previousCoachLine":"Pensá en una situación concreta\."/);
   s.finish(s.requestId(), { requestId: s.requestId(), intent: 'question', coachText: 'Pensá en una situación concreta.', results: [] });
-  assert.equal(s.protocol.lines.at(-1)?.slower, true);
+  assert.equal(s.protocol.lines.length, 1);
   const next = sentenceContext();
   s.protocol.setContext(next);
   s.protocol.askQuestion({ ...next, text: 'Help', requestId: 'new' });
@@ -353,7 +353,7 @@ test('a forced assessment cannot unmute the speaker even with a matching buffer 
   assert.equal(s.events.some(e => e.type === 'speech' && e.speaker === 'assistant' && e.active), false);
   s.protocol.dispose();
 });
-test('unsafe oral feedback is replaced by a checked local cue for the current exercise', () => {
+test('unsafe oral grading text cannot be shown, dictated or replaced with a canned cue', () => {
   for (const context of [verbContext(), sentenceContext()]) {
     const s = setup(new FakeClock());
     s.protocol.setContext(context);
@@ -363,10 +363,8 @@ test('unsafe oral feedback is replaced by a checked local cue for the current ex
     s.protocol.submit({ ...context, kind: 'utterance', text: 'Help', utteranceId: 'utterance', inputId: 'u', attempts: [attempt] });
     const requestId = s.requestId();
     s.finish(requestId, { requestId, intent: 'question', coachText: 'The answer is bought.', results: [attempt.obligation] });
-    const feedback = s.events.find(e => e.type === 'feedback');
-    assert.ok(feedback && isSafeCoachText(feedback.text, context));
-    assert.deepEqual(s.protocol.lines.map(line => line.text), [feedback.text]);
-    assert.doesNotMatch(feedback.text, /bought/i);
+    assert.equal(s.events.some(e => e.type === 'feedback'), false);
+    assert.deepEqual(s.protocol.lines, []);
     s.protocol.dispose();
   }
 });
@@ -437,7 +435,9 @@ test('speech can remain conversational after lesson obligations are complete', (
   const s = setup(); s.receive({ type: 'input_audio_buffer.speech_started', item_id: 'question-audio' });
   s.protocol.submit({ ...verbContext(), inputId: 'question', kind: 'utterance', text: 'Can I ask something?', utteranceId: 'question-audio', attempts: [] });
   const id = s.requestId(); s.finish(id, { requestId: id, results: [], intent: 'question', coachText: 'Take the time you need.' });
-  assert.ok(s.events.some(event => event.type === 'intent' && event.intent === 'question'));
+  assert.equal(s.events.some(event => event.type === 'intent' && event.intent === 'question'), false);
+  assert.equal(s.protocol.lines.length, 0);
+  assert.equal(s.events.filter(event => event.type === 'response-pending').at(-1)?.count, 0);
   assert.equal(s.events.some(event => event.type === 'assessment' && event.batch.results.length > 0), false); s.protocol.dispose();
 });
 test('a delayed final question keeps a completed verb open after speech has stopped', () => {

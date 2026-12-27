@@ -16,6 +16,7 @@ export interface LearningHttpServices {
   clientCallTime?: ReturnType<typeof import('./data/client-call-time').createClientCallTime>;
   timeZone?: (identity: AuthenticatedIdentity) => ReturnType<typeof import('./accounts/student-timezone').createStudentTimeZoneRepository>;
   preferences?: ReturnType<typeof import('./accounts/preferences').createLearnerPreferencesRepository>;
+  verbLevels?: ReturnType<typeof import('./accounts/verb-levels').createVerbLevelsRepository>;
   activePractice?: ReturnType<typeof import('./data/active-practice').createActivePracticeRepository>;
   feedback?: Pick<ReturnType<typeof import('./feedback/service').createFeedbackService>, 'afterConfirmedClose' | 'afterManualRetry'>;
   reconcile?: (identity: AuthenticatedIdentity, input: unknown) => Promise<{ sessionId: string; status: 'reconciled' }>;
@@ -74,6 +75,13 @@ export function createLearningHttpHandler(services: LearningHttpServices | null)
       if (url.pathname === '/api/learning/credential-links/policy' && request.method === 'GET' && services.credentialPasswordPolicy) return reply(200, services.credentialPasswordPolicy);
       if (url.pathname === '/api/learning/credential-links/redeem' && request.method === 'POST' && services.credentialLinks) return await credentialAdmission(async () => reply(200, await services.credentialLinks!.redeem(await readBoundedJson(request) as never)));
       const identity = await services.auth.identity(request.headers);
+      if (url.pathname === '/api/learning/verb-levels') {
+        if (!services.verbLevels) return reply(404, { error: 'not-found' });
+        // Another tab can replace the cookie while the old account is still on screen.
+        if (request.headers.get('x-learning-account') !== encodeURIComponent(identity.userId)) return reply(403, { error: 'forbidden' });
+        return reply(200, request.method === 'GET' ? await services.verbLevels.read(identity)
+          : await services.verbLevels.update(identity, await readBoundedJson(request, 512)));
+      }
       const cursor = url.searchParams.get('cursor');
       const id = url.searchParams.get('sessionId');
       if (request.method === 'GET') {

@@ -65,6 +65,21 @@ test('broker rejects unknown exercises, cross-language grading, extra instructio
   assert.match(oralAssessment({ ...request, lessonId: sentence.id }, 'fr')!.command.response.instructions, /Spanish-to-French/);
 });
 
+test('a single French example after pronunciation can settle one target without a complete checklist', () => {
+  const command = { ...verb, mode: 'verb-image', lessonId: 'fr-manger',
+    targets: ['meaning', 'sentence:infinitive', 'sentence:present', 'sentence:participle'] };
+  const job = oralAssessment(command, 'fr')!;
+  assert.ok(job);
+  assert.match(job.command.response.instructions, /auxiliary and context/);
+  const payload = { requestId: command.requestId, heard: 'Hier, j’ai mangé une pomme.', intent: 'practice',
+    results: [{ targets: ['sentence:participle'], status: 'accepted', audioClear: true }], coachText: '' };
+  assert.deepEqual(job.decode(JSON.stringify(payload))?.results, [
+    { obligation: 'sentence:participle', status: 'accepted', audioClear: true, feedback: '¡Bien!' },
+  ]);
+  assert.equal(job.decode(JSON.stringify({ ...payload, results: [group] })), undefined);
+  assert.equal(oralAssessment({ ...command, targets: ['spelling:present'] }), undefined);
+});
+
 test('Live assessments separate explicit call controls from exercise attempts', () => {
   for (const command of [request, verb]) {
     const job = oralAssessment(command, 'en')!;

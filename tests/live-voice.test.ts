@@ -11,7 +11,7 @@ const delta = (text: string, ms: number) => ({
   type: 'session.output_transcript.delta', delta: text, start_ms: ms, end_ms: ms + 100,
 });
 
-test('Live only opens playback for a matching script and never uses transcript fragments as evidence', () => {
+test('Live blocks unattempted forms, checks typed scripts and never uses captions as evidence', () => {
   const events: VoiceEvent[] = [];
   const commands: object[] = [];
   const instructions: object[] = [];
@@ -28,7 +28,7 @@ test('Live only opens playback for a matching script and never uses transcript f
   const receive = (event: unknown) => live.receive(JSON.stringify(event));
   protocol.setContext(context);
   receive(start);
-  receive({ ...delta('I bought', 0), type: 'session.input_transcript.delta' });
+  receive({ ...delta('I need help', 0), type: 'session.input_transcript.delta' });
   receive(delta('bought', 100));
   assert.equal(events.length, 0);
   protocol.askQuestion({ ...context, requestId: 'question', text: 'Can I try again?' });
@@ -137,7 +137,8 @@ for (const outcome of ['matching', 'diverge-first', 'verdict-first', 'interrupte
     const signal = (event: object) => protocol.receive(JSON.stringify({ item_id: 'audio', ...event }));
     protocol.setContext(context);
     receive(start);
-    const hint = (instructions[0] as { content: string }).content.match(/“(.*)”/)![1]!;
+    const hint = 'Mirá lo que pasa con la bolsa.';
+    receive({ ...delta('¿Una pista?', 0), type: 'session.input_transcript.delta' });
     signal({ type: 'input_audio_buffer.speech_started' });
     receive(delta(hint.slice(0, 7), 100));
     assert.equal(muted, false, 'A verified native line may start before the assessment VAD stops');
@@ -149,7 +150,7 @@ for (const outcome of ['matching', 'diverge-first', 'verdict-first', 'interrupte
     assert.equal(commands.length, 1);
     const { requestId } = commands[0] as { requestId: string };
     signal({ type: 'conversation.item.input_audio_transcription.completed', transcript: 'Can I have a hint?' });
-    if (outcome === 'diverge-first') receive(delta('malformed', 200));
+    if (outcome === 'diverge-first') receive(delta(' <say>', 200));
     if (outcome === 'interrupted') protocol.interrupt();
     if (outcome === 'matching' || outcome === 'invalid-verdict') receive(delta(hint.slice(7), 200));
     signal({ type: 'response.done', response: {
@@ -158,16 +159,15 @@ for (const outcome of ['matching', 'diverge-first', 'verdict-first', 'interrupte
           arguments: outcome === 'invalid-verdict' ? '{broken' : JSON.stringify({ requestId, results: [], intent: 'question', coachText: hint }) },
       ],
     } });
-    if (outcome === 'verdict-first') receive(delta('malformed', 200));
+    if (outcome === 'verdict-first') receive(delta(' <say>', 200));
     if (outcome === 'invalid-verdict') assert.equal(muted, false);
     const lines = instructions.filter(event => JSON.stringify(event).includes('<say>'));
-    const fallback = outcome === 'verdict-first' || outcome === 'diverge-first';
-    assert.equal(lines.length, fallback ? 1 : 0);
-    if (fallback) {
+    assert.equal(lines.length, 0);
+    if (outcome === 'diverge-first' || outcome === 'verdict-first' || outcome === 'interrupted') {
       assert.equal(muted, true);
       receive(delta(hint, 300));
-      assert.equal(muted, false);
-    }
+      assert.equal(muted, true);
+    } else assert.equal(muted, false);
     assert.equal(events.filter(e => e.type === 'assessment').length, 1);
     assert.ok(!events.some(e => e.type === 'error'));
     live.dispose(); protocol.dispose();

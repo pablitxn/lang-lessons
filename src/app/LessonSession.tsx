@@ -4,7 +4,9 @@ import { Notice } from '../ui/Notice';
 import { LoadingStatus } from '../ui/LoadingStatus';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { ActivePractice, LearnerSettings, LessonMode, LessonModuleProps, VoiceAdapter, VoiceState } from '../contracts';
+import type { TutorVoice } from '../foundation/live-model';
 import { createRealtimeVoiceAdapter, waitForRealtimeReleases } from '../voice/realtime';
+import { createLiveBuffer } from '../voice/live-audio';
 import { checkVoiceAvailability, createSessionRuntime } from './session-runtime';
 import { createSessionLifecycle, type SessionLifecycle, type SessionLifecyclePorts } from './session-lifecycle';
 import { SessionExitDialog } from './SessionExitDialog';
@@ -25,19 +27,20 @@ export interface ComposedLessonProps extends LessonModuleProps {
   rootVoiceError: string;
 }
 export type LessonRenderer = (mode: LessonMode, props: ComposedLessonProps) => ReactNode;
-export function LessonSession({ mode, settings, preferencesOpen, renderLesson, fallback, voiceAdapter, voiceStatusTarget = null, sessionId, lifecyclePorts, registerLifecycle, initialCallState = 'none', endRestoredCall, checkRestoredCall, syncStatus, onRetryExit }: {
+export function LessonSession({ mode, settings, preferencesOpen, renderLesson, fallback, voiceAdapter, tutorVoice, voiceStatusTarget = null, sessionId, lifecyclePorts, registerLifecycle, initialCallState = 'none', endRestoredCall, checkRestoredCall, syncStatus, onRetryExit }: {
   onRetryExit?: () => void;
   mode: LessonMode; settings: LearnerSettings; preferencesOpen: boolean;
   renderLesson?: LessonRenderer | undefined; fallback: ReactNode;
   /** Internal fixture seam. The application always creates the live adapter. */
   voiceAdapter?: VoiceAdapter;
+  tutorVoice: TutorVoice;
   voiceStatusTarget?: HTMLElement | null;
   sessionId?: string;
   lifecyclePorts?: SessionLifecyclePorts;
   registerLifecycle?: (lifecycle: SessionLifecycle | null) => void;
   initialCallState?: ActivePractice['callState'];
   endRestoredCall?: () => Promise<void>;
-  checkRestoredCall?: () => Promise<ActivePractice['callState']>;
+  checkRestoredCall?: (startOperationId?: string) => Promise<ActivePractice['callState'] | 'changed'>;
   syncStatus?: ReactNode;
 }) {
   const [restoredCall, setRestoredCall] = useState(initialCallState);
@@ -56,19 +59,34 @@ export function LessonSession({ mode, settings, preferencesOpen, renderLesson, f
       }
       if (!checkRestoredCall) throw new Error('Call status is unavailable');
       const state = await checkRestoredCall();
-      if (mounted.current) setRestoredCall(state);
+      if (mounted.current) setRestoredCall(state === 'changed' ? 'none' : state);
     } catch {
       if (mounted.current) setRestoredCallError(true);
     } finally { restoredCallPending.current = false; if (mounted.current) setRestoredCallBusy(false); }
   }
+  // The adapter survives preference edits. Only the next connection reads this choice.
+  const nextVoice = useRef(tutorVoice);
+  useLayoutEffect(() => { nextVoice.current = tutorVoice; }, [tutorVoice]);
   // Authenticated calls already check readiness before allocating their segment.
-  const [runtime] = useState(() => createSessionRuntime(voiceAdapter ?? createRealtimeVoiceAdapter(), sessionId ?? crypto.randomUUID(),
-    lifecyclePorts ? {} : { prepareConnection: checkVoiceAvailability }));
+  const negotiatedChannel = useRef(false);
+  const pendingBuffer = useRef<ReturnType<typeof createLiveBuffer> | undefined>(undefined);
+  const prepareConnection = (signal: AbortSignal) => checkVoiceAvailability(signal, fetch, supported => {
+    negotiatedChannel.current = supported;
+  });
+  const [runtime] = useState(() => createSessionRuntime(voiceAdapter ?? createRealtimeVoiceAdapter({
+    negotiatedChannel: () => negotiatedChannel.current,
+    tutorVoice: () => nextVoice.current,
+    takeBuffer() {
+      const buffer = pendingBuffer.current;
+      pendingBuffer.current = undefined;
+      return buffer;
+    },
+  }), sessionId ?? crypto.randomUUID(), lifecyclePorts ? {} : { prepareConnection }));
   const [availability, setAvailability] = useState<{ ready: boolean; checking: boolean; error: string }>({ ready: false, checking: true, error: '' });
   const [availabilityAttempt, setAvailabilityAttempt] = useState(0);
   const availabilityRequest = useRef<AbortController | null>(null);
   const [lifecycle] = useState(() => lifecyclePorts ? createSessionLifecycle(runtime, lifecyclePorts, {
-    prepareConnection: checkVoiceAvailability,
+    prepareConnection,
     ...(!voiceAdapter && { waitForReleases: () => waitForRealtimeReleases() }),
     onUnavailable(error) {
       // A newer failed check supersedes any background readiness read.
@@ -113,7 +131,20 @@ export function LessonSession({ mode, settings, preferencesOpen, renderLesson, f
     if (state.state === 'error' && state.error) setAvailabilityAttempt(value => value + 1);
   }, [state.state, state.error]);
   const start = () => {
-    if (restoredCall === 'none' && availability.ready && runtime.getSnapshot().contextReady) void (lifecycle ? lifecycle.start() : runtime.start()).catch(() => { /* The runtime exposes the current connection error. */ });
+    if (restoredCall !== 'none' || !availability.ready || !runtime.getSnapshot().contextReady
+      || pendingBuffer.current || lifecycle?.getSnapshot().busy || runtime.getSnapshot().state === 'ready') return;
+    // Keep browser user activation for Web Audio. No permission or remote
+    // session is requested until the normal readiness checks have passed.
+    const buffer = voiceAdapter ? undefined : createLiveBuffer();
+    pendingBuffer.current = buffer;
+    buffer?.activate();
+    void (lifecycle ? lifecycle.start() : runtime.start()).catch(() => {
+      /* The runtime exposes the current connection error. */
+    }).finally(() => {
+      if (pendingBuffer.current !== buffer) return;
+      pendingBuffer.current = undefined;
+      buffer?.dispose();
+    });
   };
   useEffect(() => {
     const hide = () => {
@@ -135,7 +166,7 @@ export function LessonSession({ mode, settings, preferencesOpen, renderLesson, f
   const error = lessonError(language, lifecycleState.error || lifecycleState.callError || state.error || availability.error);
   const status = restoredCall !== 'none' ? text.restored : !state.contextReady ? text.prepare : connecting ? text.connecting : error || (state.paused ? text.stopped
     : state.state !== 'ready' ? text.optional : state.assistantSpeaking ? text.speaking : state.muted ? text.muted
-      : state.learnerSpeaking ? text.listening : state.transcribing || state.responding ? text.responding : text.ready);
+      : state.learnerSpeaking ? text.listening : text.ready);
   const callLabel = active ? text.stop : availability.checking ? text.checking : !availability.ready ? text.unavailable : text.start;
   const toggle = <button type="button" lang={text.lang} className={`voice-status-badge${active ? ' voice-status-active' : ''}`} aria-label={callLabel} title={active ? text.end : error || callLabel}
     aria-pressed={active} disabled={restoredCallBusy || lifecycleState.frozen || (!active && (lifecycleState.busy || !state.contextReady || !availability.ready || Boolean(lifecycleState.error)))}
@@ -177,7 +208,8 @@ export function LessonSession({ mode, settings, preferencesOpen, renderLesson, f
             !lifecycleState.error
               ? <button type="button" className="quiet-button" aria-label={text.checkAvailability} disabled={availability.checking}
                   onClick={() => setAvailabilityAttempt(value => value + 1)}>{text.checkVoice}</button>
-              : !lifecycleState.frozen && <button type="button" className="quiet-button" onClick={() => { void lifecycle?.stop(); }}>{text.checkCall}</button>
+              : !lifecycleState.frozen && <button type="button" className="quiet-button" disabled={lifecycleState.busy || !checkRestoredCall}
+                  onClick={() => { if (checkRestoredCall) void lifecycle?.checkCall(checkRestoredCall, setRestoredCall); }}>{text.checkCall}</button>
           }><p className="voice-call-error">{error}</p></Notice>}
         {lesson ?? fallback}
       </div>

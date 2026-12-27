@@ -1,3 +1,5 @@
+.writing-corrected-line { display: flex; gap: 6px; align-items: baseline; }
+.writing-corrected-line .listen-button { align-self: flex-start; }
 .writing-result { margin-top: 20px; padding: 18px; border-radius: 12px; background: var(--surface, #eef1e8); border-left: 3px solid var(--primary, #08675f); overflow-wrap: anywhere; }
 .writing-result .writing-correction { margin: 0 0 12px; color: var(--ink, #203b32); font-size: 1.0625rem; line-height: 1.9; white-space: pre-wrap; }
 .writing-correction del { color: var(--error, #b42318); text-decoration-thickness: 1px; background: color-mix(in srgb, var(--error, #b42318) 8%, transparent); }

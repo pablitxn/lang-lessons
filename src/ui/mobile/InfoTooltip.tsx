@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../Icon';
 import './info-tooltip.css';
 
 export interface InfoTooltipProps {
   text: string;
+  /** Optional companion control, outside the descriptive tooltip text. */
+  action?: ReactNode;
   label: string;
+  triggerContent?: ReactNode;
   language?: string;
   id?: string;
   open?: boolean;
@@ -23,8 +26,10 @@ export interface InfoTooltipProps {
   placement?: 'above' | 'below';
   /** Use this surrounding box as the built-in icon's vertical boundary. */
   anchorBoundarySelector?: string;
-  /** Portal placement must leave these visible learning surfaces uncovered. */
+  /** Avoid obscuring these learning surfaces when choosing a side. */
   avoidSelectors?: readonly string[];
+  /** Space a local hint can temporarily share with its instructions. */
+  hintSlotSelector?: string;
   disabled?: boolean;
 }
 
@@ -35,6 +40,7 @@ export function InfoTooltip(props: InfoTooltipProps) {
   const root = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const tooltip = useRef<HTMLSpanElement>(null);
+  const hoverStarted = useRef(false);
   const [internalOpen, setInternalOpen] = useState(false);
   const open = !props.disabled && (props.open ?? internalOpen);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -94,6 +100,8 @@ export function InfoTooltip(props: InfoTooltipProps) {
 
   useLayoutEffect(() => {
     if (!open) return;
+    const hintSlot = props.hintSlotSelector
+      ? button.current?.closest('.ll-mobile')?.querySelector(props.hintSlotSelector) : null;
     const position = () => {
       if (!button.current || !tooltip.current || !root.current) return;
       if (props.portal) {
@@ -115,13 +123,34 @@ export function InfoTooltip(props: InfoTooltipProps) {
         }
       }
       const anchor = button.current.getBoundingClientRect();
+      const exercise = button.current.closest('.ll-mobile') ?? document;
+      const slot = hintSlot?.getBoundingClientRect();
+      const beside = Boolean(slot && slot.left >= anchor.right && slot.top < anchor.bottom);
+      if (slot) {
+        const holder = root.current;
+        holder.style.setProperty('--hint-left', `${slot.left - holder.getBoundingClientRect().left}px`);
+        holder.style.setProperty('--hint-width', `${slot.width}px`);
+        tooltip.current.toggleAttribute('data-beside', beside);
+      }
+      const box = tooltip.current.getBoundingClientRect();
+      for (const selector of props.avoidSelectors ?? []) {
+        const area = exercise.querySelector(selector)?.getBoundingClientRect();
+        if (area && area.left < box.right && area.right > box.left && area.top >= anchor.bottom) {
+          bottom = Math.min(bottom, area.top - 4);
+        }
+      }
       const above = anchor.top - top;
       const below = bottom - anchor.bottom;
-      const flip = above < tooltip.current.scrollHeight + 2 && below > above;
-      const available = flip ? below : above;
-      tooltip.current.dataset.placement = flip ? 'below' : 'above';
+      const required = tooltip.current.scrollHeight + 2;
+      const placeBelow = (props.placement === 'below' && below >= required)
+        || (above < required && below > above);
+      const gap = slot && !beside && placeBelow ? Math.min(16, Math.max(0, below - required)) : 0;
+      if (slot) tooltip.current.style.marginTop = `${gap}px`;
+      const available = beside ? Math.min(anchor.bottom, bottom - 8) - top : placeBelow ? below - gap : above;
+      const hidden = available < 24 || anchor.bottom <= top || anchor.top >= bottom;
+      tooltip.current.dataset.placement = hidden ? 'hidden' : beside ? 'side' : placeBelow ? 'below' : 'above';
       tooltip.current.style.maxHeight = `${Math.max(0, available)}px`;
-      tooltip.current.style.visibility = available < 24 || anchor.bottom <= top || anchor.top >= bottom ? 'hidden' : '';
+      tooltip.current.style.visibility = hidden ? 'hidden' : '';
     };
     position();
     window.addEventListener('resize', position);
@@ -130,6 +159,7 @@ export function InfoTooltip(props: InfoTooltipProps) {
     window.visualViewport?.addEventListener('scroll', position);
     const observer = new ResizeObserver(position);
     if (button.current) observer.observe(button.current);
+    if (hintSlot) observer.observe(hintSlot);
     if (props.externalAnchor) observer.observe(props.externalAnchor);
     return () => {
       window.removeEventListener('resize', position);
@@ -138,21 +168,48 @@ export function InfoTooltip(props: InfoTooltipProps) {
       window.visualViewport?.removeEventListener('scroll', position);
       observer.disconnect();
     };
-  }, [open, props.text, props.portal, props.externalAnchor, props.placement, props.anchorBoundarySelector, props.avoidSelectors]);
+  }, [open, props.text, props.portal, props.externalAnchor, props.placement, props.anchorBoundarySelector, props.avoidSelectors, props.hintSlotSelector]);
 
-  const content = open && <span ref={tooltip} id={id} role="tooltip" lang={props.language ?? 'en'}
+  const content = open && <span ref={tooltip} id={props.action ? undefined : id} role={props.action ? undefined : 'tooltip'} lang={props.language ?? 'en'}
     className={`ll-info-tooltip${props.portal ? ' ll-info-tooltip-portal' : ''}${props.tooltipClassName ? ` ${props.tooltipClassName}` : ''}`}
-    onMouseEnter={clearCloseTimer} onMouseLeave={event => leave(event.relatedTarget)}>{props.text}</span>;
+    onMouseEnter={clearCloseTimer} onMouseLeave={event => leave(event.relatedTarget)}>
+    {props.action ? <><span id={id} role="tooltip" lang={props.language ?? 'en'}>{props.text}</span>{props.action}</> : props.text}
+  </span>;
 
   return <span ref={root} className={`ll-info-tooltip-root${props.className ? ` ${props.className}` : ''}`}
     onMouseEnter={clearCloseTimer} onMouseLeave={event => leave(event.relatedTarget)}
     onFocus={() => { if (!props.disabled) setOpen(true); }}
     onBlur={event => { if (!contains(event.relatedTarget) && !related(event.relatedTarget)) setOpen(false); }}
-    onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setOpen(false); } }}>
+    onKeyDown={event => {
+      const inPanel = tooltip.current?.contains(event.target as Node);
+      if (event.key === 'Escape') {
+        event.preventDefault(); event.stopPropagation();
+        if (inPanel) (props.externalAnchor ?? button.current)?.focus({ preventScroll: true });
+        setOpen(false);
+      }
+      if (event.key !== 'Tab' || !props.action) return;
+      // Some platforms skip buttons by default. Keep the action adjacent
+      // to its trigger, including when a portal moves it to the document end.
+      if (inPanel) {
+        if (!event.shiftKey && !props.portal) return;
+        if (event.shiftKey) event.preventDefault();
+        button.current?.focus({ preventScroll: true });
+      } else if (!event.shiftKey && event.target === button.current) {
+        const action = tooltip.current?.querySelector<HTMLButtonElement>('button:enabled');
+        if (action) { event.preventDefault(); action.focus({ preventScroll: true }); }
+      }
+    }}>
     <button ref={button} type="button" className={`ll-button ll-info-button${props.buttonClassName ? ` ${props.buttonClassName}` : ''}`}
       aria-label={props.label} aria-expanded={open} aria-describedby={open ? id : undefined}
-      disabled={props.disabled} onMouseEnter={() => { if (!props.disabled) setOpen(true); }} onClick={() => setOpen(true)}>
-      <Icon name="info" size={20} />
+      disabled={props.disabled} onClick={() => setOpen(true)}
+      onPointerMove={event => {
+        // Mounting the next cue under a stationary pointer must not open its help.
+        if (props.disabled || event.pointerType === 'touch' || hoverStarted.current) return;
+        hoverStarted.current = true;
+        setOpen(true);
+      }}
+      onPointerLeave={() => { hoverStarted.current = false; }}>
+      {props.triggerContent ?? <Icon name="info" size={20} />}
     </button>
     {props.portal && content ? createPortal(content, document.body) : content}
   </span>;

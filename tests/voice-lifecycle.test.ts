@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createRealtimeVoiceAdapter, type RealtimeDependencies } from '../src/voice/realtime';
 import type { AttemptRef, VoiceEvent } from '../src/contracts';
 import { verbContext } from './helpers/assessment-fixtures';
-import { createSessionRuntime } from '../src/app/session-runtime';
+import { checkVoiceAvailability, createSessionRuntime } from '../src/app/session-runtime';
 import { createSessionLifecycle } from '../src/app/session-lifecycle';
 
 function fixture() {
@@ -39,6 +39,110 @@ function fixture() {
   };
   return { events, assessment, track, stream, channel, peer, audio, dependencies, calls: () => calls, releases: () => releases };
 }
+
+test('pre-negotiated SDP overlaps permission and waits for microphone attachment and allocation before dispatch', async t => {
+  const f = fixture();
+  const segment = { sessionId: 's1', segmentId: 'seg', connectionEpoch: 1 };
+  let permit!: (stream: MediaStream) => void, attach!: () => void, allocate!: (input: typeof segment) => void;
+  let offerReady = false, channelReady = false;
+  const requests: unknown[] = [];
+  const request = f.dependencies.fetch;
+  f.dependencies.fetch = async (url, init) => {
+    if (String(url).endsWith('/session')) requests.push(JSON.parse(String(init?.body)));
+    return request(url, init);
+  };
+  f.dependencies.getUserMedia = () => new Promise(resolve => { permit = resolve; });
+  Object.assign(f.peer, {
+    addTransceiver(kind: string, init: RTCRtpTransceiverInit) {
+      assert.equal(kind, 'audio'); assert.equal(init.direction, 'sendrecv');
+      return { sender: { replaceTrack(track: MediaStreamTrack) {
+        assert.equal(track, f.track);
+        return new Promise<void>(resolve => { attach = resolve; });
+      } } };
+    },
+    addTrack: assert.fail,
+    createDataChannel(label: string, init: RTCDataChannelInit) {
+      assert.equal(label, 'oai-events'); assert.deepEqual(init, { negotiated: true, id: 4 });
+      channelReady = true; return Object.assign(f.channel, init);
+    },
+    async setLocalDescription() { assert.ok(channelReady); offerReady = true; },
+    async setRemoteDescription() {
+      assert.equal(f.channel.sent.length, 0);
+      f.channel.onmessage!({ data: liveStarted });
+    },
+  });
+  const adapter = createRealtimeVoiceAdapter({ dependencies: f.dependencies, negotiatedChannel: () => true });
+  t.after(() => adapter.disconnect());
+  adapter.setContext(verbContext());
+  const start = adapter.connect({ sessionId: 's1', signal: new AbortController().signal,
+    segment: new Promise<typeof segment>(resolve => { allocate = resolve; }) });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(offerReady); assert.equal(f.calls(), 0);
+  permit(f.stream); await new Promise(resolve => setImmediate(resolve));
+  assert.equal(f.calls(), 0);
+  attach(); await new Promise(resolve => setImmediate(resolve));
+  assert.equal(f.calls(), 0);
+  allocate(segment); await start;
+  assert.deepEqual(requests, [{ sdp: 'v=0\r\noffer', dcid: 4, segment }]);
+  assert.deepEqual(f.channel.sent.map(line => JSON.parse(line).type), ['session.thinking.append']);
+});
+
+test('older brokers and peers use one standard call without a pre-negotiated ID', async () => {
+  for (const dcid of [undefined, '4', 5, 4]) {
+    const f = fixture();
+    const abort = new AbortController();
+    let advertised = false, tried = false, added = false;
+    await checkVoiceAvailability(abort.signal, async () => Response.json({ enabled: true, dcid }), ok => { advertised = ok; });
+    assert.equal(advertised, dcid === 4);
+    Object.assign(f.peer, {
+      addTransceiver() { throw new TypeError('Unsupported'); },
+      addTrack() { added = true; },
+      createDataChannel(_label: string, options?: RTCDataChannelInit) {
+        if (options) { tried = true; throw new TypeError('Unsupported'); }
+        return f.channel;
+      },
+    });
+    const request = f.dependencies.fetch;
+    f.dependencies.fetch = async (url, init) => {
+      if (String(url).endsWith('/session')) assert.deepEqual(JSON.parse(String(init?.body)), { sdp: 'v=0\r\noffer' });
+      return request(url, init);
+    };
+    const adapter = createRealtimeVoiceAdapter({ dependencies: f.dependencies, negotiatedChannel: () => advertised });
+    try {
+      await adapter.connect({ sessionId: 's1', signal: abort.signal });
+      assert.equal(tried, advertised); assert.equal(f.calls(), 1); assert.ok(added);
+    } finally { adapter.disconnect(); }
+  }
+});
+
+test('a cancelled or failed early offer releases a late microphone without contacting the broker', async () => {
+  for (const cancel of [true, false]) {
+    const f = fixture();
+    const abort = new AbortController();
+    let permit!: (stream: MediaStream) => void;
+    f.dependencies.getUserMedia = () => new Promise(resolve => { permit = resolve; });
+    Object.assign(f.peer, { addTransceiver: () => ({ sender: { replaceTrack: assert.fail } }) });
+    if (!cancel) f.peer.createOffer = async () => { throw new Error('Rejected offer'); };
+    const adapter = createRealtimeVoiceAdapter({ dependencies: f.dependencies, negotiatedChannel: () => true });
+    const rejected = assert.rejects(adapter.connect({ sessionId: 's1', signal: abort.signal }));
+    await new Promise(resolve => setImmediate(resolve));
+    if (cancel) abort.abort();
+    assert.equal(f.peer.closes, 1);
+    permit(f.stream); await rejected; await new Promise(resolve => setImmediate(resolve));
+    assert.equal(f.track.stops, 1); assert.equal(f.calls(), 0);
+  }
+});
+
+test('a microphone that fails to attach to the prepared sender cannot open a silent paid session', async () => {
+  const f = fixture();
+  Object.assign(f.peer, { addTransceiver: () => ({ sender: {
+    async replaceTrack() { throw new Error('Unsupported microphone'); },
+  } }) });
+  const adapter = createRealtimeVoiceAdapter({ dependencies: f.dependencies, negotiatedChannel: () => true });
+  await assert.rejects(adapter.connect({ sessionId: 's1', signal: new AbortController().signal }), /Unsupported microphone/);
+  assert.equal(f.calls(), 0); assert.equal(f.track.stops, 1);
+  assert.equal(f.channel.closes, 1); assert.equal(f.peer.closes, 1);
+});
 
 for (const outcome of ['ready', 'denied', 'stop', 'rejected', 'stale'] as const) {
   test(`authenticated startup prepares local WebRTC during allocation but gates the broker: ${outcome}`, async t => {

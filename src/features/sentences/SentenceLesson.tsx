@@ -2,7 +2,8 @@ import { createWrittenPracticeBinding } from '../progress/written-practice-bindi
 import type { WrittenPracticeBinding } from '../progress/written-snapshot';
 import { useWrittenActivity, type WrittenActivityBinding } from '../progress/use-written-activity';
 import { LessonToolsVisible } from '../../ui/mobile/lesson-tools-context';
-import { use, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { PracticeHeading } from '../../ui/mobile/PracticeGuide';
+import { use, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getLanguage, isQuiet, type LessonModuleProps, type SentenceEntry, type VoiceState } from '../../contracts';
 import { Icon } from '../../ui/Icon';
 import { LoadingStatus } from '../../ui/LoadingStatus';
@@ -13,6 +14,7 @@ import './sentences.css';
 import { getTenseGuide } from '../../content/tense-guide';
 import { loadSentences } from '../../content/load-sentences';
 import { WrittenTranslation } from './WrittenTranslation';
+import { frenchFeedback } from './french-feedback';
 import { tenseFocus } from '../../content/tense-focus';
 import { useWrittenHint } from './use-written-hint';
 import { WrittenTense, type WrittenTenseResult } from './WrittenTense';
@@ -79,8 +81,15 @@ export function SentenceLesson(props: SentenceLessonProps) {
   const writtenResult = view?.written.result;
   const tenseResult = view?.written.selectedTense && writtenResult?.matchedAlternative
     ? { selected: view.written.selectedTense, correct: view.written.selectedTense === writtenResult.matchedAlternative.tense } : undefined;
-  const hintSentenceId = view?.assessment.context.mode === 'sentence' && getLanguage(view.assessment.context) === language ? view.assessment.context.sentence.id : undefined;
-  const writtenHint = useWrittenHint(hintSentenceId, writtenResult, settings.helpEnabled, sessionId, view?.assessment, language);
+  const prompt = view?.assessment.context.mode === 'sentence' && getLanguage(view.assessment.context) === language ? view.assessment.context.sentence : undefined;
+  const localFeedback = useMemo(() => language === 'fr' && prompt && writtenResult?.status === 'different' && !writtenResult.missingQuestionMark
+    ? frenchFeedback(prompt, writtenResult.submittedText) : undefined, [language, prompt, writtenResult]);
+  // An explicit request belongs to this finalized attempt, never to the next
+  // draft (even if the learner happens to type the very same text again).
+  const [requestedReview, setRequestedReview] = useState<typeof writtenResult>();
+  const oneReview = !!writtenResult && requestedReview === writtenResult;
+  useEffect(() => { if (!writtenResult || settings.helpEnabled) setRequestedReview(undefined); }, [writtenResult, settings.helpEnabled]);
+  const writtenHint = useWrittenHint(prompt?.id, writtenResult, (settings.helpEnabled || oneReview) && !localFeedback?.resolved, sessionId, view?.assessment, language);
   const acceptedReview = writtenResult?.status === 'different' && writtenHint?.status === 'ready' && writtenHint.review?.status === 'accepted'
     ? writtenHint.review : undefined;
   const reviewedPracticeKey = acceptedReview && writtenResult && view
@@ -103,6 +112,8 @@ export function SentenceLesson(props: SentenceLessonProps) {
   if (snapshot.context.mode !== 'sentence') return null;
   const sentence = snapshot.context.sentence;
   const stage = snapshot.context.stage;
+  const translationAccepted = !!acceptedReview || writtenResult?.status === 'matched';
+  const writtenSteps = translationAccepted ? (displayedTenseResult?.correct ? 2 : 1) : 0;
   const explainedAlternative = acceptedReview ? undefined : tenseResult?.correct ? writtenResult?.matchedAlternative
     : stage === 'complete' ? sentence.alternatives[0] : undefined;
   const busy = snapshot.interaction.connection !== 'ready' || snapshot.interaction.intent !== 'practice'
@@ -123,19 +134,22 @@ export function SentenceLesson(props: SentenceLessonProps) {
     <PracticeLayout language={language} exerciseId={snapshot.exerciseId} navigation={navigation} controls={<div className="ll-actions">
       <ProgressDialog language={language} mode="sentence" identity={snapshot} evidence={snapshot.evidence}
         onHoldChange={session.setPresentationHold} controls={props.sessionControls}>
-        <p className="ll-written-progress">{localize('Written translation: ', 'Traduction écrite : ')}{acceptedReview || writtenResult?.status === 'matched' ? localize('Checked', 'Validée') : writtenHint?.review?.status === 'needs-revision' ? localize('Review the highlighted text', 'Vérifie le texte surligné') : localize('Not checked', 'À vérifier')}</p>
+        <p className="ll-written-progress">{localize('Written translation: ', 'Traduction écrite : ')}{translationAccepted ? localize('Checked', 'Validée') : writtenHint?.review?.status === 'needs-revision' ? localize('Review the highlighted text', 'Vérifie le texte surligné') : localize('Not checked', 'À vérifier')}</p>
         <p className="ll-written-progress">{localize('Written tense: ', 'Temps choisi : ')}{displayedTenseResult?.correct ? localize('Checked', 'Validé') : displayedTenseResult ? localize('Try another tense', 'Essaie un autre temps') : localize('Not checked', 'À vérifier')}</p>
       </ProgressDialog>
       <ReferenceTable language={language} title={localize("Sentence practice guide", "Guide de traduction")} caption={stage === 'translation' ? localize('Meaning-focused practice guide', 'Comment rendre le sens de la phrase') : localize('Structures for your explanation', 'Structures pour ton explication')}
         columns={language === 'fr' ? ['Objectif', 'Conseils'] : ['Focus', 'Guidance']} rows={rows} onHoldChange={session.setPresentationHold} controls={props.sessionControls} />
     </div>}>
       {progressError && <Notice className="ll-save-warning" tone="warning">{localize('Progress could not be saved. Your current practice remains available.', 'Impossible d’enregistrer ta progression. Tu peux continuer cet exercice.')}</Notice>}
+      <PracticeHeading title={localize('Translation', 'Traduction')} language={language} unit="steps" completed={writtenSteps} total={2} />
       <WrittenTranslation identity={snapshot} language={language} key={`${snapshot.exerciseId}:${view.writtenRestoreVersion}`}
         draft={view.written.draft} result={writtenResult} onDraftChange={session.editWritten}
         onFinalize={session.finalizeWritten} onInvalidate={session.invalidateWritten}
-        sentence={sentence} helpEnabled={settings.helpEnabled} hint={writtenHint}
-        navigation={stage !== 'complete' && <button type="button" className="ll-button ll-next" ref={navigation.nextButton} data-skip-written-check onClick={() => navigation.move(session.skip)} disabled={view.nextPoolSize === 0} aria-label={localize("Next sentence", "Phrase suivante")} title={localize("Next sentence", "Phrase suivante")}>
-          <Icon name="arrowRight" />
+        sentence={sentence} helpEnabled={settings.helpEnabled || oneReview} hint={writtenHint} localNotes={localFeedback?.notes ?? []}
+        onAskTutor={() => setRequestedReview(writtenResult)}
+        navigation={stage !== 'complete' && <button type="button" className="practice-skip" ref={navigation.nextButton} data-ready={writtenSteps === 2} data-skip-written-check onClick={() => navigation.move(session.skip)} disabled={view.nextPoolSize === 0} aria-label={localize("Next sentence", "Phrase suivante")} title={localize("Next sentence", "Phrase suivante")}>
+          {writtenSteps === 2 ? localize('Next', 'Suivante') : localize('Skip', 'Passer')}
+          <Icon name="arrowRight" size={18} />
         </button>} />
       {writtenResult?.status === 'matched' && writtenResult.matchedAlternative && <WrittenTense language={language} focusAction={tenseFocus(sentence.id)}
         key={`${snapshot.exerciseId}:${view.writtenRestoreVersion}:${writtenResult.submittedText}`} {...(view.written.selectedTense ? { initialSelected: view.written.selectedTense } : {})} expected={writtenResult.matchedAlternative.tense}

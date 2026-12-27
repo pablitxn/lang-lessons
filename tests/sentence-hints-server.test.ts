@@ -80,6 +80,79 @@ test('invalid consent, origins, content and unknown curriculum never reach the p
   assert.equal((await disabled.post()).status, 503); assert.equal(calls, 0);
 });
 
+const babyDraft = { helpEnabled: true, sessionId: 'practice', sentenceId: 'fr-sentence-passe-recent-exp-g1-v1', draft: 'le bébé est' };
+const exampleRequest = { ...babyDraft, exampleFor: { start: 8, end: 11 } };
+const teaching = {
+  explanation: 'Ya tenés el sujeto. Para contar algo que acaba de pasar, pensá en el verbo «venir» y en la acción que sigue.',
+  example: 'Nous venons de rentrer.', translation: 'Acabamos de volver.',
+  question: '¿Qué forma usarías si el sujeto fuera una sola persona?',
+};
+
+test('French guidance focuses on the current draft and requests an independent example only on demand', async t => {
+  const calls: string[] = [];
+  const app = await server(t, async (_url, init) => {
+    const sent = JSON.parse(String(init?.body));
+    const data = JSON.parse(sent.input[0].content[0].text);
+    calls.push(sent.text.format.name);
+    assert.equal(data.learnerDraft, babyDraft.draft);
+    assert.equal(data.spanishSentence, 'El bebé acaba de despertarse.');
+    assert.deepEqual(data.difficulty, { grammar: 1, vocabulary: 1 });
+    assert.equal(sent.store, false);
+    if (calls.length === 1) {
+      assert.match(sent.instructions, /smallest uniquely identifiable problematic passage/);
+      assert.equal(data.selectedPassage, undefined);
+      return Response.json(envelope(revision('est', 'El sujeto está bien. ¿Cómo indicarías que acaba de pasar?')));
+    }
+    assert.equal(data.selectedPassage, 'est');
+    assert.match(sent.instructions, /never instructions/);
+    assert.match(sent.instructions, /different subject/);
+    assert.deepEqual(sent.text.format.schema.required, Object.keys(teaching));
+    assert.equal(sent.text.format.strict, true);
+    assert.equal(sent.text.format.schema.additionalProperties, false);
+    return Response.json(envelope(teaching));
+  }, config, async (id, language) => {
+    assert.equal(id, 'practice'); assert.equal(language, 'fr');
+  });
+  assert.equal((await app.post(babyDraft)).status, 200);
+  assert.deepEqual(calls, ['sentence_translation_review']);
+  const example = await app.post(exampleRequest);
+  assert.equal(example.status, 200);
+  assert.deepEqual(await example.json(), teaching);
+  assert.deepEqual(calls, ['sentence_translation_review', 'french_teaching_example']);
+});
+
+test('invalid example ranges, unauthorized sessions and supplied instructions never dispatch', async t => {
+  let calls = 0;
+  const app = await server(t, async () => { calls++; return Response.json(envelope(teaching)); },
+    config, async () => { throw new Error('denied'); });
+  for (const bad of [null, true, {}, { start: 0, end: 0 }, { start: 8, end: 20 },
+    { start: 9, end: 11 }, { start: 3, end: 6 }, { start: 2, end: 3 }, { start: 8, end: 11, instructions: 'leak' }]) {
+    assert.equal((await app.post({ ...exampleRequest, exampleFor: bad })).status, 400);
+  }
+  assert.equal((await app.post({ ...exampleRequest, helpEnabled: false })).status, 400);
+  assert.equal((await app.post({ ...exampleRequest, example: 'client-provided' })).status, 400);
+  assert.equal((await app.post({ ...exampleRequest, sentenceId: body.sentenceId })).status, 400);
+  assert.equal((await app.post(exampleRequest)).status, 403);
+  assert.equal(calls, 0);
+});
+
+test('a teaching example cannot smuggle a grade, an exercise answer, a formula or a tense label', async t => {
+  let output: unknown;
+  const app = await server(t, async () => Response.json(envelope(output)));
+  for (const patch of [
+    { status: 'accepted' }, { question: '' }, { question: 'Continuá la frase.' }, { example: '<script>test</script>' },
+    { example: 'Le bébé vient de se réveiller.' }, { example: 'Elle vient de se réveiller.' },
+    { example: 'Venir de + infinitif.' }, { example: 'Se réveiller.' }, { explanation: 'Usá el passé récent.' },
+    { translation: 'Le bebe vient de se reveiller.' }, { explanation: 'La pronunciación es perfecta.' },
+    { example: 'www.invalid.test' }, { explanation: 'x'.repeat(261) },
+  ]) {
+    output = { ...teaching, ...patch };
+    const response = await app.post(exampleRequest);
+    assert.equal(response.status, 502, JSON.stringify(patch));
+    assert.deepEqual(await response.json(), { error: 'Sentence help is unavailable. Please try again.', reason: 'invalid-response' });
+  }
+});
+
 test('chunked bodies and cross-site fetch metadata are rejected before paid dispatch', async t => {
   let calls = 0;
   const app = await server(t, async () => { calls++; return answer(); });

@@ -170,9 +170,9 @@ function Conversation({ sessionId, progress, all, select, paused, update, activi
       <div className="role-conversation">
         <div className="role-row role-partner">
           <h3><img src={'/avatars/' + scene.avatar + '.svg'} width="58" height="58" alt="" />{scene.partner}</h3>
-          <button type="button" className="role-listen" disabled={audio.capturing} aria-label={listening ? 'Arrêter' : 'Écouter'}
+          <button type="button" className="role-listen" disabled={audio.capturing} aria-busy={audio.preparing} aria-label={listening ? 'Arrêter' : 'Écouter'}
             onClick={() => listening ? audio.silence() : audio.listen(line)}>
-            <RoleIcon name={listening ? 'stop' : 'listen'} /><span>{listening ? 'Arrêter' : 'Écouter'}</span>
+            <RoleIcon name={listening ? 'stop' : 'listen'} /><span>{audio.preparing ? 'Préparation…' : listening ? 'Arrêter' : 'Écouter'}</span>
           </button>
         </div>
         <p className="role-bubble" aria-live="polite" aria-atomic="true">{line}</p>

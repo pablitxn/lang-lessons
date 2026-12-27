@@ -256,8 +256,9 @@ export function createApplicationClient(request: typeof fetch = fetch, expired: 
       if (!object(value) || value.sessionId !== sessionId || (value.hadConnectedCall !== null && typeof value.hadConnectedCall !== 'boolean')) throw new Error('Invalid call history');
       return value.hadConnectedCall;
     },
-    async reconcile(sessionId: string, intent: 'resume' | 'finalize', signal: AbortSignal): Promise<void> {
-      const value = await json('/api/learning/session/reconcile', { sessionId, intent }, signal);
+    async reconcile(sessionId: string, intent: 'resume' | 'finalize', signal: AbortSignal, startOperationId?: string): Promise<void> {
+      const value = await json('/api/learning/session/reconcile', { sessionId, intent,
+        ...(startOperationId !== undefined && { startOperationId }) }, signal);
       if (!object(value) || value.sessionId !== sessionId || value.status !== 'reconciled') throw new Error('Session transport remains active');
     },
     async retryFailedFeedback(input: import('../app/p2-recovery-adapter').P2RetryFeedbackRequest, signal: AbortSignal): Promise<import('../app/p2-recovery-adapter').P2RetryFeedbackResult> {

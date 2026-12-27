@@ -15,5 +15,6 @@ export function SentenceRewritePractice({ sentence, identity, originalTranslatio
     title={language === 'fr' ? 'Écris d’autres exemples' : 'Escribe otros ejemplos'} fieldLabel={language === 'fr' ? 'Ton exemple' : 'Tu ejemplo'} className="sentence-rewrite-practice"
     placeholder={language === 'fr' ? 'Écris un autre exemple…' : 'Write another example…'}
     pendingMessage={language === 'fr' ? 'Vérification de ta phrase…' : 'Revisando tu frase…'}
-    reference={{ label: language === 'fr' ? 'Phrase de référence' : 'Frase de referencia', text: originalTranslation, className: 'sentence-rewrite-original' }} />;
+    reference={{ label: language === 'fr' ? 'Phrase de référence' : 'Frase de referencia', text: originalTranslation, className: 'sentence-rewrite-original',
+      localOnly: !sentence.alternatives.some(option => option.text === originalTranslation) }} />;
 }

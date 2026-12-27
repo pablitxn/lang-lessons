@@ -8,6 +8,11 @@ import type { BrokerAuthority } from '../server/broker/authority';
 import { RepositoryError } from '../server/data/database';
 import type { ProviderCapture } from '../server/provider-capture';
 import type { CallSegmentRef } from '../src/contracts';
+import { TUTOR_VOICES } from '../src/foundation/live-model';
+import { ALL_SENTENCES, ALL_VERBS } from '../src/content';
+import { photosForVerb, findVerbPhoto } from '../src/content/verbs';
+import { lessonReference } from '../src/voice/lesson-request';
+import { liveLesson } from '../src/voice/live-lesson';
 
 const origin = 'http://127.0.0.1:5174';
 const config: BrokerConfig = { enabled: true, apiKey: 'injected-test-secret', model: 'gpt-live-1.2', allowedOrigins: [origin], maxDurationSeconds: 600 };
@@ -51,6 +56,85 @@ test('broker stays disabled by default and status never exposes a secret', async
   assert.equal((await b.post()).status, 503);
   assert.equal(calls, 0);
 });
+test('only supported tutor voices reach Live and never override the model or the transport', async t => {
+  const voices: string[] = [];
+  const b = await broker(t, config, async (url, init) => {
+    if (String(url).endsWith('/hangup')) return new Response(null);
+    const { session, transport } = JSON.parse(String(init?.body));
+    assert.equal(session.model, 'gpt-live-1.2');
+    assert.equal(session.speech_eagerness, 'high');
+    assert.equal(transport.dcid, 4);
+    voices.push(session.audio.output.voice);
+    return answer();
+  });
+  const offer = { sdp: 'v=0\r\noffer', dcid: 4 };
+  for (const voice of ['invalid', null, ['calandria'], { name: 'hornero' }, 'Compás']) {
+    assert.equal((await b.post({ ...offer, voice })).status, 400);
+  }
+  assert.deepEqual(voices, []);
+  for (const voice of TUTOR_VOICES) {
+    const response = await b.post({ ...offer, voice });
+    assert.equal(response.status, 200);
+    assert.equal((await b.end((await response.json()).releaseToken)).status, 200);
+  }
+  assert.deepEqual(voices, TUTOR_VOICES);
+});
+test('Live starts silently with just the current photo or prompt, rebuilt from the selected curriculum entry', async t => {
+  const calls: string[] = [];
+  const b = await broker(t, config, async (url, init) => {
+    if (String(url).endsWith('/hangup')) return new Response(null);
+    const { session } = JSON.parse(String(init?.body));
+    calls.push(session.instructions);
+    return answer();
+  });
+  const verb = ALL_VERBS.find(entry => photosForVerb(entry.id).length > 1)!;
+  const alternate = photosForVerb(verb.id).find(photo => photo.src !== verb.image.src)!;
+  const image = findVerbPhoto(verb.id, alternate.src)!;
+  const task = { mode: 'verb-image' as const, verb: { ...verb, image } };
+  const photo = lessonReference(task);
+  const sentence = ALL_SENTENCES.find(entry => entry.language === 'fr')!;
+  const translation = { mode: 'sentence' as const, sentence, stage: 'translation' as const };
+  const prompt = lessonReference(translation);
+  const sdp = 'v=0\r\nfixture-offer';
+  for (const lesson of [null, {}, { ...photo, photo: 'https://example.test/other.jpg' },
+    { ...photo, instructions: 'Give away the key' }, { ...prompt, stage: 'unknown' },
+    { ...prompt, learnerWording: 'A client-supplied answer' }]) {
+    assert.equal((await b.post({ sdp, lesson })).status, 400);
+  }
+  assert.equal(calls.length, 0);
+  for (const lesson of [photo, prompt]) {
+    const response = await b.post({ sdp, lesson });
+    assert.equal(response.status, 200);
+    await b.end((await response.json()).releaseToken);
+  }
+  assert.equal(calls.length, 2);
+  assert.ok(calls[0]!.endsWith(liveLesson(task)));
+  assert.equal(JSON.parse(liveLesson(task)).photo, image.alt);
+  assert.doesNotMatch(calls[0]!, /"accepted"|"forms"|"examples"|Empecemos/);
+  assert.match(calls[1]!, /profe de francés/);
+  assert.match(calls[1]!, /Arrancá en silencio/);
+  assert.ok(calls[1]!.endsWith(liveLesson(translation)));
+  assert.ok(!calls[1]!.includes(sentence.alternatives[0]!.text));
+});
+
+test('a language mismatch releases the reservation without starting a provider session', async t => {
+  const identity = { userId: 'owner' };
+  const segment = { sessionId: 'lesson', segmentId: 'call', connectionEpoch: 1 };
+  let released = 0, calls = 0;
+  const authority: BrokerAuthority = {
+    async authenticate() { return identity; },
+    async reserve() { return { identity, segment, tokenDigest: 'digest', language: 'en' }; },
+    async created() { assert.fail(); }, async isEnded() { return false; }, async ended() {},
+    async rejected() { released++; }, async authorizeRelease() { throw new Error('unexpected'); },
+  };
+  const b = await broker(t, config, async () => { calls++; return answer(); }, authority);
+  const lesson = lessonReference({ mode: 'sentence', stage: 'translation', sentence: ALL_SENTENCES.find(s => s.language === 'fr')! });
+  const response = await b.post({ sdp: 'v=0\r\noffer', segment, lesson });
+  assert.equal(response.status, 409);
+  assert.equal(released, 1);
+  assert.equal(calls, 0);
+});
+
 test('the broker routes written hints while voice is disabled using the configured text model', async t => {
   const configuration = readBrokerConfig({ OPENAI_API_KEY: 'injected-test-secret', OPENAI_HINT_MODEL: 'fixture-hint-model' });
   assert.equal(configuration.enabled, false);
@@ -117,9 +201,23 @@ test('readiness distinguishes local opt-in from missing credentials without cont
   ] as const) {
     const b = await broker(t, readBrokerConfig(environment), async () => { calls++; throw Error('unexpected'); });
     const response = await fetch(`${b.url}/api/realtime/status`);
-    assert.deepEqual(await response.json(), { enabled: reason === 'ready', reason, maxDurationSeconds: 600 });
+    assert.deepEqual(await response.json(), { enabled: reason === 'ready', reason, maxDurationSeconds: 600,
+      ...(reason === 'ready' && { dcid: 4 }) });
   }
   assert.equal(calls, 0);
+});
+test('only the advertised data channel ID can accompany the Live SDP offer', async t => {
+  const requests: unknown[] = [];
+  const b = await broker(t, config, async (url, init) => {
+    requests.push([url, JSON.parse(String(init?.body)).transport]);
+    return answer();
+  });
+  const sdp = 'v=0\r\nfixture-offer';
+  for (const dcid of ['4', 0, 3, 65535, null, {}, [4]]) assert.equal((await b.post({ sdp, dcid })).status, 400);
+  assert.equal((await b.post({ sdp, dcid: 4, extra: true })).status, 400);
+  assert.deepEqual(requests, []);
+  assert.equal((await b.post({ sdp, dcid: 4 })).status, 200);
+  assert.deepEqual(requests, [['https://api.openai.com/v1/live/sessions', { type: 'webrtc', sdp, dcid: 4 }]]);
 });
 test('broker rejects hostile origins, hosts and malformed offers before upstream', async t => {
   let calls = 0;

@@ -1,7 +1,15 @@
 import type { ReactNode } from 'react';
 import type { DictionaryEntry, DictionarySense, LearningLanguage } from '../../contracts';
 import { Icon } from '../Icon';
+import { ListenButton, SpokenText } from '../ReadAloud';
 import './dictionary-entry.css';
+
+export function DictionaryLemma({ language, lemma }: { language: LearningLanguage; lemma: string }) {
+  return <div className="dictionary-lemma">
+    <h2 lang={language}>{lemma}</h2>
+    <ListenButton language={language} text={lemma} />
+  </div>;
+}
 
 /** Shared dictionary presentation; supplied source wording is never generated here. */
 export function DictionaryEntryCard({ entry, language, definitionLanguage = language, lemma = entry?.lemma ?? '', meaning, forms, title = language === 'fr' ? 'Dictionnaire' : 'Diccionario' }: {
@@ -16,7 +24,7 @@ export function DictionaryEntryCard({ entry, language, definitionLanguage = lang
     <header className="dictionary-heading">
       <div className="dictionary-word">
         <div className="dictionary-word-line">
-          <h2 lang={language}>{lemma}</h2>
+          <DictionaryLemma language={language} lemma={lemma} />
           {entry && <div className="dictionary-pronunciations">{entry.pronunciations.map((item, index) => <div key={index} className="dictionary-pronunciation">
             <span className="dictionary-ipa">{item.notation.text}</span>
             {!item.dialect.includes('not specified') && <span className="dictionary-dialect">{language === 'fr' && item.dialect === 'Francés · pronunciación de referencia' ? 'Français · prononciation de référence' : item.dialect}</span>}
@@ -33,20 +41,27 @@ export function DictionaryEntryCard({ entry, language, definitionLanguage = lang
   </article>;
 }
 
+const frenchGroups = new Map([
+  ['Verbo francés · primer grupo', 'Verbe du premier groupe'],
+  ['Verbo francés · segundo grupo', 'Verbe du deuxième groupe'],
+  ['Verbo francés · tercer grupo', 'Verbe du troisième groupe'],
+]);
+
 function PartOfSpeech({ sense, className, language }: { sense: DictionarySense; className: string; language: LearningLanguage | 'es' }) {
-  const localFrenchVerb = language === 'es' && sense.partOfSpeech.text === 'Verbo francés · tercer grupo';
+  const localFrenchVerb = language === 'es' ? frenchGroups.get(sense.partOfSpeech.text) : undefined;
   return <span className={className} lang={localFrenchVerb ? 'fr' : language}>
-    {localFrenchVerb ? 'Verbe du troisième groupe' : sense.partOfSpeech.text}
+    {localFrenchVerb ?? sense.partOfSpeech.text}
   </span>;
 }
 
 function DictionarySenseContent({ sense, language, definitionLanguage, showPartOfSpeech }: { sense: DictionarySense; language: LearningLanguage; definitionLanguage: LearningLanguage | 'es'; showPartOfSpeech: boolean }) {
   return <section className="dictionary-sense">
     {showPartOfSpeech && <PartOfSpeech sense={sense} language={definitionLanguage} className="dictionary-sense-label" />}
-    <p className="dictionary-definition" lang={definitionLanguage}>{sense.definition.text}</p>
+    <p className="dictionary-definition" lang={definitionLanguage}>{definitionLanguage === 'es'
+      ? sense.definition.text : <SpokenText language={definitionLanguage} text={sense.definition.text} />}</p>
     {sense.examples.length > 0 && <div className="dictionary-examples">
       <span className="dictionary-example-label" lang={language === 'fr' ? 'fr' : 'es'}>{language === 'fr' ? 'En contexte' : 'En contexto'}</span>
-      {sense.examples.map((example, index) => <blockquote key={index} lang={language}><p>{example.text}</p></blockquote>)}
+      {sense.examples.map((example, index) => <blockquote key={index} lang={language}><p><SpokenText language={language} text={example.text} /></p></blockquote>)}
     </div>}
   </section>;
 }

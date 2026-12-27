@@ -159,7 +159,10 @@ export function SpellingField(props: SpellingFieldProps) {
           composing.current = false; setCompositionActive(false);
           latest.current.onActivity?.({ inputFocused: focused.current, compositionActive: false });
         }}
-        onBlur={finalize}
+        onBlur={event => {
+          if (event.relatedTarget instanceof Element && event.relatedTarget.closest('[data-skip-written-check]')) return;
+          finalize();
+        }}
         onKeyDown={event => {
           if (eligible && event.altKey && event.key === 'ArrowDown' && !event.nativeEvent.isComposing && !composing.current) {
             event.preventDefault(); setOffered(true); if (guideOpen) closeGuide(); else showGuide();

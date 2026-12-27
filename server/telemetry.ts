@@ -33,8 +33,10 @@ const TOKEN_ATTRIBUTES: Record<keyof TokenUsage, string> = {
   outputTextTokens: 'llm.token_count.completion_details.text', cachedInputAudioTokens: 'app.tokens.cached_input_audio',
   cachedInputTextTokens: 'app.tokens.cached_input_text',
 };
+const LIFECYCLE_OPERATIONS = ['start', 'stop', 'reconcile', 'status', 'end'] as const;
+const modelName = (value: string) => typeof value === 'string' && /^[a-zA-Z0-9_.-]{1,100}$/.test(value) ? value : 'unknown';
 interface Session {
-  root: Span; receipt: string; id: string; model: string; startedAt: number; expiresAt: number; seen: Set<number>;
+  root: Span; receipt: string; id: string; model: string; assessmentModel: string; startedAt: number; expiresAt: number; seen: Set<number>;
   timer: ReturnType<typeof setTimeout>; synthetic: boolean;
 }
 export interface SessionTrace { receipt: string; setup(outcome: 'completed' | 'failed', status?: number, failure?: VoiceStartFailure): void; end(outcome: Outcome): void }
@@ -98,21 +100,39 @@ export class PhoenixTelemetry {
       span.end();
     } };
   }
-  open(model: string, maxDurationSeconds: number, synthetic = false): SessionTrace | undefined {
+  /** Account mutations and failed preflights can occur before any provider receipt exists. */
+  lifecycle(operation: typeof LIFECYCLE_OPERATIONS[number], status: number, durationMs: number): void {
+    if (!this.provider || !LIFECYCLE_OPERATIONS.includes(operation) || !Number.isInteger(status) || status < 100 || status > 599
+      || !Number.isFinite(durationMs) || durationMs < 0 || durationMs > 600_000) return;
+    const success = status >= 200 && status < 300;
+    if (operation === 'status' && success) return;
+    const end = Date.now();
+    const span = this.provider.getTracer('lang-lessons.voice', '1.0.0').startSpan(`realtime.lifecycle.${operation}`, {
+      kind: SpanKind.SERVER, startTime: new Date(end - durationMs), attributes: {
+        'openinference.span.kind': 'CHAIN', 'app.evidence.source': 'server-observed',
+        'app.lifecycle.operation': operation, 'app.lifecycle.duration_ms': durationMs, 'http.response.status_code': status,
+        'app.telemetry.content_capture': false, 'app.telemetry.audio_capture': false,
+      },
+    }, ROOT_CONTEXT);
+    this.finish(span, success ? 'completed' : 'failed', end);
+  }
+  open(model: string, maxDurationSeconds: number, synthetic = false, assessmentModel = 'gpt-realtime-2.1'): SessionTrace | undefined {
     if (!this.provider) return undefined;
     if (this.sessions.size >= 4) { this.counters.dropped++; return undefined; }
     const tracer = this.provider.getTracer('lang-lessons.voice', '1.0.0');
     const id = randomUUID();
+    const models = { 'app.voice.model': modelName(model), 'app.assessment.model': modelName(assessmentModel) };
     const root = tracer.startSpan('realtime.session', { attributes: {
       'openinference.span.kind': 'CHAIN', 'session.id': id, 'app.telemetry.synthetic': synthetic,
-      'app.telemetry.content_capture': false,
+      'app.telemetry.content_capture': false, 'app.telemetry.audio_capture': false, ...models,
     } }, ROOT_CONTEXT);
     const setup = tracer.startSpan('realtime.session.create', { kind: SpanKind.CLIENT, attributes: {
       'openinference.span.kind': 'TOOL', 'app.evidence.source': 'server-observed',
-      'session.id': id, 'app.telemetry.synthetic': synthetic,
+      'session.id': id, 'app.telemetry.synthetic': synthetic, ...models,
     } }, trace.setSpan(ROOT_CONTEXT, root));
     const receipt = randomBytes(32).toString('hex');
-    const session: Session = { root, receipt, id, expiresAt: Date.now() + maxDurationSeconds * 1000 + 20_000, model: /^[a-zA-Z0-9_.-]{1,100}$/.test(model) ? model : 'unknown',
+    const session: Session = { root, receipt, id, expiresAt: Date.now() + maxDurationSeconds * 1000 + 20_000,
+      model: models['app.voice.model'], assessmentModel: models['app.assessment.model'],
       startedAt: Date.now(), seen: new Set(), synthetic,
       timer: setTimeout(() => this.end(receipt, 'incomplete'), maxDurationSeconds * 1000 + 20_000) };
     session.timer.unref(); this.sessions.set(receipt, session);
@@ -133,17 +153,43 @@ export class PhoenixTelemetry {
     if (session.seen.has(report.sequence)) return 'duplicate';
     session.seen.add(report.sequence);
     const end = Date.now();
-    const span = this.provider!.getTracer('lang-lessons.voice', '1.0.0').startSpan(`realtime.${report.operation}`, {
-      kind: SpanKind.CLIENT, startTime: new Date(Math.max(session.startedAt, end - report.durationMs)), attributes: {
-        'openinference.span.kind': 'LLM', 'llm.provider': 'openai', 'llm.system': 'openai',
-        'llm.model_name': report.operation === 'transcription' ? 'gpt-4o-mini-transcribe' : session.model,
+    const durationMs = report.durationMs + (report.kind === 'turn' ? report.openMs ?? 0 : 0);
+    const operation = report.kind === 'response' ? report.operation : report.kind === 'turn' ? 'playback' : 'connection';
+    const span = this.provider!.getTracer('lang-lessons.voice', '1.0.0').startSpan(`realtime.${operation}`, {
+      kind: SpanKind.CLIENT, startTime: new Date(Math.max(session.startedAt, end - durationMs)), attributes: {
+        'openinference.span.kind': report.kind === 'response' ? 'LLM' : 'CHAIN',
         'app.evidence.source': 'browser-reported', 'app.telemetry.synthetic': session.synthetic, 'session.id': session.id,
-        'app.response.sequence': report.sequence, 'app.response.duration_ms': report.durationMs,
-        'app.usage.reported': report.usage !== undefined,
+        'app.telemetry.sequence': report.sequence,
       },
     }, trace.setSpan(ROOT_CONTEXT, session.root));
-    if (report.firstOutputMs !== undefined) span.setAttribute('app.response.first_output_ms', report.firstOutputMs);
-    for (const [key, val] of Object.entries(report.usage ?? {})) span.setAttribute(TOKEN_ATTRIBUTES[key as keyof TokenUsage], val);
+    if (report.kind === 'connection') {
+      span.setAttributes({
+        'app.voice.model': session.model, 'app.connection.duration_ms': report.durationMs,
+        'app.connection.model_verified': report.modelVerified, 'app.connection.buffer_available': report.bufferAvailable,
+      });
+    } else if (report.kind === 'turn') {
+      span.setAttributes({
+        'app.voice.model': session.model, 'app.playback.duration_ms': report.durationMs,
+        'app.playback.path': report.path, 'app.playback.buffered': report.buffered,
+      });
+      if (report.vadToPlaybackMs !== undefined) span.setAttribute('app.playback.vad_to_playback_ms', report.vadToPlaybackMs);
+      if (report.beforeVadStop !== undefined) span.setAttribute('app.playback.before_vad_stop', report.beforeVadStop);
+      if (report.holdMs !== undefined) span.setAttribute('app.playback.hold_ms', report.holdMs);
+      if (report.gateToSignalMs !== undefined) span.setAttribute('app.playback.gate_to_signal_ms', report.gateToSignalMs);
+      if (report.openMs !== undefined) span.setAttribute('app.playback.open_ms', report.openMs);
+      if (report.endReason !== undefined) span.setAttribute('app.playback.end_reason', report.endReason);
+      if (report.signalSpanMs !== undefined) span.setAttribute('app.playback.signal_span_ms', report.signalSpanMs);
+    } else {
+      span.setAttributes({
+        'llm.provider': 'openai', 'llm.system': 'openai',
+        'llm.model_name': report.operation === 'transcription' ? 'gpt-4o-mini-transcribe'
+          : report.operation === 'speak' ? session.model : session.assessmentModel,
+        'app.response.sequence': report.sequence, 'app.response.duration_ms': report.durationMs,
+        'app.usage.reported': report.usage !== undefined,
+      });
+      if (report.firstOutputMs !== undefined) span.setAttribute('app.response.first_output_ms', report.firstOutputMs);
+      for (const [key, val] of Object.entries(report.usage ?? {})) span.setAttribute(TOKEN_ATTRIBUTES[key as keyof TokenUsage], val);
+    }
     this.finish(span, report.outcome, end);
     return 'accepted';
   }

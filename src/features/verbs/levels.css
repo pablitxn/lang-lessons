@@ -1,0 +1,88 @@
+:is(.resource-reader, .verb-overview) [data-level="learn"] { --dot: #ec8668; }
+:is(.resource-reader, .verb-overview) [data-level="review"] { --dot: #efb538; }
+:is(.resource-reader, .verb-overview) [data-level="known"] { --dot: #4fc4a3; }
+:is(.resource-reader, .verb-overview) [data-level="unrated"] { --dot: var(--line); }
+.verb-level-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 11px;
+  height: 11px;
+  flex: none;
+  background: var(--dot);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #16382f1a;
+}
+.verb-level-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font: 500 .875rem/1.35 var(--font-ui);
+  color: var(--muted);
+}
+.verb-level-control {
+  display: grid;
+  justify-items: end;
+  font: 500 .8125rem/1.35 var(--font-ui);
+  color: var(--muted);
+}
+.verb-level-badge {
+  position: relative;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.verb-level-face {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px 5px 11px;
+  border-radius: 100px;
+  background: color-mix(in srgb, var(--dot) 16%, var(--paper));
+  color: var(--ink);
+  transition: background-color .15s, box-shadow .15s;
+}
+.verb-level-badge .verb-level-dot { width: 8px; height: 8px; }
+.verb-level-badge[data-level="unrated"] .verb-level-face { background: var(--surface); color: var(--muted); }
+.verb-level-badge[data-level="unrated"] .verb-level-dot { background: transparent; border: 1.5px solid currentColor; }
+.verb-level-badge:is(:hover, :focus-within) .verb-level-face {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--dot) 27%, var(--paper));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 24%, var(--dot));
+}
+.verb-level-badge:has(:focus-visible) .verb-level-face { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* Retain native keyboard and touch interactions across the full tap area. */
+.verb-level-badge select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 1rem; }
+.verb-level-badge[aria-busy=true] .verb-level-face { opacity: .6; }
+.verb-level-control > span { max-width: 20ch; white-space: normal; font-size: .8125rem; }
+.verb-level-error button { color: var(--primary); background: none; border: 0; min-height: 44px; text-decoration: underline; }
+.verb-overview { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 20px; }
+.verb-overview-title { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
+.verb-overview-title h4 { font: 550 1.5rem/1.2 var(--font-reading); letter-spacing: -.035em; margin: 0; }
+.verb-overview-title span { font-size: .875rem; color: var(--muted); }
+.verb-overview > p { color: var(--muted); font: 400 .875rem/1.5 var(--font-ui); }
+.verb-meter { display: flex; gap: 2px; border-radius: 8px; overflow: hidden; height: 9px; margin: 14px 0 8px; }
+.verb-meter span { background: var(--dot); }
+.verb-overview button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--ink);
+  font: 600 .9375rem/1.25 var(--font-ui);
+  width: 100%;
+  gap: 12px;
+  border: 0;
+  border-radius: 10px;
+  padding: 0 10px;
+  background: transparent;
+}
+.verb-overview button strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.verb-overview button:disabled { opacity: 1; color: var(--muted); cursor: default; }
+.verb-overview button:disabled svg { visibility: hidden; }
+.verb-overview button:enabled:hover { background: color-mix(in srgb, var(--dot) 18%, transparent); }

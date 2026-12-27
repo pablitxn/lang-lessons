@@ -4,6 +4,7 @@ import type { LearningLanguage } from '../contracts';
 import englishSnapshotUrl from '../features/verbs/dictionary/wiktionary.snapshot.json?url';
 import frenchSnapshotUrl from '../features/verbs/dictionary/french.snapshot.json?url';
 import situationPhotos from '../../content/fr/situations/asset-ledger.json';
+import { VERB_PHOTOS } from '../content/verb-photos-en';
 import { DictionaryCredits } from '../ui/dictionary/DictionaryCredits';
 
 /** Keep the full attribution available without interrupting a learning exercise. */
@@ -19,6 +20,13 @@ export function LearningCredits({ language = 'en' }: { language?: LearningLangua
       <a href="https://kenney.nl/assets/interface-sounds" target="_blank" rel="noreferrer">Kenney Interface Sounds</a>
       {' · '}<a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0 1.0</a>.
     </p>
+    <details className="verb-photo-credits">
+      <summary>{french ? 'Photographies des verbes en français et en anglais' : 'French and English verb photographs'}</summary>
+      <ul className="learning-credit-entries">{VERB_PHOTOS.map(photo => <li key={photo.asset_id}>
+        <a href={photo.source_url} target="_blank" rel="noreferrer">{photo.creator} / {photo.provider}</a>
+        {' · '}<a href={photo.license_url} target="_blank" rel="noreferrer">{photo.license}</a>
+      </li>)}</ul>
+    </details>
     <h4>Avatars</h4>
     <p>{french ? 'Nous avons personnalisé les traits, les couleurs et les arrière-plans de ces avatars DiceBear.' : 'We customized the features, colors and backgrounds of these DiceBear designs.'}</p>
     {[
@@ -43,7 +51,7 @@ export function LearningCredits({ language = 'en' }: { language?: LearningLangua
       <p>Contributions de la communauté du Wiktionnaire sous licence <a href={snapshot.licenseUrl} target="_blank" rel="noreferrer">{snapshot.license}</a>. Définitions adaptées en espagnol par Lang Lessons.</p>
       <p>Nous avons retenu les sens courants et les transcriptions phonétiques des articles du Wiktionnaire cités ci-dessous. La prononciation est donnée à titre indicatif et peut varier selon les accents. Les exemples sont de Lang Lessons.</p>
       <p>Nous avons écarté les autres sens, les citations littéraires, les étymologies, les enregistrements et les images. Les adaptations conservent la même licence. Le Wiktionnaire et ses contributeurs ne cautionnent pas cette application.</p>
-      <p>Articles consultés le {new Date(snapshot.retrievedOn).toLocaleDateString('fr-FR', { dateStyle: 'long', timeZone: 'UTC' })}. Cette sélection de verbes n’est pas exhaustive.</p>
+      <p>Dernière consultation des sources le {new Date(snapshot.retrievedOn).toLocaleDateString('fr-FR', { dateStyle: 'long', timeZone: 'UTC' })}. Les dates de consultation de chaque article figurent dans le fichier à télécharger.</p>
     </> : <>
     <h4>Dictionary</h4>
     <p>Definitions, pronunciations and examples by {snapshot.attribution}, under <a href={snapshot.licenseUrl} target="_blank" rel="noreferrer">{snapshot.license}</a>.</p>

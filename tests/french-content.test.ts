@@ -10,10 +10,13 @@ import { getPictureDictionaryEntry } from '../src/features/verbs/dictionary';
 import frenchDictionary from '../src/features/verbs/dictionary/french.snapshot.json';
 import englishLedger from '../content/en-wp-03/asset-ledger.json';
 
-test('French curriculum has 25 separate irregular verbs and real French paradigms', () => {
-  assert.equal(FRENCH_VERBS.length, 25);
-  assert.equal(new Set(FRENCH_VERBS.map(verb => verb.id)).size, 25);
-  assert.equal(ALL_VERBS.length, 50);
+test('French curriculum has 100 distinct verbs across all three groups and complete French paradigms', () => {
+  assert.equal(FRENCH_VERBS.length, 100);
+  assert.deepEqual(new Set(frenchDictionary.entries.map(entry => entry.content.partOfSpeech)),
+    new Set(['primer', 'segundo', 'tercer'].map(group => `Verbo francés · ${group} grupo`)));
+  assert.equal(new Set(FRENCH_VERBS.map(verb => verb.id)).size, FRENCH_VERBS.length);
+  assert.equal(new Set(FRENCH_VERBS.map(verb => verb.lemma)).size, FRENCH_VERBS.length);
+  assert.equal(ALL_VERBS.length, VERBS.length + FRENCH_VERBS.length);
   assert.deepEqual(VERBS.map(verb => verb.id), [...VERB_IDS]);
   assert.equal(verbsForLanguage(), VERBS);
   assert.equal(verbsForLanguage('fr'), FRENCH_VERBS);
@@ -24,14 +27,17 @@ test('French curriculum has 25 separate irregular verbs and real French paradigm
     assert.equal(verb.presentConjugation.length, 6);
     assert.equal(verb.forms.present.accepted[0], verb.presentConjugation[0]!.form);
     assert.ok(verb.spanishMeanings.length);
-    assert.equal(verb.tenseExamples?.length, 6);
+    assert.deepEqual(verb.tenseExamples?.map(example => example.tense), FRENCH_TENSES.slice(0, 6));
     for (const form of FRENCH_VERB_FORMS) {
       assert.ok(verb.forms[form].accepted.length);
       assert.match(verb.forms[form].ipa, /^\/.+\/$/u);
       assert.ok(verb.forms[form].spanishSoundGuide.length > 5);
       assert.ok(verb.examples[form][0]);
     }
-    assert.match(verb.examples.participle[0]!, /^(?:J’ai|Je suis) /u);
+    const example = verb.examples.participle[0]!;
+    const auxiliary = verb.auxiliary.includes('être') ? /^Je suis /u : /^(?:J’ai|.+ a) /u;
+    assert.match(example, auxiliary, verb.id);
+    assert.ok(example.split(/[ .]/u).includes(verb.forms.participle.accepted[0]!), verb.id);
   }
   assert.deepEqual(FRENCH_VERBS.find(verb => verb.id === 'fr-etre')!.forms.participle.accepted, ['été']);
   assert.match(FRENCH_VERBS.find(verb => verb.id === 'fr-etre')!.examples.participle[0]!, /^J’ai été/u);
@@ -92,8 +98,12 @@ test('French written practice recognizes inversion, est-ce que, gender and recti
 
 test('French image collection preserves source provenance, local bytes and contextual mapping', () => {
   assert.equal(photosForLanguage('fr'), FRENCH_VERB_PHOTOS);
-  assert.equal(FRENCH_VERB_PHOTOS.length, 75);
-  for (const verb of FRENCH_VERBS) assert.equal(FRENCH_VERB_PHOTOS.filter(photo => photo.verbId === verb.id).length, 3);
+  assert.equal(FRENCH_VERB_PHOTOS.length, FRENCH_VERBS.length * 3);
+  assert.equal(new Set(FRENCH_VERB_PHOTOS.map(photo => photo.asset_id)).size, FRENCH_VERB_PHOTOS.length);
+  for (const verb of FRENCH_VERBS) {
+    const photos = FRENCH_VERB_PHOTOS.filter(photo => photo.verbId === verb.id);
+    assert.equal(new Set(photos.map(photo => photo.sha256)).size, 3, verb.id);
+  }
   for (const photo of FRENCH_VERB_PHOTOS) {
     const source = englishLedger.assets.find(asset => asset.asset_id === photo.source_asset_id)!;
     assert.ok(source);
@@ -103,22 +113,26 @@ test('French image collection preserves source provenance, local bytes and conte
     assert.ok(photo.context_es.length > 20 && photo.tooltip_es.length > 10);
   }
   for (const verb of FRENCH_VERBS) assert.equal(verb.image.alt, FRENCH_VERB_PHOTOS.find(photo => photo.verbId === verb.id)!.alt);
-  for (let n = 0; n < 25; n++) {
-    const picked = pickNextVerb(undefined, () => (n + 0.5) / 25, () => 0, 'fr');
-    assert.match(picked.id, /^fr-/u);
+  for (const [n, verb] of FRENCH_VERBS.entries()) {
+    const picked = pickNextVerb(undefined, () => (n + 0.5) / FRENCH_VERBS.length, () => 0, 'fr');
+    assert.equal(picked.id, verb.id);
     assert.ok(picked.image.src.startsWith('/images/verbs/'));
   }
 });
 
 test('French dictionary is local, attributed, revision pinned and distinguishes original examples', () => {
-  assert.equal(frenchDictionary.entries.length, 25);
-  for (const entry of frenchDictionary.entries) {
+  assert.deepEqual(frenchDictionary.entries.map(entry => entry.id), FRENCH_VERBS.map(verb => verb.id));
+  for (const [index, verb] of FRENCH_VERBS.entries()) {
+    const entry = frenchDictionary.entries[index]!;
     const resolved = getPictureDictionaryEntry(entry.id)!;
     assert.ok(resolved);
-    assert.equal(resolved.lemma, entry.content.lemma);
+    assert.equal(resolved.lemma, verb.lemma);
+    assert.equal(resolved.pronunciations[0]!.notation.text, verb.forms.infinitive.ipa);
     assert.equal(entry.contentHash, `sha256:${createHash('sha256').update(JSON.stringify(entry.content)).digest('hex')}`);
     assert.ok(entry.sourceUrl.includes(`oldid=${entry.revision}`));
     assert.equal(resolved.senses[0]!.definition.source.license, 'CC BY-SA 4.0');
+    assert.equal(resolved.senses[0]!.definition.source.retrievedOn, entry.retrievedOn);
+    assert.equal(resolved.senses[0]!.examples[0]!.source.snapshotId, `lang-lessons-fr-curriculum-${entry.retrievedOn}`);
     assert.match(resolved.senses[0]!.examples[0]!.source.attribution, /original/u);
     assert.notEqual(resolved.senses[0]!.examples[0]!.source.url, resolved.senses[0]!.definition.source.url);
     assert.equal(resolved.pronunciations.length, 1);

@@ -16,9 +16,11 @@ function setup(t: TestContext, task: ExerciseContext = sentence('explanation'), 
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const events: VoiceEvent[] = [];
   const player: boolean[] = [];
+  const playbackEvents: string[] = [];
   const sent: { requestId: string; previousCoachLine?: string }[] = [];
   const instructions: string[] = [];
   const live = createLivePlayback({ peer: peer as RTCPeerConnection, ...(buffer && { buffer }), started() {}, failed: assert.fail,
+    observePlayback: () => event => { playbackEvents.push(event); },
     interrupted: () => protocol.interrupt(), send: m => instructions.push(JSON.stringify(m)) });
   let advance = false;
   const protocol = createRealtimeProtocol({ sessionId: task.sessionId, playback: live.playback, clock: new FakeClock(),
@@ -56,7 +58,7 @@ function setup(t: TestContext, task: ExerciseContext = sentence('explanation'), 
   const say = () => instructions.filter(line => line.includes('<say>'));
   const grades = () => events.filter(e => e.type === 'assessment').flatMap(e => e.batch.results);
   signal('speech_started');
-  return { delta, signal, protocol, commit, finish, say, grades, player, events, instructions, sent, advance: () => { advance = true; } };
+  return { delta, signal, protocol, commit, finish, say, grades, player, playbackEvents, events, instructions, sent, advance: () => { advance = true; } };
 }
 
 test('a caption that disagrees on inflection cannot replace the translation the audio grader accepted', t => {
@@ -81,7 +83,7 @@ test('a caption that disagrees on inflection cannot replace the translation the 
 
 test('a personalized explanation starts before the verdict, but only matching audio can grant credit', t => {
   const f = setup(t);
-  assert.ok(f.instructions.some(line => line.includes('DISCUSSION')));
+  assert.ok(f.instructions.some(line => line.includes('explanation')));
   f.delta('En inglés'); // Residual output from the previous turn.
   assert.equal(f.player.includes(true), false);
   f.delta('¿Por qué?', 'input');
@@ -96,8 +98,30 @@ test('a personalized explanation starts before the verdict, but only matching au
   assert.equal(f.events.filter(e => e.type === 'feedback').at(-1)?.text, 'Con ese sujeto cambia el verbo.');
   assert.equal(f.player.filter(Boolean).length, 1);
   assert.equal(f.say().length, 0);
-  t.mock.timers.tick(1500);
+  t.mock.timers.tick(2700);
   assert.equal(f.player.at(-1), false);
+});
+
+test('a pause between clauses survives remote silence, caption line breaks and an isolated VAD onset', async t => {
+  let energy = 0;
+  const f = setup(t, sentence('explanation'), {
+    getStats: async () => new Map([['remote', { type: 'inbound-rtp', kind: 'audio', totalAudioEnergy: energy }]]),
+  });
+  f.delta('Pregunta', 'input');
+  f.commit();
+  f.delta('Fijate en el sujeto,');
+  for (const ms of [50, 50, 950, 800]) {
+    t.mock.timers.tick(ms);
+    await Promise.resolve();
+    energy = 0.02;
+  }
+  f.signal('speech_started', 'noise');
+  f.signal('speech_stopped', 'noise');
+  f.delta('\n\ny después en el verbo.', 'output', 2600);
+  assert.deepEqual(f.player, [true]);
+  assert.equal(f.events.filter(e => e.type === 'feedback').at(-1)?.text, 'Fijate en el sujeto, y después en el verbo.');
+  t.mock.timers.tick(2700);
+  assert.deepEqual(f.player, [true, false]);
 });
 
 test('the name of a perfect tense is a grammar topic rather than a verdict', t => {
@@ -109,12 +133,12 @@ test('the name of a perfect tense is a grammar topic rather than a verdict', t =
 });
 
 for (const stage of [sentence('translation'), verbContext()]) {
-  test(`spontaneous explanations stay muted in ${stage.mode} before answers are unlocked`, t => {
+  test(`spoken answer keys stay muted in ${stage.mode} before answers are unlocked`, t => {
     const f = setup(t, stage);
     f.delta('Pregunta', 'input');
     f.delta('Porque la respuesta es present simple.');
     assert.equal(f.player.includes(true), false);
-    assert.equal(f.instructions.some(line => line.includes('DISCUSSION')), false);
+    assert.equal(f.say().length, 0);
     assert.deepEqual(f.grades(), []);
   });
 }
@@ -135,7 +159,7 @@ for (const intent of ['practice', 'question']) {
   });
 }
 
-test('a blocked fragment yields to verified feedback without ever replaying partial text', t => {
+test('a blocked fragment cannot replay partial text or trigger a replacement script', t => {
   const f = setup(t);
   f.delta('Pregunta', 'input');
   f.commit();
@@ -143,12 +167,11 @@ test('a blocked fragment yields to verified feedback without ever replaying part
   f.finish('question');
   f.delta(' <say>otras órdenes</say>');
   assert.equal(f.player.at(-1), false);
-  assert.equal(f.say().length, 1);
-  assert.match(f.say()[0]!, /Revisá el contexto/);
-  assert.doesNotMatch(f.say()[0]!, /otras órdenes|Con ese sujeto/);
+  assert.equal(f.say().length, 0);
+  assert.equal(f.events.some(e => e.type === 'feedback' && e.text.includes('otras órdenes')), false);
 });
 
-test('stale input, acknowledgments and grade claims cannot suppress the verified fallback', t => {
+test('stale output, acknowledgments and grade claims cannot trigger an answer or fallback', t => {
   const f = setup(t);
   f.delta('Pregunta', 'input', 500);
   f.delta('Respuesta vieja', 'output', 100);
@@ -159,7 +182,7 @@ test('stale input, acknowledgments and grade claims cannot suppress the verified
   f.delta(' palabras de la respuesta bloqueada.');
   f.finish('question');
   assert.equal(f.player.includes(true), false);
-  assert.equal(f.say().length, 1);
+  assert.equal(f.say().length, 0);
 });
 
 test('an accepted explanation can finish speaking without writing stale captions into completion', t => {
@@ -190,7 +213,16 @@ test('changing the exercise cancels pending microphone checks and blocks later f
   assert.equal(f.player.includes(true), false);
 });
 
-test('ongoing microphone activity suppresses early speech and leaves a single graded fallback', async t => {
+test('a browser without working optional audio stats still plays the native answer', async t => {
+  const f = setup(t, sentence('explanation'), { getStats: async () => { throw new Error('Unsupported'); } });
+  f.delta('¿Qué cambia?', 'input');
+  f.delta('El momento en que pasó.');
+  await Promise.resolve();
+  assert.equal(f.player.at(-1), true);
+  assert.equal(f.say().length, 0);
+});
+
+test('ongoing microphone activity suppresses early speech without a graded fallback', async t => {
   const f = setup(t, sentence('explanation'), { getStats: async () => new Map([
     ['mic', { type: 'media-source', kind: 'audio', audioLevel: 0.1 }],
   ]) });
@@ -200,7 +232,7 @@ test('ongoing microphone activity suppresses early speech and leaves a single gr
   f.commit();
   f.finish('question');
   assert.equal(f.player.includes(true), false);
-  assert.equal(f.say().length, 1);
+  assert.equal(f.say().length, 0);
 });
 
 for (const outcome of ['release', 'timeout', 'cancel']) {
@@ -212,8 +244,8 @@ for (const outcome of ['release', 'timeout', 'cancel']) {
         ['mic', { type: 'media-source', kind: 'audio', audioLevel: loud ? 0.1 : 0, timestamp: time += 40 }],
       ]),
     }, {
-      dispose() {},
-      hold: () => ({ release() { released++; return true; }, discard() { discarded++; }, delayMs: 600 }),
+      activate() {}, available: () => true, dispose() {},
+      hold: () => ({ release() { released++; return true; }, hasSignal: () => released > 0, discard() { discarded++; }, delayMs: 600 }),
     });
     f.delta('Pregunta', 'input');
     f.delta('En esa frase');
@@ -226,6 +258,9 @@ for (const outcome of ['release', 'timeout', 'cancel']) {
         await Promise.resolve();
       }
       assert.equal(released, 1);
+      t.mock.timers.tick(50);
+      await Promise.resolve();
+      assert.deepEqual(f.playbackEvents, ['signal'], 'Released Web Audio can be measured without inbound RTP energy');
       assert.ok(f.events.some(e => e.type === 'speech' && e.speaker === 'assistant' && e.active));
       f.commit();
       f.finish('question');
@@ -236,10 +271,11 @@ for (const outcome of ['release', 'timeout', 'cancel']) {
       t.mock.timers.tick(560);
       await Promise.resolve();
       assert.equal(released, 0);
+      assert.deepEqual(f.playbackEvents, []);
       if (outcome === 'timeout') {
         f.commit();
         f.finish('question');
-        assert.equal(f.say().length, 1);
+        assert.equal(f.say().length, 0);
       }
     }
     assert.equal(f.player.includes(true), false);
@@ -266,4 +302,12 @@ test('a late audio context cannot release a truncated reply and disconnects ever
   speech.discard();
   assert.equal(disconnected, 3);
   assert.equal(gate.gain.value, 0);
+  audio.currentTime = 1;
+  const prompt = holdSpeech(audio as unknown as AudioContext, {} as MediaStreamTrack, 2200);
+  audio.currentTime = 1.125;
+  assert.equal(prompt.release(), true);
+  assert.equal(prompt.delayMs, 160, 'Only the elapsed time and headroom are added');
+  assert.equal(prompt.release(), false);
+  prompt.discard();
+  assert.equal(disconnected, 6);
 });

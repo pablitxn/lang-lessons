@@ -8,6 +8,7 @@ import { createLearningRepository, type DataPolicy } from '../server/data/reposi
 import { createRecoveryRepository } from '../server/data/recovery';
 import { createUsageRepository } from '../server/data/usage';
 import { createBrokerAuthority } from '../server/broker/authority';
+import { createBrokerRecovery } from '../server/broker/recovery';
 import { OPENAI_CALL_LIFETIME_MS } from '../server/broker/lifetime';
 import { createLearningHttpHandler, type LearningHttpServices } from '../server/learning-http';
 import { RepositoryError } from '../server/data/database';
@@ -65,6 +66,21 @@ async function fixture(includeLanguage = true) {
     },
   };
 }
+
+test('course readings require practice access and cannot overlap an outstanding call', isolated, async () => {
+  const f = await fixture();
+  try {
+    await f.broker.authorizeReading!(alice);
+    await assert.rejects(f.broker.authorizeReading!({ userId: 'professor' }), { code: 'forbidden' });
+    const { session } = await f.enter('verb-visible');
+    const started = await f.repository.commands.startCall({ sessionId: session.sessionId, expectedRevision: session.revision, operationId: randomUUID() });
+    const binding = await f.broker.reserve(alice, started.segment, 'fixture-reading-call');
+    await assert.rejects(f.broker.authorizeReading!(alice), { code: 'conflict' });
+    await f.broker.authorizeReading!({ userId: 'bob' });
+    await f.broker.rejected(binding);
+    await f.broker.authorizeReading!(alice);
+  } finally { await f.cleanup(); }
+});
 
 test('French situations reenter the same open session without permission to start a graded call', isolated, async () => {
   const f = await fixture();
@@ -296,6 +312,120 @@ test('the provider lifetime expires stale transport receipts without rewriting c
       assert.equal((await f.pool.query('SELECT * FROM learning_feedback_jobs')).rowCount, 0);
       await f.enter('verb-image');
     }
+  } finally { await f.cleanup(); }
+});
+
+test('redial after a lost stop retires a terminal French call once and caps usage at the broker hangup', isolated, async () => {
+  const f = await fixture();
+  try {
+    const { session } = await f.active.enter(alice, { mode: 'sentence', language: 'fr', operationId: 'entry' });
+    const { sessionId } = session;
+    const usage = createUsageRepository(f.pool, alice, policy, { verifyTutorTransition: async () => true });
+    const start = { sessionId, expectedRevision: session.revision, operationId: 'first' };
+    const first = await f.repository.commands.startCall(start);
+    const binding = await f.broker.reserve(alice, first.segment, 'fixture-first');
+    await f.broker.created(binding, 'fixture-call');
+    await usage.tutor({ schemaVersion: 1, segment: first.segment, eventId: 'connected', sequence: 1, kind: 'connected' });
+    await f.broker.ended(binding);
+    assert.equal((await f.active.readCurrent(alice))?.callState, 'none');
+    assert.deepEqual(await f.repository.commands.startCall(start), first);
+    await assert.rejects(f.repository.commands.startCall({ ...start, operationId: 'stale' }), /conflict/);
+    assert.equal((await f.pool.query('SELECT ended FROM learning_segments')).rows[0].ended, false);
+
+    const next = { sessionId, expectedRevision: first.session.revision, operationId: 'redial' };
+    const [redial, replay] = await Promise.all([f.repository.commands.startCall(next), f.repository.commands.startCall(next)]);
+    assert.deepEqual(redial, replay);
+    assert.equal(redial.segment.connectionEpoch, 2);
+    assert.equal(redial.session.revision, first.session.revision + 2);
+    assert.deepEqual(await f.repository.commands.read(sessionId), redial.session);
+    assert.deepEqual((await f.pool.query('SELECT ended FROM learning_segments ORDER BY epoch')).rows, [{ ended: true }, { ended: false }]);
+    const times = await f.pool.query(`SELECT i.ended_at,b.ended_at AS hangup,t.active_interval_id FROM learning_time_intervals i
+      JOIN learning_time_streams t ON t.id=i.stream_id JOIN learning_broker_receipts b ON b.segment_id=t.segment_id`);
+    assert.ok(times.rows[0].hangup);
+    assert.deepEqual(times.rows[0].ended_at, times.rows[0].hangup);
+    assert.equal(times.rows[0].active_interval_id, null);
+    await assert.rejects(f.broker.reserve(alice, first.segment, 'stale-binding'), /conflict/);
+    const second = await f.broker.reserve(alice, redial.segment, 'fixture-second');
+    await f.broker.rejected(second);
+    const third = await f.repository.commands.startCall({ sessionId, expectedRevision: redial.session.revision, operationId: 'after-rejection' });
+    assert.equal(third.segment.connectionEpoch, 3);
+    assert.equal(third.session.revision, redial.session.revision + 2);
+    assert.equal((await f.pool.query('SELECT * FROM learning_segments WHERE NOT ended')).rowCount, 1);
+    assert.deepEqual((await f.pool.query('SELECT state FROM learning_broker_receipts ORDER BY epoch')).rows, [{ state: 'ended' }, { state: 'rejected' }]);
+  } finally { await f.cleanup(); }
+});
+
+test('redial keeps an unbound, reserved or live segment in another tab intact', isolated, async () => {
+  const f = await fixture();
+  try {
+    const { session: { sessionId, revision } } = await f.enter('sentence');
+    const first = await f.repository.commands.startCall({ sessionId, expectedRevision: revision, operationId: 'first' });
+    const attempt = () => f.repository.commands.startCall({ sessionId, expectedRevision: first.session.revision, operationId: randomUUID() });
+    await assert.rejects(attempt(), /conflict/);
+    const binding = await f.broker.reserve(alice, first.segment, 'in-flight');
+    await assert.rejects(attempt(), /conflict/);
+    await f.broker.created(binding, 'fixture-call');
+    await assert.rejects(attempt(), /conflict/);
+    assert.deepEqual(await f.active.readCurrent(alice), { session: first.session, callState: 'active' });
+    assert.deepEqual((await f.pool.query('SELECT id,ended FROM learning_segments')).rows, [{ id: first.segment.segmentId, ended: false }]);
+  } finally { await f.cleanup(); }
+});
+
+test('checking a lost start response recovers only the original allocation and never terminates a call', isolated, async () => {
+  const f = await fixture();
+  try {
+    let hangups = 0;
+    const reconcile = createBrokerRecovery({ pool: f.pool, access: policy.access, terminate: async () => { hangups++; return true; } });
+    const { session: { sessionId, revision } } = await f.enter('sentence', 'enter');
+    const request = { sessionId, intent: 'resume', startOperationId: 'lost' };
+    const receipt = { sessionId, status: 'reconciled' };
+    for (const body of [{ ...request, intent: 'finalize' }, { ...request, startOperationId: '' },
+      { ...request, startOperationId: 1 }, { ...request, segmentId: 'foreign' }]) {
+      assert.throws(() => reconcile(alice, body), { code: 'invalid-input' });
+    }
+    await assert.rejects(reconcile({ userId: 'bob' }, request), { code: 'not-found' });
+    assert.deepEqual(await reconcile(alice, { ...request, startOperationId: 'never-created' }), receipt);
+    assert.equal((await f.repository.commands.read(sessionId)).revision, revision);
+    const first = await f.repository.commands.startCall({ sessionId, expectedRevision: revision, operationId: 'lost' });
+    for (const startOperationId of ['enter', 'missing']) {
+      await assert.rejects(reconcile(alice, { ...request, startOperationId }), { code: 'conflict' });
+    }
+    assert.deepEqual(await f.repository.commands.read(sessionId), first.session);
+    assert.deepEqual(await Promise.all([reconcile(alice, request), reconcile(alice, request)]), [receipt, receipt]);
+    const recovered = await f.repository.commands.read(sessionId);
+    assert.equal(recovered.revision, first.session.revision + 1);
+    await assert.rejects(f.broker.reserve(alice, first.segment, 'late-reservation'), { code: 'conflict' });
+
+    const second = await f.repository.commands.startCall({ sessionId, expectedRevision: recovered.revision, operationId: 'other-tab' });
+    await assert.rejects(reconcile(alice, request), { code: 'conflict' });
+    const check = { ...request, startOperationId: 'other-tab' };
+    const binding = await f.broker.reserve(alice, second.segment, 'reserved');
+    await assert.rejects(reconcile(alice, check), { code: 'conflict' });
+    await f.broker.created(binding, 'fixture-provider');
+    await assert.rejects(reconcile(alice, check), { code: 'conflict' });
+    assert.equal(hangups, 0);
+    assert.deepEqual(await f.active.readCurrent(alice), { session: second.session, callState: 'active' });
+    await f.broker.ended(binding);
+    await assert.rejects(reconcile(alice, request), { code: 'conflict' });
+    assert.deepEqual(await reconcile(alice, check), receipt);
+    assert.equal((await f.pool.query('SELECT id FROM learning_segments WHERE NOT ended')).rowCount, 0);
+  } finally { await f.cleanup(); }
+});
+
+test('an explicit start check racing a broker reservation cannot retire a reserved segment', isolated, async () => {
+  const f = await fixture();
+  try {
+    const reconcile = createBrokerRecovery({ pool: f.pool, access: policy.access });
+    const { session: { sessionId, revision } } = await f.enter('sentence');
+    const first = await f.repository.commands.startCall({ sessionId, expectedRevision: revision, operationId: 'racing' });
+    const [checked, reserved] = await Promise.allSettled([
+      reconcile(alice, { sessionId, intent: 'resume', startOperationId: 'racing' }),
+      f.broker.reserve(alice, first.segment, 'fixture-race'),
+    ]);
+    assert.notEqual(checked.status, reserved.status);
+    const segment = (await f.pool.query('SELECT ended FROM learning_segments WHERE id=$1', [first.segment.segmentId])).rows[0];
+    assert.equal(segment.ended, checked.status === 'fulfilled');
+    assert.equal((await f.active.readCurrent(alice))?.callState, reserved.status === 'fulfilled' ? 'uncertain' : 'none');
   } finally { await f.cleanup(); }
 });
 

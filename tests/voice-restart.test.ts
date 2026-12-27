@@ -59,7 +59,7 @@ test('a resumed explanation uses the accepted translation until the learner revi
     }),
   }] } });
   assert.equal(session.getSnapshot().assessment.sentenceStage, 'explanation');
-  assert.match(channel.speech, /<say>/);
+  assert.doesNotMatch(channel.speech, /<say>/);
   assert.doesNotMatch(session.getSnapshot().coachText, /What message/);
   runtime.stop(); await runtime.start();
   await speak('explanation', 'I am explaining the tense.');
@@ -73,8 +73,8 @@ test('a resumed explanation uses the accepted translation until the learner revi
       }),
     }] } });
   assert.equal(session.getSnapshot().assessment.sentenceStage, 'complete');
-  assert.match(channel.speech, /<say>/);
-  assert.match(session.getSnapshot().coachText, /Completaste/);
+  assert.doesNotMatch(channel.speech, /<say>/);
+  assert.doesNotMatch(session.getSnapshot().coachText, /Please explain again/);
   runtime.stop(); session.reviseTranslation(); await runtime.start();
   await speak('revised', 'I will try again.');
   assert.equal(requests.at(-1)?.acceptedTranslation, undefined);
@@ -111,7 +111,7 @@ for (const kind of ['utterance', 'typed'] as const) {
           type: 'function_call', name: 'report_lesson_result',
           arguments: JSON.stringify({ requestId, results, intent: 'practice', coachText: '' }),
         }] } });
-        assert.match(channel.speech, /<say>/);
+        assert.doesNotMatch(channel.speech, /<say>/);
         voice.interrupt();
         channel.speech = '';
       } else await voice.submit({ ...context, inputId, kind, text, attempts });

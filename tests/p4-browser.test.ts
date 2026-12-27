@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 // Use the supplied browser and existing intercepted media helper; never a real provider.
-test('optional tutor entry, stop and restart preserve written drafts in the rendered application', { skip: process.env.P4_BROWSER !== '1', timeout: 60000 }, async () => {
+test('changing the tutor voice preserves the current call and applies on restart without losing the draft', { skip: process.env.P4_BROWSER !== '1', timeout: 60000 }, async () => {
   const require = createRequire(import.meta.url);
   const { chromium } = require('playwright');
-  const { installBrowserTransport, inspectTransport } = require('./helpers/browser-transport.cjs');
+  const { installBrowserTransport, inspectTransport, readyLiveCall, endLiveCall } = require('./helpers/browser-transport.cjs');
   const origin = `http://127.0.0.1:${process.env.APP_BROWSER_PORT || '5174'}`;
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium', headless: true,
     env: { ...process.env, XDG_CONFIG_HOME: '/tmp/lang-lessons-browser-config', XDG_CACHE_HOME: '/tmp/lang-lessons-browser-cache' } });
@@ -27,13 +27,28 @@ test('optional tutor entry, stop and restart preserve written drafts in the rend
       assert.equal((await inspectTransport(page)).mediaCalls, 0);
       const header = page.locator('header');
       await header.getByRole('button', { name: 'Start tutor', exact: true }).click();
-      await page.waitForFunction(() => (window as any).__voiceTransportFixture.mediaCalls === 1);
-      await header.getByRole('button', { name: 'Stop tutor', exact: true }).click();
+      await readyLiveCall(page);
+      await header.getByRole('button', { name: 'Preferences', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Preferences' });
+      await dialog.getByRole('button', { name: 'Voice', exact: true }).click();
+      const picker = dialog.getByRole('combobox', { name: 'Tutor voice', exact: true });
+      assert.equal(await picker.inputValue(), 'calandria');
+      await picker.selectOption('compas');
+      await dialog.getByRole('button', { name: 'Close preferences' }).click();
+      await readyLiveCall(page);
+      assert.equal(transport.sessionRequests, 1);
+      assert.equal(transport.releaseRequests, 0);
+      assert.equal((await inspectTransport(page)).mediaCalls, 1);
+      await endLiveCall(page);
       assert.equal(await draft.inputValue(), 'kept draft');
       assert.equal((await inspectTransport(page)).tracks[0].stopped, true);
+      const restart = page.waitForRequest(`${origin}/api/realtime/session`);
       await header.getByRole('button', { name: 'Start tutor', exact: true }).click();
-      await page.waitForFunction(() => (window as any).__voiceTransportFixture.mediaCalls === 2);
+      assert.equal((await restart).postDataJSON().voice, 'compas');
+      await readyLiveCall(page);
+      assert.equal((await inspectTransport(page)).mediaCalls, 2);
       assert.equal(await draft.inputValue(), 'kept draft');
+      await endLiveCall(page);
       assert.deepEqual(transport.externalRequests, []);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       await context.close();

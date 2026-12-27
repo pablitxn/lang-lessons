@@ -11,6 +11,7 @@ import { expireOutstandingCalls } from './lifetime';
 export interface BrokerBinding { readonly identity: AuthenticatedIdentity; readonly segment: CallSegmentRef; readonly tokenDigest: string; readonly language?: LearningLanguage }
 export interface BrokerAuthority {
   authenticate(request: IncomingMessage): Promise<AuthenticatedIdentity>;
+  authorizeReading?(identity: AuthenticatedIdentity): Promise<void>;
   authorizeSituationSpeech?(identity: AuthenticatedIdentity, sessionId: string): Promise<void>;
   authorizeSentenceHint?(identity: AuthenticatedIdentity, sessionId: string, language: LearningLanguage): Promise<void>;
   authorizeVerbWriting?(identity: AuthenticatedIdentity, exercise: ExerciseIdentity, language: LearningLanguage): Promise<void>;
@@ -64,6 +65,13 @@ export function createBrokerAuthority(options: {
       const identity = await options.auth.identity(headers);
       await transaction(pool, async client => { await authorize(client, identity, access, 'practice:own'); });
       return identity;
+    },
+    async authorizeReading(identity) {
+      // The course library and voice samples are available before entering a lesson.
+      await transaction(pool, async client => {
+        await authorize(client, identity, access, 'practice:own');
+        await requireNoOutstandingCall(client, identity.userId);
+      });
     },
     async authorizeSituationSpeech(identity, sessionId) {
       requireId(sessionId);

@@ -92,6 +92,7 @@ export function LearningApplication({ loadLesson, progressFactory }: { loadLesso
       return renderer;
     }),
     reconcileClose: sessionId => client.recovery.reconcile(sessionId, 'finalize', new AbortController().signal).then(() => {}),
+    reconcileStart: (sessionId, operationId) => client.recovery.reconcile(sessionId, 'resume', AbortSignal.timeout(10000), operationId),
     reportCall: async (segment, intervals) => { await client.json('/api/learning/usage/client-call', { segment, intervals }, AbortSignal.timeout(5000)); },
     ...(!progressFactory && { prepareSnapshots: async () => {
       const { createIndexedDbWrittenSnapshotStore } = await import('../features/progress/written-snapshot-store');

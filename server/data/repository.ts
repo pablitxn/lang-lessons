@@ -81,15 +81,29 @@ export function createLearningRepository(pool: Pool, identity: AuthenticatedIden
         return operation(client, identity.userId, input.operationId, JSON.stringify(['start', input.sessionId, input.expectedRevision]), async () => {
           const row = await lockSession(client, identity, input.sessionId);
           if (row.mode === 'situations') throw new RepositoryError('invalid-input');
-          // This transaction may advance only the revision for its own expired transport cleanup.
+          // Only expiry in this transaction can shift the expected revision before the start.
           open(row, input.expectedRevision + (expired.has(input.sessionId) ? 1 : 0));
           if (policy.activePractice) await requireNoOutstandingCall(client, identity.userId);
-          const active = await client.query('SELECT id FROM learning_segments WHERE session_id=$1 AND NOT ended', [row.id]);
-          if (active.rowCount) throw new RepositoryError('conflict');
+          const active = await client.query<{ id: string }>('SELECT id FROM learning_segments WHERE session_id=$1 AND NOT ended', [row.id]);
+          const previous = active.rows[0];
+          if (previous) {
+            if (!policy.activePractice) throw new RepositoryError('conflict');
+            // A page can disappear between broker hangup and stopCall. Retire
+            // only a matching terminal receipt. Another tab may still be
+            // preparing its microphone before its first broker reservation.
+            const retired = await client.query<{ ended_at: Date | null }>(`UPDATE learning_segments g SET ended=true
+              FROM learning_broker_receipts b WHERE g.id=$1 AND g.session_id=$2 AND NOT g.ended
+              AND b.segment_id=g.id AND b.session_id=g.session_id AND b.epoch=g.epoch AND b.user_id=$3
+              AND b.state IN ('ended','rejected') RETURNING b.ended_at`, [previous.id, row.id, identity.userId]);
+            if (!retired.rowCount) throw new RepositoryError('conflict');
+            await finishUsage(client, row.id, previous.id, retired.rows[0]!.ended_at ?? undefined);
+          }
           const segment = { sessionId: row.id, segmentId: randomUUID(), connectionEpoch: row.next_epoch + 1 };
           await client.query('INSERT INTO learning_segments(id,session_id,epoch) VALUES ($1,$2,$3)', [segment.segmentId, row.id, segment.connectionEpoch]);
-          await client.query('UPDATE learning_sessions SET revision=revision+1, next_epoch=next_epoch+1 WHERE id=$1', [row.id]);
-          return { session: { ...snapshot(row), revision: row.revision + 1 }, segment };
+          // A recovered stop and the new start each consume one revision.
+          const revision = row.revision + (previous ? 2 : 1);
+          await client.query('UPDATE learning_sessions SET revision=$2, next_epoch=next_epoch+1 WHERE id=$1', [row.id, revision]);
+          return { session: { ...snapshot(row), revision }, segment };
         });
       }, true, policy.activePractice);
     },

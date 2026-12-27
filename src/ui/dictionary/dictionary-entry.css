@@ -3,6 +3,7 @@
 .dictionary-eyebrow svg { width: 16px; height: 16px; flex-shrink: 0; }
 .dictionary-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .dictionary-word { min-width: 0; }
+.dictionary-lemma { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .dictionary-word-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
 .dictionary-entry .dictionary-heading h2 { margin: 0; font-family: var(--font-reading, Georgia, serif); font-size: clamp(2.25rem, 5vw, 3rem); font-weight: 400; letter-spacing: -.045em; line-height: 1.05; }
 .dictionary-pronunciations { display: flex; flex-wrap: wrap; gap: 6px 16px; min-width: 0; }

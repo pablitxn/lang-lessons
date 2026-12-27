@@ -159,9 +159,9 @@ test('accepted French written reviews use only authoritative French tense values
 
 test('provider session defaults to English and accepts only the canonical French binding', () => {
   const config: BrokerConfig = { enabled: false, apiKey: '', model: 'gpt-live-1.2', allowedOrigins: [origin], maxDurationSeconds: 600 };
-  assert.match(providerSession(config).instructions, /English tutor/);
-  assert.match(providerSession(config, 'fr').instructions, /French tutor/);
-  assert.match(providerSession(config, 'fr').instructions, /Spanish/);
+  assert.match(providerSession(config).instructions, /profe de inglés/);
+  assert.match(providerSession(config, 'fr').instructions, /profe de francés/);
+  assert.match(providerSession(config, 'fr').instructions, /español rioplatense/);
   assert.deepEqual(providerSession(config, 'fr').delegation, { type: 'client' });
 });
 

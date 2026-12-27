@@ -1,9 +1,12 @@
 import { TIMING, sameExercise, parseVoiceStartFailure, type ExerciseContext, type VoiceAdapter, type VoiceEvent, type VoiceStartFailureCategory } from '../contracts';
 import { readBoundedJsonResponse } from '../platform/bounded-json';
+import { LIVE_DATA_CHANNEL_ID, type TutorVoice } from '../foundation/live-model';
 import { assessSpelling } from '../assessment/spelling';
 import { createRealtimeTelemetry, type RealtimeTelemetry } from './telemetry';
 import { connectAssessment, createLivePlayback } from './live';
 import { createLiveBuffer } from './live-audio';
+import { lessonReference } from './lesson-request';
+import { liveLesson } from './live-lesson';
 import { createRealtimeProtocol, isObject, type RealtimeProtocol } from './protocol';
 
 export interface RealtimeDependencies {
@@ -15,6 +18,10 @@ export interface RealtimeDependencies {
 }
 export interface RealtimeVoiceOptions {
   sessionEndpoint?: string;
+  /** Use only when the current same-origin readiness check advertised support. */
+  negotiatedChannel?: () => boolean;
+  tutorVoice?: () => TutorVoice;
+  takeBuffer?: () => ReturnType<typeof createLiveBuffer> | undefined;
   /** Test seam: injected transport is mocked evidence, never real-provider validation. */
   dependencies?: Partial<RealtimeDependencies>;
 }
@@ -24,6 +31,7 @@ interface Resources {
   channel?: RTCDataChannel; audio?: HTMLAudioElement; protocol?: RealtimeProtocol; telemetry?: RealtimeTelemetry;
   timer?: ReturnType<typeof setTimeout>; startedAt: number;
   live?: ReturnType<typeof createLivePlayback>;
+  buffer?: ReturnType<typeof createLiveBuffer>;
   startupEvents?: { lines: string[]; length: number };
   endpoint?: string; releaseToken?: string; releaseRequested?: boolean;
 }
@@ -94,8 +102,26 @@ function releaseSession(endpoint: string, releaseToken: string, request: typeof 
   // by the learner's next explicit start, before requesting media or a new call.
   void task.run().catch(() => {});
 }
+function createEventChannel(peer: RTCPeerConnection, negotiate: boolean) {
+  if (negotiate) {
+    try {
+      const channel = peer.createDataChannel('oai-events', { negotiated: true, id: LIVE_DATA_CHANNEL_ID });
+      if (!channel.negotiated) return channel; // Ignored options imply an in-band channel.
+      if (channel.id === LIVE_DATA_CHANNEL_ID) return channel;
+      channel.close();
+    } catch { /* Older peers may only support in-band negotiation. */ }
+  }
+  return peer.createDataChannel('oai-events');
+}
+function prepareSender(peer: RTCPeerConnection) {
+  try {
+    const sender = peer.addTransceiver?.('audio', { direction: 'sendrecv' }).sender;
+    if (typeof sender?.replaceTrack === 'function') return sender;
+  } catch { /* Older peers need the microphone track before creating an offer. */ }
+}
 /** Native browser WebRTC through the same-origin SDP broker; no client API keys. */
 export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): VoiceAdapter {
+  const { negotiatedChannel, tutorVoice, takeBuffer } = options;
   const listeners = new Set<(event: VoiceEvent) => void>();
   let active: Resources | null = null;
   let context: ExerciseContext | null = null;
@@ -120,10 +146,14 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
   }
   function cleanup(resource: Resources, outcome: 'completed' | 'failed' = 'completed') {
     if (resource.closed) { release(resource); return; }
+    const connected = resource.ready;
     resource.closed = true; resource.ready = false; resource.controller.abort(); resource.releaseAbort();
     delete resource.startupEvents;
+    if (!connected) resource.telemetry?.connection(outcome === 'failed' ? 'failed' : 'cancelled',
+      performance.now() - resource.startedAt, false, false);
     resource.telemetry?.close(outcome);
     resource.live?.dispose();
+    if (!resource.live) resource.buffer?.dispose();
     resource.protocol?.dispose();
     if (resource.timer) clearTimeout(resource.timer);
     resource.channel?.close(); resource.peer?.close();
@@ -141,6 +171,23 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
     if (!active?.ready || !active.protocol) throw new Error('Start a voice session before submitting a response.');
     return active.protocol;
   }
+  async function microphone(resource: Resources) {
+    const stream = await deps.getUserMedia();
+    if (!current(resource)) { stream.getTracks().forEach(track => track.stop()); throw new DOMException('Session cancelled.', 'AbortError'); }
+    resource.stream = stream;
+    // A revoked permission or unplugged input can leave WebRTC connected
+    // and sending silence. A temporary mute must not end the call.
+    const tracks = stream.getAudioTracks();
+    const lostInput = 'The microphone disconnected. Check your input device and start the tutor again.';
+    if (!tracks.length || tracks.some(track => track.readyState === 'ended')) {
+      throw new VoiceStartError(lostInput, 'permission');
+    }
+    for (const track of tracks) {
+      track.addEventListener('ended', () => failure(resource, lostInput, 'permission'),
+        { once: true, signal: resource.controller.signal });
+    }
+    return stream;
+  }
   const adapter: VoiceAdapter = {
     mode: 'openai-realtime',
     async connect(options) {
@@ -154,26 +201,21 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
       resource.releaseAbort = () => options.signal.removeEventListener('abort', abort);
       emit({ ...base(resource), type: 'state', state: 'connecting' });
       try {
+        resource.buffer = takeBuffer?.() ?? createLiveBuffer();
         const endpoint = new URL(optionsForEndpoint(), deps.origin);
         if (endpoint.origin !== deps.origin || endpoint.username || endpoint.password) throw new Error('A same-origin session endpoint is required.');
         resource.endpoint = endpoint.href;
         await waitForRealtimeReleases(endpoint.href);
         if (!current(resource)) throw new DOMException('Session cancelled.', 'AbortError');
-        const stream = await deps.getUserMedia();
-        if (!current(resource)) { stream.getTracks().forEach(track => track.stop()); throw new DOMException('Session cancelled.', 'AbortError'); }
-        resource.stream = stream;
-        // A revoked permission or unplugged input can leave WebRTC connected
-        // and sending silence. A temporary mute must not end the call.
-        const microphones = stream.getAudioTracks();
-        const lostInput = 'The microphone disconnected. Check your input device and start the tutor again.';
-        if (!microphones.length || microphones.some(track => track.readyState === 'ended')) {
-          throw new VoiceStartError(lostInput, 'permission');
-        }
-        for (const track of microphones) {
-          track.addEventListener('ended', () => failure(resource, lostInput, 'permission'),
-            { once: true, signal: resource.controller.signal });
-        }
-        resource.peer = deps.createPeer(); resource.audio = deps.createAudio();
+        // A send/receive audio slot lets local SDP and ICE preparation overlap
+        // microphone startup. No offer leaves the device until both are ready.
+        const negotiate = negotiatedChannel?.() === true;
+        const voice = tutorVoice?.() ?? 'calandria';
+        if (negotiate) resource.peer = deps.createPeer();
+        const sender = resource.peer && prepareSender(resource.peer);
+        const initialStream = sender ? undefined : await microphone(resource);
+        if (!current(resource)) throw new DOMException('Session cancelled.', 'AbortError');
+        resource.peer ??= deps.createPeer(); resource.audio = deps.createAudio();
         const peer = resource.peer; const audio = resource.audio;
         audio.autoplay = true; audio.muted = true;
         peer.ontrack = event => {
@@ -183,8 +225,10 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
           }
           audio.srcObject = event.streams[0] ?? new MediaStream([event.track]);
         };
-        for (const track of microphones) peer.addTrack(track, stream);
-        const channel = peer.createDataChannel('oai-events'); resource.channel = channel;
+        if (initialStream) {
+          for (const track of initialStream.getAudioTracks()) peer.addTrack(track, initialStream);
+        }
+        const channel = createEventChannel(peer, negotiate); resource.channel = channel;
         let signalStarted = () => {};
         peer.onconnectionstatechange = () => {
           if (peer.connectionState === 'failed' || peer.connectionState === 'disconnected') failure(resource, 'Voice disconnected. Your local lesson progress is preserved.');
@@ -220,14 +264,24 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
         });
         // Observe rejection immediately while the SDP exchange is still pending.
         void opened.catch(() => {});
-        const offer = await peer.createOffer();
+        const prepareOffer = async () => {
+          const offer = await peer.createOffer();
+          if (!current(resource)) throw new DOMException('Session cancelled.', 'AbortError');
+          await peer.setLocalDescription(offer);
+          return offer;
+        };
+        const [stream, offer] = await Promise.all([initialStream ?? microphone(resource), prepareOffer()]);
         if (!current(resource)) throw new DOMException('Session cancelled.', 'AbortError');
-        await peer.setLocalDescription(offer);
+        if (sender) await sender.replaceTrack(stream.getAudioTracks()[0]!);
         const segment = await options.segment;
         if (!current(resource)) throw new DOMException('Session cancelled.', 'AbortError');
         if (options.segment && segment?.sessionId !== resource.sessionId) throw new Error('Call segment mismatch.');
+        const initial = context?.sessionId === resource.sessionId && (context.mode !== 'verb-image' || context.verb.image.src)
+          ? context : undefined;
         const response = await deps.fetch(endpoint.href, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sdp: offer.sdp, ...(segment ? { segment } : {}) }), credentials: 'same-origin',
+          body: JSON.stringify({ sdp: offer.sdp, ...(channel.negotiated && { dcid: channel.id }),
+            ...(initial && { lesson: lessonReference(initial) }),
+            ...(voice !== 'calandria' && { voice }), ...(segment ? { segment } : {}) }), credentials: 'same-origin',
           signal: AbortSignal.any([resource.controller.signal, AbortSignal.timeout(15000)]) });
         if (!response.ok) throw await brokerStartError(response);
         const payload: unknown = await response.json();
@@ -240,7 +294,7 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
         if (!current(resource)) throw new DOMException('Session cancelled.', 'AbortError');
         if (typeof payload.telemetryReceipt === 'string' && /^[a-f0-9]{64}$/.test(payload.telemetryReceipt)) {
           resource.telemetry = createRealtimeTelemetry({ endpoint: new URL('/api/realtime/telemetry', endpoint).href,
-            receipt: payload.telemetryReceipt, fetch: deps.fetch });
+            receipt: payload.telemetryReceipt, fetch: deps.fetch, batch: payload.telemetryBatch === true });
         }
         let playbackEpoch = 0;
         const send = (message: object) => {
@@ -261,17 +315,22 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
             queue.lines.push(raw); queue.length += raw.length;
             return;
           }
-          resource.telemetry?.receive(raw);
           resource.protocol?.receive(raw);
         };
         resource.live = createLivePlayback({
-          peer, send, started: signalStarted, buffer: createLiveBuffer(),
+          peer, send, started: signalStarted, buffer: resource.buffer, voice,
+          ...(initial && { initialTopic: liveLesson(initial) }),
+          observePlayback(path, buffered, holdMs) {
+            if (current(resource)) return resource.telemetry?.playback(path, buffered, holdMs);
+          },
           microphoneEnabled: () => stream.getAudioTracks().some(track => track.enabled),
           interrupted: () => { if (current(resource)) resource.protocol?.interrupt(); },
           failed: () => failure(resource, 'Live voice disconnected. Reconnect to continue your lesson.'),
         });
         resource.protocol = createRealtimeProtocol({ sessionId: resource.sessionId, lesson,
           observeRequest(id, operation) { resource.telemetry?.start(id, operation); },
+          observeTurn(phase) { resource.telemetry?.turn(phase); },
+          observeEvent(event) { resource.telemetry?.observe(event); },
           playback: resource.live.playback,
           send: connectAssessment({
             endpoint: endpoint.href, releaseToken: payload.releaseToken, fetch: deps.fetch,
@@ -292,6 +351,8 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
           },
         });
         if (context?.sessionId === resource.sessionId) resource.protocol.setContext(context);
+        // A pre-negotiated channel can deliver its first event during the
+        // remote-description step. Never wait for onopen to install this.
         channel.onmessage = event => {
           if (current(resource) && typeof event.data === 'string') {
             resource.live?.receive(event.data);
@@ -304,6 +365,7 @@ export function createRealtimeVoiceAdapter(options: RealtimeVoiceOptions = {}): 
         await opened;
         if (!current(resource)) throw new DOMException('Session cancelled.', 'AbortError');
         resource.ready = true;
+        resource.telemetry?.connection('completed', performance.now() - resource.startedAt, true, resource.buffer.available());
         resource.timer = setTimeout(() => {
           if (current(resource)) {
             emit({ ...base(resource), type: 'feedback', identity: context ?? { sessionId: resource.sessionId, exerciseId: '', generation: 0 }, text: 'The local voice time limit was reached.' });

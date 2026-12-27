@@ -1,6 +1,7 @@
 import type { LearningLanguage } from '../../contracts';
 import { useId, type ReactNode } from 'react';
 import { PictureInfo } from './PictureInfo';
+import { ListenButton } from '../../ui/ReadAloud';
 import { useCueNavigation } from './use-cue-navigation';
 
 /** Reveals navigation on interaction while keeping the supplied word in view. */
@@ -16,7 +17,10 @@ export function WordCue({ base, information, navigation, onHoldChange, language 
 
   return <div className="ll-cue verbs-word-cue" {...frameProps}>
     <p className="ll-kicker">{language === 'fr' ? 'Infinitif' : 'Base form'}</p>
-    <p className="ll-base" lang={language}>{base}</p>
+    <div className="verbs-base-line">
+      <p className="ll-base" lang={language} data-long={base.length > 8}>{base}</p>
+      <ListenButton text={base} language={language} />
+    </div>
     {navigation}
     <div className="verbs-word-information">
       <PictureInfo language={language} label={language === 'fr' ? 'Informations sur le verbe' : 'Verb information'} text={information} holdId={`${id}-info`} onHoldChange={onHoldChange} />

@@ -8,6 +8,7 @@ async function installBrowserTransport(context, origin, options = {}) {
     statusBarrier: null, sessionBarrier: null, releaseBarrier: null, progressBarrier: null, closeBarrier: null, learningCalls: [],
   };
   const sessions = new Map(); const operations = new Map(); const eventReceipts = new Map();
+  const verbLevels = new Map();
   let sequence = 0; let timeZone = null; let currentSessionId = null;
   let preferences = { settings: options.settings ?? null, revision: options.settings ? 1 : 0 };
   await context.route('**/*', async route => {
@@ -47,6 +48,20 @@ async function installBrowserTransport(context, origin, options = {}) {
         case '/api/learning/session/current': {
           const selected = sessions.get(currentSessionId);
           result = selected?.status === 'open' ? { session: { sessionId: currentSessionId, mode: selected.mode, status: selected.status, revision: selected.revision }, callState: 'none' } : null; break;
+        }
+        case '/api/learning/verb-levels': {
+          assert.equal(request.headers()['x-learning-account'], 'browser-fixture-student');
+          if (!body) {
+            result = { totals: { en: 25, fr: require('../../content/fr/verbs.json').verbs.length }, items: [...verbLevels.values()] };
+          } else {
+            const { verbId, level, expectedRevision } = body;
+            if ((verbLevels.get(verbId)?.revision ?? 0) !== expectedRevision) {
+              await route.fulfill({ status: 409, json: { error: 'conflict' } }); return;
+            }
+            result = { verbId, level, revision: expectedRevision + 1 };
+            verbLevels.set(verbId, result);
+          }
+          break;
         }
         case '/api/learning/preferences':
           if (body) {
@@ -143,6 +158,10 @@ async function installBrowserTransport(context, origin, options = {}) {
     const fetch = window.fetch.bind(window);
     window.fetch = async (input, init) => {
       const url = new URL(input instanceof Request ? input.url : input, location.href);
+      if (url.origin === location.origin && url.pathname === '/api/realtime/session' && init?.method === 'POST') {
+        const peer = fixture.peers.at(-1);
+        if (peer) peer.voice = JSON.parse(init.body).voice ?? 'calandria';
+      }
       if (url.origin !== location.origin || !/^\/api\/realtime\/session\/(events|assessment)$/.test(url.pathname)) {
         return fetch(input, init);
       }
@@ -193,7 +212,7 @@ async function installBrowserTransport(context, origin, options = {}) {
       async setRemoteDescription() {
         this.connectionState = 'connected'; this.channel.readyState = 'open'; this.channel.onopen?.();
         fixture.live({ type: 'session.started', session: { id: `live_fixture_${fixture.peers.length}`,
-          model: 'gpt-live-1.2', audio: { output: { voice: 'calandria' } } } });
+          model: 'gpt-live-1.2', audio: { output: { voice: this.voice ?? 'calandria' } } } });
       }
       close() { this.closed = true; this.connectionState = 'closed'; }
     };
@@ -222,7 +241,7 @@ async function assessSpeech(page, text, obligations, item, question = false) {
     return before;
   }, item);
   await page.waitForFunction(count => window.__voiceTransportFixture.assessments.length > count, before.assessments, { timeout: 5000 });
-  await page.getByText('Preparing a reply…', { exact: true }).waitFor();
+  await page.getByText('Ready to talk', { exact: true }).waitFor();
   await page.evaluate(({ text, obligations, item_id, question }) => {
     const fixture = window.__voiceTransportFixture;
     const message = fixture.assessments.at(-1);
@@ -231,6 +250,12 @@ async function assessSpeech(page, text, obligations, item, question = false) {
       || !obligations.every(key => message.targets?.includes(key))) throw new Error('Missing compact audio assessment');
     const requestId = message.requestId;
     const response = { id: `response-${requestId}`, metadata: { request_id: requestId } };
+    // Simulated Live captions and no real remote media. The speaker can open
+    // before the independent assessment has returned a function call.
+    HTMLMediaElement.prototype.play = async () => {};
+    fixture.live({ type: 'session.input_transcript.delta', delta: text, start_ms: fixture.outputEnd, end_ms: fixture.outputEnd += 500 });
+    fixture.live({ type: 'session.output_transcript.delta', delta: 'Fijate en el contexto de la frase.',
+      start_ms: fixture.outputEnd, end_ms: fixture.outputEnd += 1000 });
     fixture.publish({ type: 'response.created', response },
       { type: 'conversation.item.input_audio_transcription.completed', item_id, transcript: text },
       { type: 'response.done', response: { ...response, status: 'completed', usage: { input_token_details: { audio_tokens: 10 } },
@@ -239,17 +264,10 @@ async function assessSpeech(page, text, obligations, item, question = false) {
           intent: question ? 'question' : 'practice', coachText: question ? '¿Qué mensaje quieres comunicar?' : '' }) }],
       } });
   }, { text, obligations, item_id: item, question });
-  await page.waitForFunction(offset => window.__voiceTransportFixture.messages.slice(offset)
-    .some(message => message.type === 'session.instructions.append' && message.content.includes('<say>')), before.messages, { timeout: 5000 });
   const count = await page.evaluate(offset => {
     const fixture = window.__voiceTransportFixture;
-    const lines = fixture.messages.slice(offset).filter(message => message.type === 'session.instructions.append' && message.content.includes('<say>'));
-    if (lines.length !== 1) throw new Error('Expected one Live playback request');
-    const delta = /<say>(.+)<\/say>/u.exec(lines[0].content)?.[1];
-    if (!delta) throw new Error('Missing approved line');
-    // There is no real remote media track in this fixture.
-    HTMLMediaElement.prototype.play = async () => {};
-    fixture.live({ type: 'session.output_transcript.delta', delta, start_ms: fixture.outputEnd, end_ms: fixture.outputEnd += 1000 });
+    if (fixture.messages.slice(offset).some(message => message.type === 'session.instructions.append'
+      && message.content.includes('<say>'))) throw new Error('An oral assessment cannot dictate the spoken reply');
     return fixture.assessments.length;
   }, before.messages);
   assert.equal(count, before.assessments + 1, 'Late transcription must not create another assessment');

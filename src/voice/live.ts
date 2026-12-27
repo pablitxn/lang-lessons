@@ -1,6 +1,8 @@
-import { isObject, type RealtimeProtocolOptions } from './protocol';
-import { LIVE_MODEL } from '../foundation/live-model';
-import type { HeldSpeech } from './live-audio';
+import { isObject, type LiveDiscussion, type RealtimeProtocolOptions } from './protocol';
+import { LIVE_MODEL, type TutorVoice } from '../foundation/live-model';
+import { LIVE_AUDIO_HEADROOM_MS, type HeldSpeech } from './live-audio';
+import type { PlaybackObserver } from './telemetry';
+import type { PlaybackEnd } from './telemetry-schema';
 
 interface LiveOptions {
   peer: RTCPeerConnection;
@@ -8,26 +10,54 @@ interface LiveOptions {
   started(): void;
   interrupted(): void;
   failed(): void;
-  buffer?: { hold(track: MediaStreamTrack): HeldSpeech | undefined; dispose(): void };
+  voice?: TutorVoice;
+  initialTopic?: string;
+  buffer?: { available(): boolean; hold(track: MediaStreamTrack, windowMs?: number): HeldSpeech | undefined; dispose(): void };
   microphoneEnabled?(): boolean;
+  observePlayback?(path: 'discussion' | 'directed', buffered: boolean, holdMs?: number): void | PlaybackObserver;
 }
 interface Line {
-  discussion?: { allow(text: string): boolean; update(text: string): void } | undefined;
-  spoken?: string;
+  discussion?: LiveDiscussion;
   firstInput?: number;
+  lastWordEnd?: number;
+  firstOutput?: number;
   checkingMic?: boolean;
   speaking?: boolean;
   held?: HeldSpeech;
+  observe?: PlaybackObserver;
   quietSince?: number;
-  candidates: readonly string[];
-  directed: boolean;
+  script?: string;
+  pendingCaption?: string;
   received: string;
   audible: boolean;
-  started(text: string, buffered?: boolean): void;
+  started(text: string, buffered: boolean): void;
   ended(complete: boolean): void;
 }
 const normalize = (text: string) => text.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const time = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+const DISCUSSION_WINDOW_MS = 600;
+// This only bounds inactivity after opening a reply. Neither speech detection
+// nor playback of the next turn waits for this timer.
+const DISCUSSION_IDLE_MS = 2600;
+const SPEAKING_IDLE_MS = 900;
+const MIC_THRESHOLD = 0.045;
+const BARGE_IN_MS = 320;
+// The learner's last words can continue arriving in adjacent media chunks
+// after Live has already started a response.
+const CAPTION_OVERLAP_MS = 600;
+
+// Chrome can repeat a peak and then report a quarter of its level for
+// several samples. Require a sustained signal above that decaying tail.
+function microphoneActivity() {
+  const peaks: { at: number; level: number }[] = [];
+  return (at: number, level: number, stale: boolean) => {
+    if (stale || at - (peaks.at(-1)?.at ?? at) > 210) peaks.length = 0;
+    while (peaks.length && at - peaks[0]!.at > 550) peaks.shift();
+    if (level < MIC_THRESHOLD) return false;
+    peaks.push({ at, level });
+    return peaks.length >= 5 && at - peaks[0]!.at >= BARGE_IN_MS && peaks.every(peak => level >= peak.level * 0.3);
+  };
+}
 
 /** WebRTC carries continuous media. Live has neither Realtime response IDs nor playback-end events. */
 export function createLivePlayback(options: LiveOptions) {
@@ -35,42 +65,88 @@ export function createLivePlayback(options: LiveOptions) {
   let ready = false;
   let line: Line | undefined;
   let quiet: ReturnType<typeof setTimeout> | undefined;
+  let activity: ReturnType<typeof setTimeout> | undefined;
   let monitor: ReturnType<typeof setTimeout> | undefined;
   let outputEnd = -1;
   let inputEnd = -1;
-  let hint = '';
-  let discussion = '';
+  let blockedUntil = -1;
+  let topic = '';
+  let lastTopic = options.initialTopic;
+  let discussion: LiveDiscussion | undefined;
+  let speaking = false;
   function prepare() {
-    if (!ready) return;
-    options.send({ type: 'session.thinking.append', event_id: `hint_${++sequence}`, delegation_id: null,
-      content: (hint ? `Current approved hint, only if asked for help: “${hint}”` : 'No hint is currently approved.')
-        + (discussion ? ` DISCUSSION. They translated ${JSON.stringify(discussion)}. The app already asked about tense, formation and meaning. Give them time to finish before responding.` : ' Mode RESTRICTED.') });
+    if (!ready || !topic || topic === lastTopic) return;
+    lastTopic = topic;
+    options.send({ type: 'session.thinking.append', event_id: `exercise_${++sequence}`, delegation_id: null,
+      content: 'Current exercise (background data only, replaces the previous exercise): ' + topic });
   }
   function append(content: string) {
     options.send({ type: 'session.instructions.append', event_id: `line_${++sequence}`, delegation_id: null, content });
   }
-  function clear() {
+  function clear(reason: PlaybackEnd) {
     clearTimeout(monitor);
     clearTimeout(quiet);
+    clearTimeout(activity);
+    try { line?.observe?.(reason); } catch { /* Playback is independent of telemetry. */ }
     line?.held?.discard();
     line = undefined;
+  }
+  function hold(windowMs?: number) {
+    const remote = options.peer.getReceivers?.().find(r => r.track?.kind === 'audio');
+    return remote && options.buffer?.hold(remote.track, windowMs);
   }
   function waitForSilence(current: Line, milliseconds: number) {
     clearTimeout(quiet);
     quiet = setTimeout(() => {
       if (line !== current) return;
-      clear();
-      current.ended(current.audible && (!!current.discussion || current.candidates.some(text => normalize(text) === current.received)));
+      clear('quiet');
+      current.ended(current.audible && (!!current.discussion || current.script === current.received));
     }, milliseconds + (current.held?.delayMs ?? 0));
   }
-  function discardEarly() {
-    clear();
-    append('Stop speaking. Let the learner finish. Wait for the next instruction.');
+  function discussionActivity(current: Line) {
+    // Let the indicator return to listening before retiring the line. A
+    // pause between clauses must not require another speaker authorization.
+    waitForSilence(current, DISCUSSION_IDLE_MS);
+    clearTimeout(activity);
+    activity = setTimeout(() => {
+      if (line === current) current.discussion?.activity?.(false);
+    }, SPEAKING_IDLE_MS + (current.held?.delayMs ?? 0));
+    if (current.audible) current.discussion?.activity?.(true);
+  }
+  function discardEarly(reason: PlaybackEnd = 'interrupt') {
+    const current = line;
+    clear(reason);
+    current?.ended(false);
+  }
+  function bufferLine(current: Line, windowMs: number) {
+    const held = hold(windowMs);
+    if (!held) return false;
+    current.held = held;
+    clearTimeout(quiet);
+    quiet = setTimeout(() => { if (line === current && !current.audible) discardEarly(); }, windowMs - 50);
+    return true;
+  }
+  function openGate(current: Line, text: string) {
+    current.audible = true;
+    // A speech start from the question we are answering cannot count a
+    // second time as an interruption.
+    current.speaking = false;
+    if (current.discussion) watch(current);
+    if (options.observePlayback) {
+      const delay = current.held?.delayMs;
+      const limit = DISCUSSION_WINDOW_MS;
+      const held = time(delay) ? Math.min(limit, Math.max(0, Math.round(delay - LIVE_AUDIO_HEADROOM_MS))) : undefined;
+      try {
+        const observer = options.observePlayback(current.discussion ? 'discussion' : 'directed', !!current.held, held);
+        if (observer) current.observe = observer;
+      } catch { /* Optional telemetry cannot prevent playback. */ }
+    }
+    current.started(text, !!current.held);
   }
   // Live can start its reply before the assessor reports the end of speech.
   // When the mic is still loud, briefly hold the remote track in the existing
   // Web Audio player. Only open it after a quiet interval and before the first
-  // buffered samples could be lost. Otherwise wait for the graded response.
+  // buffered samples could be lost. The assessor never chooses what to say.
   async function openDiscussion(current: Line) {
     current.checkingMic = true;
     if (current.speaking && typeof options.peer.getStats === 'function') {
@@ -80,16 +156,9 @@ export function createLivePlayback(options: LiveOptions) {
         if (current.speaking && options.microphoneEnabled?.() !== false) {
           for (const row of stats.values()) {
             if (row.type !== 'media-source' || row.kind !== 'audio' || !time(row.audioLevel)) continue;
-            if (row.audioLevel >= 0.045) {
+            if (row.audioLevel >= MIC_THRESHOLD) {
               delete current.quietSince;
-              if (!current.held) {
-                const remote = options.peer.getReceivers?.().find(r => r.track?.kind === 'audio');
-                const held = remote && options.buffer?.hold(remote.track);
-                if (!held) return discardEarly();
-                current.held = held;
-                clearTimeout(quiet);
-                quiet = setTimeout(() => { if (line === current && !current.audible) discardEarly(); }, 550);
-              }
+              if (!current.held && !bufferLine(current, DISCUSSION_WINDOW_MS)) return discardEarly();
             } else if (current.held && time(row.timestamp)) {
               if (current.quietSince === undefined) current.quietSince = row.timestamp;
               else if (row.timestamp - current.quietSince >= 80) break;
@@ -101,80 +170,88 @@ export function createLivePlayback(options: LiveOptions) {
           }
         }
       } catch {
-        if (line === current) discardEarly();
-        return;
+        // Optional stats can fail on a healthy peer. Preserve an unbuffered
+        // conversation, but do not release audio held for a loud microphone.
+        if (line !== current) return;
+        if (current.held) return discardEarly();
       }
     }
-    if (line !== current || !current.spoken) return;
+    if (line !== current || !current.received) return;
     if (current.held && !current.held.release()) return discardEarly();
-    waitForSilence(current, 1400);
-    current.audible = true;
-    watch(current);
-    current.started(current.spoken, !!current.held);
+    discussionActivity(current);
+    openGate(current, current.received);
   }
-  // Sample only during a pending line. Local microphone energy can beat the
-  // round trip through the assessor. Its VAD remains authoritative for turns.
+  // Live hears the learner directly, but its captions can trail speech by
+  // over a second. Only sustained local energy AND a new speech onset can
+  // interrupt a discussion before its next input caption.
   function watch(current: Line) {
     if (typeof options.peer.getStats !== 'function') return;
     let energy: number | undefined;
     let loud = false;
     let sampleTime = -1;
+    const sustained = microphoneActivity();
     async function sample() {
       if (line !== current) return;
       try {
         const stats = await options.peer.getStats();
         if (line !== current) return;
+        let remoteSignal = false;
         for (const row of stats.values()) {
           if (row.kind !== 'audio') continue;
           if (row.type === 'media-source' && time(row.timestamp) && row.timestamp > sampleTime) {
-            const active = row.audioLevel >= 0.045 && options.microphoneEnabled?.() !== false;
-            if (active && loud && row.timestamp - sampleTime < 180) { options.interrupted(); return; }
+            const enabled = options.microphoneEnabled?.() !== false;
+            const level = enabled && time(row.audioLevel) ? row.audioLevel : 0;
+            if (current.discussion) {
+              if (sustained(row.timestamp, level, !enabled || row.timestamp - sampleTime > 160) && current.speaking) {
+                discardEarly('speech');
+                return;
+              }
+            } else {
+              const active = level >= MIC_THRESHOLD;
+              if (active && loud && row.timestamp - sampleTime < 180) {
+                options.interrupted();
+                return;
+              }
+              loud = active;
+            }
             sampleTime = row.timestamp;
-            loud = active;
           }
           if (row.type === 'inbound-rtp' && time(row.totalAudioEnergy)) {
-            if (current.audible && energy !== undefined && row.totalAudioEnergy - energy > 0.000001) {
-              waitForSilence(current, 750);
-            }
+            remoteSignal = energy !== undefined && row.totalAudioEnergy - energy > 0.000001;
             energy = row.totalAudioEnergy;
           }
         }
+        if (current.audible && (current.held?.hasSignal?.() ?? remoteSignal)) {
+          if (current.discussion) discussionActivity(current);
+          else waitForSilence(current, 1400);
+          current.observe?.('signal');
+        }
       } catch { /* Safari may omit these metrics. Transcript activity also extends the hold. */ }
       finally {
-        // Confirm a possible interruption quickly. Keep idle sampling lower,
-        // avoid overlapping stats requests and ignore repeated cached samples.
+        // Check a possible interruption of a directed line quickly. Never
+        // overlap stats requests or poll between lines.
         if (line === current) monitor = setTimeout(sample, loud ? 30 : current.audible ? 50 : 100);
       }
     }
     monitor = setTimeout(sample, current.audible ? 50 : 100);
   }
   const playback: NonNullable<RealtimeProtocolOptions['playback']> = {
-    prepare(next, topic) {
-      hint = next;
-      discussion = topic ?? '';
-      // The session processes appends in timeline order. Send any immediate
-      // spoken feedback for a stage change before its silent hint update.
-      if (ready) queueMicrotask(() => { if (next === hint) prepare(); });
+    prepare(next, handler) {
+      topic = next;
+      discussion = handler;
+      prepare();
     },
-    listen(candidates, started, ended, speaking, coaching) {
-      if (line?.audible || line?.directed || !candidates.length) return;
-      // Only a new speech start may arm discussion. A later speech stop
-      // must not reopen a blocked or interrupted reply on its next fragment.
-      if (coaching && !speaking && !line) return;
-      // The end of the learner's speech can arrive between two matching
-      // fragments of a quick reply. Retain the prefix for this same turn.
-      if ((line?.received || line?.discussion) && !speaking) {
-        line.speaking = false;
-        waitForSilence(line, 3200);
-        return;
-      }
-      clear();
-      line = { candidates, directed: false, received: '', audible: false, started, ended, speaking, discussion: coaching };
-      if (!speaking) waitForSilence(line, 3200);
+    learnerSpeech(active) {
+      speaking = active;
+      if (active) blockedUntil = -1;
+      // The assessor can split one utterance or detect echo. Its onset
+      // alone never decides when Live has started a new turn.
+      if (line?.discussion) line.speaking = active;
     },
     speak(text, slower, started, ended) {
-      clear();
-      const current: Line = { candidates: [text], directed: true, received: '', audible: false, started: () => started(), ended };
+      // Only a deliberate, validated text request has exact wording.
+      clear('replaced');
+      const current: Line = { script: normalize(text), received: '', audible: false, started: () => started(), ended };
       line = current;
       watch(current);
       waitForSilence(current, 5000);
@@ -182,8 +259,8 @@ export function createLivePlayback(options: LiveOptions) {
     },
     interrupt() {
       if (!line) return;
-      const stop = line.directed || line.audible;
-      clear();
+      const stop = line.script || line.audible || line.held;
+      clear('interrupt');
       if (stop) append('Stop speaking immediately. Listen to the learner.');
     },
   };
@@ -199,72 +276,87 @@ export function createLivePlayback(options: LiveOptions) {
       if (event.type === 'error' || event.type === 'session.closed') { options.failed(); return; }
       if (event.type === 'session.started' && !ready) {
         if (!isObject(event.session) || typeof event.session.id !== 'string' || !/^live_[\w-]{1,195}$/.test(event.session.id)
-          || event.session.model !== LIVE_MODEL) { options.failed(); return; }
+          || event.session.model !== LIVE_MODEL
+          || (options.voice && isObject(event.session.audio) && isObject(event.session.audio.output)
+            && 'voice' in event.session.audio.output && event.session.audio.output.voice !== options.voice)) { options.failed(); return; }
         ready = true;
-        if (hint) prepare();
+        options.buffer?.available();
+        prepare();
         options.started();
         return;
       }
       if (!ready || typeof event.delta !== 'string' || !time(event.start_ms) || !time(event.end_ms)
         || event.end_ms < event.start_ms) return;
-      // The audio assessor and the Live data channel have independent clocks.
-      // An input fragment binds spontaneous speech to the newly armed turn.
+      // Live owns the conversational timeline. Its own input can authorize
+      // a reply even if the independent assessment stream has not started.
       if (event.type === 'session.input_transcript.delta') {
-        if (event.end_ms <= inputEnd || !event.delta.trim()) return;
+        if (event.end_ms <= inputEnd) return;
         inputEnd = event.end_ms;
-        if (line?.discussion && !line.audible) {
-          line.firstInput ??= event.start_ms;
+        if (!discussion || line?.script || options.microphoneEnabled?.() === false || event.start_ms < blockedUntil) return;
+        // Live can finish punctuating a question after it starts answering.
+        // A trailing space or question mark must never cut off that reply.
+        if (!/[\p{L}\p{N}]/u.test(event.delta)) {
+          line?.discussion?.hear(' ');
+          return;
         }
+        if (line?.discussion && line.firstOutput !== undefined) {
+          // Measure continuity from the preceding learner word as well as
+          // the first reply fragment. A question can outlast an early reply
+          // onset by several chunks, even through the assessor's speech stop.
+          const continuing = (!line.audible || !line.speaking) && line.lastWordEnd !== undefined
+            && event.start_ms - line.lastWordEnd <= CAPTION_OVERLAP_MS;
+          if (continuing || event.start_ms < line.firstOutput + CAPTION_OVERLAP_MS || event.start_ms < outputEnd) {
+            line.lastWordEnd = event.end_ms;
+            line.discussion.hear(event.delta);
+            return;
+          }
+          discardEarly('new-input');
+        }
+        discussion.hear(event.delta, !line);
+        if (!line) {
+          line = { discussion, firstInput: event.start_ms, speaking,
+            received: '', audible: false, started: discussion.started, ended: discussion.ended };
+        }
+        line.lastWordEnd = event.end_ms;
+        if (!line.held) waitForSilence(line, 6000);
         return;
       }
       if (event.type !== 'session.output_transcript.delta' || event.end_ms <= outputEnd) return;
       outputEnd = event.end_ms;
-      if (!line || !event.delta.trim()) return;
+      if (!line || !event.delta) return;
       if (line.discussion) {
         if (line.firstInput === undefined || event.start_ms < line.firstInput) return;
-        const spoken = (line.spoken ?? '') + event.delta;
-        if (!line.discussion.allow(spoken)) {
-          const current = line;
-          clear();
-          current.ended(false);
-          return;
+        if (!event.delta.trim() && event.delta.includes('\n')) return;
+        const spoken = (line.pendingCaption ?? line.received) + event.delta.replace(/[\r\n\t]+/g, ' ');
+        if (!spoken.trim()) return;
+        const allowed = line.discussion.allow(spoken);
+        if (!allowed) {
+          blockedUntil = event.end_ms + CAPTION_OVERLAP_MS;
+          return discardEarly('content');
         }
-        line.spoken = spoken;
-        if (!normalize(spoken) || /^(m+h*m*|aja|ah|eh|bien|muy|claro|bueno|vale|ok|oh|uh)$/u.test(normalize(spoken))) return;
+        line.firstOutput ??= event.start_ms;
+        if (allowed === 'pending') { line.pendingCaption = spoken; return; }
+        delete line.pendingCaption;
+        line.received = spoken;
         if (line.audible) {
-          waitForSilence(line, 1400);
+          discussionActivity(line);
           line.discussion.update(spoken);
         } else if (!line.checkingMic) {
-          void openDiscussion(line);
+          const words = normalize(spoken);
+          if (words && !/^(?:m+h+m*|h+m+)$/u.test(words)) void openDiscussion(line);
         }
         return;
       }
       const next = line.received + normalize(event.delta);
-      // An append acknowledgement only confirms delivery of context. Open
-      // playback on a matching transcript, never on a late ack or stray speech.
-      const matches = line.candidates.filter(text => normalize(text).startsWith(next));
-      const candidate = matches[0];
-      if (!next || !candidate) {
-        if (line.audible) {
-          const current = line;
-          clear();
-          current.ended(current.candidates.some(text => normalize(text) === current.received));
-        } else line.received = '';
+      if (!next || !line.script?.startsWith(next)) {
+        if (line.audible) discardEarly('script-mismatch');
         return;
       }
       line.received = next;
       waitForSilence(line, 1400);
-      if (!line.audible) {
-        // A hint and a repeat can begin with the same word. Open on the
-        // first distinguishing fragment, or immediately for equivalent lines.
-        if (matches.some(text => text !== candidate && normalize(text) !== normalize(candidate))) return;
-        line.audible = true;
-        line.candidates = [candidate];
-        if (!line.directed) watch(line);
-        line.started(candidate);
-      }
+      if (!line.audible) openGate(line, next);
     },
-    dispose() { clear(); options.buffer?.dispose(); ready = false; },
+    dispose() { clear('session'); options.buffer?.dispose(); ready = false; },
   };
 }
 

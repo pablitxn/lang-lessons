@@ -1,22 +1,23 @@
-import { DEFAULT_SETTINGS, SOUND_FIELDS, type LearnerSettings } from '../contracts';
+import { DEFAULT_SETTINGS, SOUND_FIELDS } from '../contracts';
+import { VOICE_FIELDS, type AppSettings } from '../foundation/voice-preferences';
 import { SETTINGS_KEY, loadSettings, parseSettings, type StoragePort } from './settings-store';
 
-export interface AccountSettingsEnvelope { settings: LearnerSettings | null; revision: number }
+export interface AccountSettingsEnvelope { settings: AppSettings | null; revision: number }
 export interface AccountSettingsApi {
   read(signal: AbortSignal): Promise<AccountSettingsEnvelope>;
-  update(input: { settings: LearnerSettings; expectedRevision: number }, signal: AbortSignal): Promise<AccountSettingsEnvelope>;
+  update(input: { settings: AppSettings; expectedRevision: number }, signal: AbortSignal): Promise<AccountSettingsEnvelope>;
 }
-export interface AccountSettingsSnapshot { settings: LearnerSettings; notice: string; syncFailed: boolean }
+export interface AccountSettingsSnapshot { settings: AppSettings; notice: string; syncFailed: boolean }
 
-const FIELDS = ['learningLanguage', 'helpEnabled', 'untimedHelp', 'theme', 'appIcon', 'sentenceTense', 'preferredMode', 'grammar', 'vocabulary', ...SOUND_FIELDS] as const;
+const FIELDS = ['learningLanguage', 'helpEnabled', 'untimedHelp', 'theme', 'appIcon', 'sentenceTense', 'preferredMode', 'grammar', 'vocabulary', ...SOUND_FIELDS, ...VOICE_FIELDS] as const;
 type Field = typeof FIELDS[number];
 const MIGRATION_OWNER_KEY = 'lang-lessons.account-settings.migration.v1';
 const MAX_CONFLICT_RETRIES = 2;
 export function accountSettingsKey(accountId: string): string { return `lang-lessons.account-settings.v1:${encodeURIComponent(accountId)}`; }
-function defaults(): LearnerSettings { return { ...DEFAULT_SETTINGS, difficulty: { ...DEFAULT_SETTINGS.difficulty } }; }
+function defaults(): AppSettings { return { ...DEFAULT_SETTINGS, difficulty: { ...DEFAULT_SETTINGS.difficulty } }; }
 function record(value: unknown): value is Record<string, unknown> { return typeof value === 'object' && value !== null && !Array.isArray(value); }
-function value(settings: LearnerSettings, field: Field) { return field === 'grammar' || field === 'vocabulary' ? settings.difficulty[field] : settings[field]; }
-function merge(base: LearnerSettings, local: LearnerSettings, fields: Iterable<Field>): LearnerSettings {
+function value(settings: AppSettings, field: Field) { return field === 'grammar' || field === 'vocabulary' ? settings.difficulty[field] : settings[field]; }
+function merge(base: AppSettings, local: AppSettings, fields: Iterable<Field>): AppSettings {
   const next = { ...base, difficulty: { ...base.difficulty } };
   for (const field of fields) {
     if (field === 'grammar' || field === 'vocabulary') next.difficulty[field] = local.difficulty[field];
@@ -35,7 +36,7 @@ function decodeEnvelope(input: unknown): AccountSettingsEnvelope {
   if (settings === null ? input.revision !== 0 : Number(input.revision) < 1) throw new Error('Invalid preferences revision');
   return { settings, revision: Number(input.revision) };
 }
-function readCache(accountId: string, storage?: StoragePort): { settings: LearnerSettings; dirty: readonly Field[] } | null {
+function readCache(accountId: string, storage?: StoragePort): { settings: AppSettings; dirty: readonly Field[] } | null {
   try {
     const raw = storage?.getItem(accountSettingsKey(accountId));
     if (!raw || raw.length > 16_384) return null;
@@ -43,10 +44,11 @@ function readCache(accountId: string, storage?: StoragePort): { settings: Learne
     if (!record(cache) || cache.version !== 1 || cache.accountId !== accountId || !Array.isArray(cache.dirty)
       || cache.dirty.length > FIELDS.length || cache.dirty.some(field => !FIELDS.includes(field as Field))) return null;
     const settings = parseSettings(cache.settings);
-    return settings ? { settings, dirty: [...new Set(cache.dirty as Field[])] } : null;
+    if (!settings || cache.dirty.some(field => value(settings, field) === undefined)) return null;
+    return { settings, dirty: [...new Set(cache.dirty as Field[])] };
   } catch { return null; }
 }
-function migrationFallback(accountId: string, storage?: StoragePort): LearnerSettings {
+function migrationFallback(accountId: string, storage?: StoragePort): AppSettings {
   if (!storage) return defaults();
   try {
     const owner = storage.getItem(MIGRATION_OWNER_KEY);
@@ -74,7 +76,7 @@ export function createAccountSettings({ accountId, api, storage }: {
   let work: Promise<void> | null = null;
   let cacheAvailable = Boolean(cached);
   const current = () => !disposed && !lifetime.signal.aborted;
-  function publish(settings: LearnerSettings, notice: string, syncFailed = false) {
+  function publish(settings: AppSettings, notice: string, syncFailed = false) {
     if (!current()) return;
     snapshot = { settings, notice, syncFailed };
     for (const listener of listeners) listener();
@@ -86,7 +88,7 @@ export function createAccountSettings({ accountId, api, storage }: {
       cacheAvailable = true;
     } catch { cacheAvailable = false; }
   }
-  function applyRemote(remote: LearnerSettings | null) {
+  function applyRemote(remote: AppSettings | null) {
     const settings = merge(remote ?? fallback, snapshot.settings, dirty.keys());
     publish(settings, dirty.size ? 'Saving preferences…' : '');
     persist();
@@ -142,7 +144,7 @@ export function createAccountSettings({ accountId, api, storage }: {
   return {
     getSnapshot: () => snapshot,
     subscribe(listener: () => void) { if (!current()) return () => {}; listeners.add(listener); return () => { listeners.delete(listener); }; },
-    update(next: LearnerSettings) {
+    update(next: AppSettings) {
       if (!current()) return;
       const safe = parseSettings(next);
       if (!safe) return;

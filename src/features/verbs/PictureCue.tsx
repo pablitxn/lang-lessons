@@ -55,7 +55,7 @@ export function PictureCue({ image, imageRef, information, navigation, onHoldCha
       <figure className="verbs-picture-frame" {...(photo === 'failed' ? { 'data-unavailable': true } : frameProps)}>
         {photo === 'loading' && <LoadingStatus>{text('Loading picture…', 'Chargement de l’image…')}</LoadingStatus>}
         {photo === 'failed' ? <Notice className="verbs-picture-unavailable" title={text('The picture didn’t load. Use this clue instead.', 'L’image n’a pas pu être chargée. Utilise cet indice.')}>
-          <span lang="es">{image.alt}</span>
+          {language === 'fr' ? <span lang="fr">{information}</span> : <span lang="es">{image.alt}</span>}
         </Notice>
           : <img ref={imageRef} className="verbs-picture" fetchPriority="high" src={image.src} alt={image.alt} lang={language === 'fr' ? 'es' : 'en'}
               onLoad={() => setPhoto('ready')} onError={() => setPhoto('failed')} />}

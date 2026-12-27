@@ -12,7 +12,7 @@ export function findPhoto(photos: readonly VerbPhoto[], id: VerbId, src: string)
 export function pictureInformation(photos: readonly VerbPhoto[], verb: VerbEntry): string {
   const photo = findPhoto(photos, verb.id, verb.image.src);
   if (verb.language === 'fr') {
-    return photo && 'tooltip_es' in photo ? `${photo.tooltip_es} ${photo.context_es}` : verb.image.alt;
+    return photo && 'tooltip_fr' in photo ? photo.tooltip_fr : 'Observe la scène. Quelle action peux-tu imaginer ?';
   }
   return photo?.tooltip_en ?? 'A small moment holds a story.';
 }

@@ -5,6 +5,7 @@ import { createSessionRuntime } from '../src/app/session-runtime';
 import { createSessionLifecycle } from '../src/app/session-lifecycle';
 import { createMockVoiceAdapter } from '../src/voice/mock';
 import { verbContext } from './helpers/assessment-fixtures';
+import { ApplicationRequestError } from '../src/platform/application-client';
 
 const tick = () => new Promise<void>(resolve => setImmediate(resolve));
 function fixture(options: Parameters<typeof createSessionRuntime>[2] = {}, lifecycleOptions: Parameters<typeof createSessionLifecycle>[2] = {}) {
@@ -41,6 +42,70 @@ test('entry and context make no connection; explicit stop/restart preserves cont
   assert.equal(f.connects(), 2); assert.equal(f.runtime.getContext(), context); assert.equal(f.runtime.sessionId, 's1');
   assert.equal(f.calls.filter(x => x === 'close').length, 0); assert.equal(f.runtime.getSnapshot().hadConnectedCall, true);
   f.lifecycle.dispose();
+});
+test('a lost call receipt stays fenced until the original operation is checked, even after a failed check', async t => {
+  const f = fixture();
+  t.after(() => f.lifecycle.dispose());
+  const allocate = f.sessions.startCall;
+  f.sessions.startCall = async input => {
+    await allocate(input);
+    throw new Error('Untrusted network detail');
+  };
+  await f.lifecycle.start();
+  await f.lifecycle.stop();
+  assert.match(f.lifecycle.getSnapshot().error, /needs checking/);
+  const checked: string[] = [];
+  await f.lifecycle.checkCall(async id => { checked.push(id!); throw new Error('Private error'); }, assert.fail);
+  assert.match(f.lifecycle.getSnapshot().error, /could not be verified/);
+  await f.lifecycle.start();
+  assert.equal(f.connects(), 0);
+  let release!: () => void;
+  const states: string[] = [];
+  const checking = f.lifecycle.checkCall(async id => {
+    checked.push(id!);
+    await new Promise<void>(resolve => { release = resolve; });
+    return 'none';
+  }, state => states.push(state));
+  assert.equal(f.lifecycle.checkCall(assert.fail, assert.fail), checking);
+  assert.equal(f.lifecycle.getSnapshot().busy, true);
+  release(); await checking;
+  assert.deepEqual(checked, ['operation-1', 'operation-1']);
+  assert.deepEqual(states, ['none']);
+  assert.equal(f.lifecycle.getSnapshot().error, '');
+  assert.deepEqual(f.calls, ['read', 'start']);
+  f.sessions.startCall = allocate;
+  await f.lifecycle.start();
+  assert.equal(f.connects(), 1);
+});
+test('a conflicting call is restored only from current server state and never automatically terminated or redialed', async t => {
+  const f = fixture();
+  t.after(() => f.lifecycle.dispose());
+  f.sessions.startCall = async () => { throw new ApplicationRequestError(409); };
+  await f.lifecycle.start();
+  assert.match(f.lifecycle.getSnapshot().error, /lesson or call changed/);
+  const states: string[] = [];
+  await f.lifecycle.checkCall(async () => 'active', state => states.push(state));
+  assert.deepEqual(states, ['active']);
+  assert.equal(f.connects(), 0);
+  assert.deepEqual(f.calls, ['read']);
+});
+test('a superseded status check cannot restore another lesson or acknowledge a failed start', async t => {
+  const f = fixture();
+  t.after(() => f.lifecycle.dispose());
+  f.sessions.startCall = async () => { throw new ApplicationRequestError(409); };
+  await f.lifecycle.start();
+  const error = f.lifecycle.getSnapshot().error;
+  await f.lifecycle.checkCall(async () => { f.stale(); return 'active'; }, assert.fail);
+  assert.equal(f.lifecycle.getSnapshot().error, error);
+});
+test('a definitive rate limit needs no call reconciliation and does not prevent leaving written practice', async t => {
+  const f = fixture();
+  t.after(() => f.lifecycle.dispose());
+  f.sessions.startCall = async () => { throw new ApplicationRequestError(429); };
+  await f.lifecycle.start();
+  assert.match(f.lifecycle.getSnapshot().callError, /Too many requests/);
+  assert.equal(f.lifecycle.getSnapshot().error, '');
+  assert.equal(await f.lifecycle.requestExit('home'), 'saved');
 });
 test('a press overlaps read-only checks and one confirmed start waits for both readiness and release', async t => {
   let ready!: () => void, release!: () => void;

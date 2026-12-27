@@ -66,6 +66,34 @@ test('manual verb navigation works offline and paused, clears drafts and rejects
   }
 });
 
+test('written progress counts accepted forms in any order and ignores superseded attempts', async () => {
+  for (const mode of ['verb-image', 'verb-visible'] as const) {
+    const { session, voice, completed } = setup(mode);
+    await oral(session, voice);
+    assert.equal(session.getSnapshot().acceptedForms, 0, 'Oral evidence cannot fill the writing indicator');
+    session.edit('participle', 'been'); session.finalize('participle', 'been');
+    const lastForm = voice.inputs.at(-1)!;
+    assert.equal(session.getSnapshot().acceptedForms, 0);
+    voice.settle(lastForm);
+    assert.equal(session.getSnapshot().acceptedForms, 1);
+    session.edit('past', 'was'); session.finalize('past', 'was');
+    voice.settle(voice.inputs.at(-1)!);
+    assert.equal(session.getSnapshot().acceptedForms, 2);
+    assert.equal(session.getSnapshot().writtenComplete, mode === 'verb-visible');
+    session.edit('participle', 'be');
+    assert.equal(session.getSnapshot().acceptedForms, 1, 'Editing immediately invalidates only the edited form');
+    voice.settle(lastForm);
+    assert.equal(session.getSnapshot().acceptedForms, 1);
+    assert.equal(session.getSnapshot().writtenComplete, false);
+    session.skip();
+    assert.equal(session.getSnapshot().acceptedForms, 0);
+    assert.equal(session.previous(), true);
+    assert.equal(session.getSnapshot().acceptedForms, 1);
+    assert.deepEqual(completed, []);
+    session.dispose();
+  }
+});
+
 test('manual verb navigation cancels the previous exercise quiet timer', async () => {
   const { session, voice, clock, completed } = setup();
   spelling(session, voice); await oral(session, voice);

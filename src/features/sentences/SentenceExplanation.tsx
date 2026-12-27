@@ -2,6 +2,7 @@ import { useId } from 'react';
 import type { SentenceEntry, TranslationAlternative } from '../../contracts';
 import { getSentenceExplanationDetails } from '../../content/sentence-explanations';
 import { getTenseGuide } from '../../content/tense-guide';
+import { SpokenText } from '../../ui/ReadAloud';
 import './sentence-explanation.css';
 
 /** Authored learning feedback; it does not assess or create oral evidence. */
@@ -19,7 +20,7 @@ export function SentenceExplanation({ sentence, alternative, reference = false }
       {tense && <span className="sentences-explanation-tense" lang={language}>{tense.label}</span>}
     </header>
     {reference && <p className="sentences-explanation-reference">{language === 'fr' ? 'Exemple de référence' : 'Ejemplo de referencia'}</p>}
-    <blockquote className="sentences-explanation-example" lang={language}>{alternative.text}</blockquote>
+    <blockquote className="sentences-explanation-example" lang={language}><SpokenText language={language} text={alternative.text} /></blockquote>
     <div className="sentences-explanation-details">
       <div className="sentences-explanation-structure">
         <h3>{language === 'fr' ? 'Structure' : 'Estructura'}</h3>

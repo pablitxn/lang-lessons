@@ -444,11 +444,12 @@ The spoken model is fixed in the shared Live module and verified at session
 start. The browser has no local speech library or alternate voice transport.
 Only the server can attach the audio assessor. It forwards reflected microphone
 audio to the independent Realtime session for structured oral assessment.
-The browser gates playback by stage. Spoken grammar discussion may run
-in parallel with assessment after translation acceptance. The player
-screens transcript fragments, suppresses stale speech and isolates the
-grader from the concurrent coaching reply. The app preserves the reviewed
-envelope for hidden answers. See
+Live handles spoken conversation directly in both verb modes and every
+sentence stage. The initial exercise comes from a validated curriculum
+selector. Later context changes are silent. The browser screens streaming
+captions for premature answer disclosure, ignores stale speech and supports
+interruption. The assessor can update evidence independently of playback.
+Written hints and typed questions retain their separate validation. See
 [voice integration](voice-integration.md) for transport, cost and timing limits.
 
 The home catalog makes no microphone or external requests. An explicit call action
