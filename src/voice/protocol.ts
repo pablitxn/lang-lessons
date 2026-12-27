@@ -1,5 +1,6 @@
 import { RESULT_FUNCTION } from './lesson-result';
-import { liveLesson, safeDiscussion } from './live-lesson';
+import { requestsAnswer } from './answer-request';
+import { liveLesson, safeDiscussion, safeTutorLine } from './live-lesson';
 import { compactLessonRequest, contextLanguage, type LessonTurn } from './lesson-request';
 import { sameExercise, isCurrentAttempt, getVerbForms, getFormGuidance, type AttemptRef, type EvidenceResult, type ExerciseContext, type HintRequest,
   type LearnerInput, type LearnerQuestion, type VoiceEvent } from '../contracts';
@@ -209,11 +210,6 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
     }
     if (cancelled && !replacingQuestion) resolveQuestion();
   }
-  function speak(text: string, captured: ExerciseContext, resolvesQuestion = false, fromHint = false) {
-    if (!current(captured) || !isSafeCoachText(text, captured)) return;
-    if (speaking || naturalSpeech) stopPlayback(resolvesQuestion);
-    request({ kind: 'speak', context: captured, text, resolvesQuestion, fromHint });
-  }
   function parseResult(response: Record<string, unknown>): unknown {
     if (!Array.isArray(response.output)) return null;
     let result: Record<string, unknown> | undefined;
@@ -303,12 +299,17 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
       // second answer, preempt Live, or make the speaker wait for grading.
       emit({ eventId, sessionId: options.sessionId, type: 'assessment', batch: { ...requestEntry.context, eventId, results: fresh } });
     } else {
-      if (requestEntry.kind === 'question' && typeof payload.text === 'string' && !isSafeCoachText(payload.text, requestEntry.context)) {
+      // Only a question can request a solution. Validate it once, before
+      // either showing it or handing the same text to directed playback.
+      const requested = requestEntry.kind === 'question' && requestsAnswer(requestEntry.question.text);
+      const valid = typeof payload.text === 'string' && (requested
+        ? safeTutorLine(payload.text) : isSafeCoachText(payload.text, requestEntry.context));
+      if (requestEntry.kind === 'question' && typeof payload.text === 'string' && !valid) {
         retire(requestEntry);
         resolveQuestion();
         return;
       }
-      if (typeof payload.text !== 'string' || !isSafeCoachText(payload.text, requestEntry.context)
+      if (typeof payload.text !== 'string' || !valid
         || requestEntry.kind === 'hint' && requestEntry.context.mode === 'sentence' && requestEntry.context.stage === 'translation'
           && guardTranslationHint(payload.text, requestEntry.hint.level).fallback) { return fail(requestEntry, 'The coach response was withheld to preserve this learning stage. Please try a different question or hint.'); }
       retire(requestEntry);
@@ -317,7 +318,11 @@ export function createRealtimeProtocol(options: RealtimeProtocolOptions): Realti
       else emit({ ...base(), type: 'feedback', identity: requestEntry.context, text: payload.text });
       if (requestEntry.turn !== turn || learnerAudioItem) {
         if (requestEntry.kind === 'question') resolveQuestion();
-      } else if (requestEntry.kind !== 'hint' || hintGeneration === hintEpoch) speak(payload.text, requestEntry.context, requestEntry.kind === 'question', requestEntry.kind === 'hint');
+      } else if (current(requestEntry.context) && (requestEntry.kind !== 'hint' || hintGeneration === hintEpoch)) {
+        const resolvesQuestion = requestEntry.kind === 'question';
+        if (speaking || naturalSpeech) stopPlayback(resolvesQuestion);
+        request({ kind: 'speak', context: requestEntry.context, text: payload.text, resolvesQuestion, fromHint: !resolvesQuestion });
+      }
     }
   }
 

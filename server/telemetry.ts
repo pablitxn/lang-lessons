@@ -179,6 +179,10 @@ export class PhoenixTelemetry {
       if (report.openMs !== undefined) span.setAttribute('app.playback.open_ms', report.openMs);
       if (report.endReason !== undefined) span.setAttribute('app.playback.end_reason', report.endReason);
       if (report.signalSpanMs !== undefined) span.setAttribute('app.playback.signal_span_ms', report.signalSpanMs);
+      if (report.packetsReceived !== undefined) span.setAttribute('app.playback.packets_received', report.packetsReceived);
+      if (report.packetsLost !== undefined) span.setAttribute('app.playback.packets_lost', report.packetsLost);
+      if (report.concealedSamples !== undefined) span.setAttribute('app.playback.concealed_samples', report.concealedSamples);
+      if (report.maxJitterMs !== undefined) span.setAttribute('app.playback.max_jitter_ms', report.maxJitterMs);
     } else {
       span.setAttributes({
         'llm.provider': 'openai', 'llm.system': 'openai',

@@ -2,6 +2,9 @@
 
 ## Mobile tutor calls
 
+The [requested answer checks](evidence/2026-12-27-requested-answers.md)
+measure a reproducible speaker cutoff and a follow-up request with real Live audio.
+
 The [December 27 measurements](evidence/2026-12-27-live-tutor.md) compare
 the same synthetic exercise before and during the GPT-Live 1.2 changes.
 The [French call trace](evidence/2026-12-27-tutor-phoenix.md) separates
@@ -80,12 +83,18 @@ words of a question can arrive during an answer. The player keeps the first
 apart until another speech onset. Punctuation alone cannot start a second
 reply. The app checks cumulative output for markup,
 premature grading claims, unattempted forms and translation spoilers.
-A learner can discuss a verb form already tried in this exercise. Captions
-cannot certify pronunciation. The checks cannot establish semantic accuracy
-or retract samples that have played.
+A learner can discuss a verb form already tried in this exercise. An explicit
+request for the answer, a specific form or a translation allows that reply
+to include the solution. The app checks the learner's current words, including
+split captions. A new turn resets this permission. Hint requests and requests
+to withhold the answer keep the usual checks. These lexical rules cannot
+interpret every phrasing or retract samples that have played. Neither asking
+for an answer nor hearing it grants credit. Captions cannot certify pronunciation.
 
 Live hears interruptions directly. A fresh input caption outside the
-overlap window can close the previous reply. To yield before captions
+overlap window can close the previous reply. A brief acknowledgment such as
+“ajá” during playback leaves the speaker open. Further words, sustained
+speech and the interruption button still work. To yield before captions
 arrive, the app needs both a new voice activity detector (VAD) onset and
 at least five fresh mic readings spanning 320 ms within 550 ms. It rejects
 stale samples and decaying peaks. A VAD event or mic noise alone cannot
@@ -334,8 +343,10 @@ audio and coaching checks still apply. The function only carries a result; it
 executes no external action and does not trigger a tool continuation. Live can respond independently.
 
 Explicit hints are requested per level and stage. Before sentence translation
-acceptance, validated written hints and typed question responses use the
-reviewed prompts in `src/assessment/coaching-policy.ts`. Rejected wording
+acceptance, validated written hints and ordinary typed question responses use
+the reviewed prompts in `src/assessment/coaching-policy.ts`. For a direct
+answer request, the broker and player independently recognize the question
+and allow the requested wording without granting credit. Rejected wording
 never reaches directed playback. Fixture or legacy fallbacks are labeled
 in the sentence feature. Spontaneous speech uses the streaming checks above.
 

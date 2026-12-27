@@ -1,7 +1,33 @@
 import { isObject } from './protocol';
 import type { Operation, Outcome, PlaybackEnd, PlaybackPath, PlaybackReport, TelemetryReport, TokenUsage } from './telemetry-schema';
 
-export type PlaybackObserver = (event: 'signal' | PlaybackEnd) => void;
+type InboundAudio = {
+  packetsReceived?: number; packetsLost?: number; concealedSamples?: number; jitter?: number;
+};
+export interface PlaybackObserver {
+  (event: 'signal' | PlaybackEnd): void;
+  inbound?(stats: InboundAudio): void;
+}
+
+// Only retain numeric observations within one open speaker window. Browser
+// counters are cumulative, optional and can reset when the track changes.
+function reception(report: PlaybackReport) {
+  const first: InboundAudio = {};
+  return (stats: InboundAudio) => {
+    for (const key of ['packetsReceived', 'packetsLost', 'concealedSamples'] as const) {
+      const current = stats[key];
+      if (current === undefined || !Number.isSafeInteger(current) || current < 0) continue;
+      const start = first[key];
+      if (start === undefined || current < start) {
+        first[key] = current;
+        delete report[key];
+      } else if (current - start <= 100_000_000) report[key] = current - start;
+    }
+    if (typeof stats.jitter === 'number' && stats.jitter >= 0 && stats.jitter <= 600) {
+      report.maxJitterMs = Math.max(report.maxJitterMs ?? 0, stats.jitter * 1000);
+    }
+  };
+}
 interface Pending { sequence: number; operation: Operation; startedAt: number; firstOutputMs?: number; responseId?: string; timer: ReturnType<typeof setTimeout> }
 export interface RealtimeTelemetry {
   start(id: string, operation: Operation): void;
@@ -81,8 +107,8 @@ export function createRealtimeTelemetry(options: { endpoint: string; receipt: st
         durationMs: turn ? bounded(opened - turn.startedAt) : 0,
         ...(turn && (turn.stoppedAt === undefined ? { beforeVadStop: true } : { vadToPlaybackMs: bounded(opened - turn.stoppedAt) })),
         ...(buffered && holdMs !== undefined ? { holdMs } : {}) };
-      // Reuse the existing WebRTC sampler. Keep only the first and last rise
-      // and export one report at the end, even on a silent or aborted line.
+      // Reuse the existing WebRTC sampler and send just one report at the end.
+      const sample = reception(report);
       const observe: PlaybackObserver = event => {
         if (activePlayback !== observe) return;
         const elapsedMs = bounded(now() - opened);
@@ -96,6 +122,7 @@ export function createRealtimeTelemetry(options: { endpoint: string; receipt: st
         report.endReason = event;
         enqueue(report);
       };
+      observe.inbound = stats => { if (activePlayback === observe) sample(stats); };
       activePlayback = observe;
       return observe;
     },

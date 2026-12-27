@@ -13,7 +13,8 @@ const preview: PlaybackReport = { kind: 'turn', sequence: 2, durationMs: 727, ou
   path: 'preview', buffered: true, holdMs: 82, vadToPlaybackMs: 125 };
 const early: PlaybackReport = { kind: 'turn', sequence: 3, durationMs: 455, outcome: 'completed',
   path: 'discussion', buffered: false, beforeVadStop: true, gateToSignalMs: 135.5,
-  openMs: 1535.5, signalSpanMs: 1400, endReason: 'new-input' };
+  openMs: 1535.5, signalSpanMs: 1400, endReason: 'new-input',
+  packetsReceived: 72, packetsLost: 1, concealedSamples: 960, maxJitterMs: 23.5 };
 
 test('the tutor relay accepts bounded timings and rejects content, mixed schemas and contradictory playback times', () => {
   for (const valid of [connection, preview, early, { ...early, path: 'hint' },
@@ -29,6 +30,9 @@ test('the tutor relay accepts bounded timings and rejects content, mixed schemas
     { ...early, gateToSignalMs: -1 }, { ...early, gateToSignalMs: 'PRIVATE' }, { ...early, gateToSignalMs: NaN },
     { ...early, openMs: 100 }, { ...early, endReason: 'PRIVATE' }, { ...early, signalSpanMs: 1401 },
     { ...early, openMs: NaN }, { ...early, signalSpanMs: -1 }, { ...early, signalSpanMs: 'PRIVATE' },
+    { ...early, packetsReceived: 'PRIVATE' }, { ...early, packetsLost: -1 }, { ...early, concealedSamples: 12.5 },
+    { ...early, maxJitterMs: Infinity }, { ...early, concealedSamples: 100_000_001 }, { ...early, ssrc: 123 },
+    { ...preview, packetsLost: 0 }, { ...preview, maxJitterMs: 1 },
     { ...preview, openMs: 500 }, { ...preview, endReason: 'quiet' }, { ...preview, signalSpanMs: 500 },
     { ...preview, openMs: 500, endReason: 'content', signalSpanMs: 0 },
     { ...preview, durationMs: 600_001 }, { ...preview, holdMs: -1 }, { ...preview, holdMs: 2201 },
@@ -84,6 +88,10 @@ test('one synthetic session attributes the evaluator and voice separately and re
   assert.equal(discussion.attributes['app.playback.open_ms'], 1535.5);
   assert.equal(discussion.attributes['app.playback.signal_span_ms'], 1400);
   assert.equal(discussion.attributes['app.playback.end_reason'], 'new-input');
+  assert.equal(discussion.attributes['app.playback.packets_received'], 72);
+  assert.equal(discussion.attributes['app.playback.packets_lost'], 1);
+  assert.equal(discussion.attributes['app.playback.concealed_samples'], 960);
+  assert.equal(discussion.attributes['app.playback.max_jitter_ms'], 23.5);
   assert.equal(discussion.attributes['app.playback.vad_to_playback_ms'], undefined);
   for (const kind of ['assessment', 'question', 'hint']) assert.equal(named(kind).attributes['llm.model_name'], assessmentModel);
   assert.equal(named('transcription').attributes['llm.model_name'], 'gpt-4o-mini-transcribe');

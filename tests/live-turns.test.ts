@@ -244,6 +244,79 @@ test('French function words in Spanish conversation do not mute a reply but the 
   assert.deepEqual(f.playbackEvents, ['content']);
 });
 
+test('a learner asking for the French participle hears the entire answer without earning credit', t => {
+  const f = fixture(t, { ...verbContext(), mode: 'verb-visible', verb: ALL_VERBS.find(entry => entry.id === 'fr-manger')! });
+  f.signal('speech_started');
+  f.delta('Decime cuál es el parti', 'input');
+  f.delta('cipio, por favor.', 'input');
+  f.submit();
+  f.delta('En este caso,');
+  f.delta(' la respuesta es');
+  f.delta(' «mangé».');
+  f.verdict('question');
+  assert.deepEqual(f.speaker, [true]);
+  assert.equal(f.events.filter(e => e.type === 'feedback').at(-1)?.text, 'En este caso, la respuesta es «mangé».');
+  assert.ok(f.events.some(e => e.type === 'assessment' && e.batch.results.every(r => r.status === 'uncertain')));
+  t.mock.timers.tick(2700);
+  assert.deepEqual(f.playbackEvents, ['quiet']);
+  f.delta('Ahora solo una pista', 'input', 5000);
+  f.delta('Mangé.');
+  assert.equal(f.starts(), 1, 'The permission belongs to one reply');
+});
+
+test('a repeated request for the French participle survives a split word and an early answer', t => {
+  const f = fixture(t, { ...verbContext(), mode: 'verb-visible', verb: ALL_VERBS.find(entry => entry.id === 'fr-enseigner')! });
+  f.delta('Decime el participio.', 'input');
+  f.delta('Enseigné.');
+  t.mock.timers.tick(2700);
+  f.delta('Decime de nue', 'input', 5000);
+  f.delta('vo el participio, con un ejemplo corto en', 'input', 5200);
+  f.delta('Enseign', 'output', 5400);
+  f.delta(' francés.', 'input', 5400);
+  f.delta('é. J’ai enseigné.', 'output', 5600);
+  assert.equal(f.starts(), 2);
+  assert.deepEqual(f.speaker, [true, false, true]);
+  assert.deepEqual(f.playbackEvents, ['quiet']);
+});
+
+for (const request of ['Dame la respuesta', '¿Cómo se traduce la frase?', 'Give me the correct answer', 'Donne-moi la traduction',
+  'No quiero una pista, quiero la respuesta', '¿Me repetís por favor la traducción?', 'No sé, dámela', 'Decime la respuesta sin vueltas']) {
+  test('a direct translation request allows one spoken example for ' + request, t => {
+    const f = fixture(t, sentenceContext());
+    f.delta(request, 'input');
+    f.delta('Se traduce como');
+    f.delta(' “We have lived here since 2020.”');
+    assert.deepEqual(f.speaker, [true]);
+    assert.equal(f.events.some(e => e.type === 'assessment'), false);
+    f.delta(' Aprobaste.');
+    assert.deepEqual(f.playbackEvents, ['content'], 'A request never authorizes grades');
+    assert.deepEqual(f.speaker, [true, false]);
+  });
+}
+
+for (const request of ['No me digas la respuesta', 'Dame una pista sin decirme la respuesta', '¿Mi respuesta es correcta?', '¿Qué es un participio?',
+  'No quiero que me des la solución', 'Do not give me the answer', 'Ne me donne pas la réponse']) {
+  test('an unrequested solution stays muted for ' + request, t => {
+    const f = fixture(t, sentenceContext());
+    f.delta(request, 'input');
+    f.delta('We have lived here since 2020.');
+    assert.deepEqual(f.speaker, []);
+  });
+}
+
+test('a brief backchannel while the tutor is talking does not cut the answer in half', t => {
+  const f = fixture(t, verbContext());
+  f.delta('¿Me das un ejemplo?', 'input');
+  f.delta('Fijate en el sujeto.', 'output', 400);
+  f.delta(' Ajá.', 'input', 1600);
+  f.delta(' Después mirá la acción.', 'output', 1900);
+  assert.deepEqual(f.speaker, [true]);
+  assert.deepEqual(f.playbackEvents, []);
+  f.delta('Pará', 'input', 2800);
+  assert.deepEqual(f.speaker, [true, false]);
+  assert.deepEqual(f.playbackEvents, ['new-input']);
+});
+
 test('a visible French infinitive can arrive in fragments without disclosing the present', t => {
   const f = fixture(t, { ...verbContext(), mode: 'verb-visible', verb: ALL_VERBS.find(entry => entry.id === 'fr-manger')! });
   f.delta('¿Cómo suena?', 'input');

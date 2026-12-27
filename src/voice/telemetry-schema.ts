@@ -16,6 +16,7 @@ export type PlaybackReport = TimedReport & {
   kind: 'turn'; path: PlaybackPath; buffered: boolean;
   vadToPlaybackMs?: number; beforeVadStop?: boolean; holdMs?: number; gateToSignalMs?: number;
   openMs?: number; endReason?: PlaybackEnd; signalSpanMs?: number;
+  packetsReceived?: number; packetsLost?: number; concealedSamples?: number; maxJitterMs?: number;
 };
 export type ConnectionReport = TimedReport & {
   kind: 'connection'; modelVerified: boolean; bufferAvailable: boolean;
@@ -31,7 +32,7 @@ const timingFields = ['kind', 'sequence', 'outcome', 'durationMs'];
 const fields = {
   connection: [...timingFields, 'modelVerified', 'bufferAvailable'],
   turn: [...timingFields, 'path', 'buffered', 'vadToPlaybackMs', 'beforeVadStop', 'holdMs', 'gateToSignalMs',
-    'openMs', 'endReason', 'signalSpanMs'],
+    'openMs', 'endReason', 'signalSpanMs', 'packetsReceived', 'packetsLost', 'concealedSamples', 'maxJitterMs'],
   response: [...timingFields, 'operation', 'firstOutputMs', 'usage'],
 };
 export function parseTelemetryReport(value: unknown): TelemetryReport | null {
@@ -51,6 +52,10 @@ export function parseTelemetryReport(value: unknown): TelemetryReport | null {
     if ('vadToPlaybackMs' in value && (value.beforeVadStop || !duration(value.vadToPlaybackMs))) return null;
     if ('holdMs' in value && (!value.buffered || !duration(value.holdMs) || value.holdMs > 2200)) return null;
     if ('gateToSignalMs' in value && !duration(value.gateToSignalMs)) return null;
+    for (const key of ['packetsReceived', 'packetsLost', 'concealedSamples']) {
+      if (key in value && (!count(value[key]) || !duration(value.openMs))) return null;
+    }
+    if ('maxJitterMs' in value && (!duration(value.maxJitterMs) || !duration(value.openMs))) return null;
     if ('openMs' in value || 'endReason' in value || 'signalSpanMs' in value) {
       if (!duration(value.openMs) || !PLAYBACK_ENDS.includes(value.endReason as PlaybackEnd)) return null;
       if (duration(value.gateToSignalMs) && value.gateToSignalMs > value.openMs) return null;
