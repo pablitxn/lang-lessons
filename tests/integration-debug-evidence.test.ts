@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { BasicTracerProvider, SimpleSpanProcessor, InMemorySpanExporter } from '@opentelemetry/sdk-trace-base';
+import { TracerProvider, SimpleSpanProcessor, InMemorySpanExporter } from '@opentelemetry/sdk-trace';
 import { ROOT_CONTEXT, trace } from '@opentelemetry/api';
 import { createDebugEvidenceRecorder, createPhoenixDebugSink } from '../server/debug-evidence';
 const segment = { sessionId: 'session', segmentId: 'segment', connectionEpoch: 1 };
@@ -32,7 +32,7 @@ test('debug text redacts secrets, correlates sessions/segments and deduplicates 
 
 test('Phoenix debug sink keeps canonical correlation and parent trace using only an in-memory exporter', async () => {
   const exporter = new InMemorySpanExporter();
-  const provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] });
+  const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] });
   const tracer = provider.getTracer('fixture'); const parent = tracer.startSpan('exercise-session');
   const sink = createPhoenixDebugSink(tracer, () => trace.setSpan(ROOT_CONTEXT, parent));
   const recorder = createDebugEvidenceRecorder(policy, sink);
@@ -47,7 +47,7 @@ test('Phoenix debug sink keeps canonical correlation and parent trace using only
 });
 
 test('synthetic quoted secret fields and full Authorization values are redacted before Phoenix export', async () => {
-  const exporter = new InMemorySpanExporter(); const provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] });
+  const exporter = new InMemorySpanExporter(); const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] });
   const recorder = createDebugEvidenceRecorder(policy, createPhoenixDebugSink(provider.getTracer('redaction-regression')));
   // Ephemeral synthetic values exercise real Basic syntax without committed credential literals.
   const basic = Buffer.from(`${randomUUID()}:${randomUUID()}`).toString('base64');

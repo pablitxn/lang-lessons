@@ -3,7 +3,7 @@ import type { FeedbackTelemetry } from './feedback/telemetry';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { ROOT_CONTEXT, SpanKind, SpanStatusCode, trace, type Span } from '@opentelemetry/api';
 import { resourceFromAttributes } from '@opentelemetry/resources';
-import { BasicTracerProvider, BatchSpanProcessor, type SpanExporter } from '@opentelemetry/sdk-trace-base';
+import { TracerProvider, BatchSpanProcessor, type SpanExporter } from '@opentelemetry/sdk-trace';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-proto';
 import { parseTelemetryReport, type Outcome, type TokenUsage } from '../src/voice/telemetry-schema';
 import { parseVoiceStartFailure, type VoiceStartFailure } from '../src/contracts';
@@ -42,7 +42,7 @@ interface Session {
 export interface SessionTrace { receipt: string; setup(outcome: 'completed' | 'failed', status?: number, failure?: VoiceStartFailure): void; end(outcome: Outcome): void }
 /** Server-only, content-free manual instrumentation; no global HTTP/SDK auto-instrumentation. */
 export class PhoenixTelemetry {
-  private provider: BasicTracerProvider | undefined;
+  private provider: TracerProvider | undefined;
   private sessions = new Map<string, Session>();
   readonly enabled: boolean;
   readonly counters = { exported: 0, failed: 0, dropped: 0 };
@@ -63,9 +63,9 @@ export class PhoenixTelemetry {
       },
       shutdown: async () => { try { await transport.shutdown(); } catch { /* Best effort. */ } },
     };
-    this.provider = new BasicTracerProvider({ resource: resourceFromAttributes({
+    this.provider = new TracerProvider({ resource: resourceFromAttributes({
       'service.name': 'lang-lessons-voice', 'openinference.project.name': config.project,
-    }), spanProcessors: [new BatchSpanProcessor(safeExporter, { maxQueueSize: 128, maxExportBatchSize: 32,
+    }), spanProcessors: [new BatchSpanProcessor({ exporter: safeExporter, maxQueueSize: 128, maxExportBatchSize: 32,
       scheduledDelayMillis: 1000, exportTimeoutMillis: 2500 })] });
   }
   captureGap(segment: import('../src/contracts/session').CallSegmentRef): void {

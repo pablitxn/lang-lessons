@@ -2,7 +2,7 @@ import { liveAnswer, mockAssessment } from './helpers/live-broker';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { BasicTracerProvider, SimpleSpanProcessor, InMemorySpanExporter } from '@opentelemetry/sdk-trace-base';
+import { TracerProvider, SimpleSpanProcessor, InMemorySpanExporter } from '@opentelemetry/sdk-trace';
 import { createProviderCapture, projectProviderEvidence } from '../server/provider-capture';
 import { createPhoenixDebugSink } from '../server/debug-evidence';
 import type { BrokerBinding } from '../server/broker/authority';
@@ -34,7 +34,7 @@ test('Live sideband fragments are deduplicated and redacted together only on exp
   ]);
 });
 test('provider completed text and interactions reach only in-memory Phoenix with canonical source and no audio', async () => {
-  const exporter = new InMemorySpanExporter(); const provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] });
+  const exporter = new InMemorySpanExporter(); const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] });
   const f = fixture(createPhoenixDebugSink(provider.getTracer('synthetic'))); const handle = f.capture.start(binding, 'rtc_fixture');
   f.sockets[0]!.receive({ ...learner, audio: 'SHOULD_NOT_EXPORT', segment: { sessionId: 'spoofed' } });
   f.sockets[0]!.receive({ type: 'response.output_audio_transcript.done', event_id: 'ev2', item_id: 'i2', response_id: 'r2', content_index: 0, transcript: 'Well done.' });
@@ -110,7 +110,7 @@ test('real broker starts capture after durable receipt and stops it only after c
 });
 
 test('socket close followed immediately by shutdown drains all accepted synthetic spans before exporter shutdown', async () => {
-  const exporter = new InMemorySpanExporter(); const provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] });
+  const exporter = new InMemorySpanExporter(); const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] });
   const sink = createPhoenixDebugSink(provider.getTracer('drain-regression'));
   let release!: () => void; const held = new Promise<void>(resolve => { release = resolve; });
   const f = fixture({ async record(value) { await held; await sink.record(value); } });
