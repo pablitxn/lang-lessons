@@ -326,6 +326,7 @@ test('Portuguese rewriting accepts an original topic and keeps the model separat
     const request = JSON.parse(String(init?.body));
     const data = JSON.parse(request.input[0].content[0].text);
     assert.equal(data.targetLanguage, 'Brazilian Portuguese');
+    assert.match(request.instructions, /entire explanation in Spanish/);
     assert.equal(data.optionalInspiration, 'Estoy en casa.');
     assert.equal(data.referenceAlternatives, undefined);
     assert.match(request.instructions, /a gente/);

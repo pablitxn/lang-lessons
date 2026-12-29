@@ -23,7 +23,7 @@ const transcript = (delta: string, end_ms = 80) => ({ type: 'session.output_tran
 const audio = (pcm: Buffer) => ({ type: 'session.output_audio.delta', delta: pcm.toString('base64') });
 const speech = Buffer.alloc(1920, 20);
 
-function live() {
+function live(script = line) {
   const events = new EventEmitter();
   const controller = new AbortController();
   const sent: { type: string; session?: unknown }[] = [];
@@ -32,7 +32,7 @@ function live() {
     readyState: 1, bufferedAmount: 0, send(raw: string) { sent.push(JSON.parse(raw)); },
     terminate() { events.emit('close'); },
   });
-  const result = streamLessonSpeech({ apiKey: 'fixture', line, signal: controller.signal, write: chunk => output.push(chunk) },
+  const result = streamLessonSpeech({ apiKey: 'fixture', line: script, signal: controller.signal, write: chunk => output.push(chunk) },
     (url, options) => {
       assert.equal(url, 'wss://api.openai.com/v1/live/sessions');
       assert.equal(options.followRedirects, false);
@@ -285,6 +285,74 @@ test('Portuguese prices, schedule and course text are authorized by course ID an
     assert.equal(readingLines.get(await readingId('pt', text))?.language, 'pt', text);
   }
   assert.equal(readingLines.has(await readingId('pt', 'Rascunho particular do aluno.')), false);
+});
+
+function portugueseStream(id: string) {
+  const script = situationLines.get('pt-' + id)!;
+  const f = live(script);
+  f.receive({ type: 'session.started', session: { ...situationSession(script), id: 'live_pt' } });
+  return f;
+}
+
+test('Brazilian Live captions can split hours, minutes and amounts anywhere in a station exchange', async () => {
+  for (const [id, caption] of [
+    ['gare-1', 'Boa tarde! O trem das 15h está lotado. O das 16:30 custa R$ 42,00. Quer reservar?'],
+    ['gare-1', 'Boa tarde! O trem das 3:00 está lotado. O das 4h30 custa 42 reais. Quer reservar?'],
+    ['gare-2', 'Chega às 18:15 da tarde. O direto sai às 15h45 e chega às 17:50. Custa R$48. Qual você prefere?'],
+    ['telephone-2', 'Sem problema! Tenho um horário na quinta às 2h da tarde. Serve para você?'],
+  ] as const) {
+    const f = portugueseStream(id);
+    f.receive(audio(speech));
+    let ms = 0;
+    for (const character of caption) f.receive(transcript(character, ++ms));
+    f.receive(audio(Buffer.alloc(21600)));
+    await f.result;
+    assert.equal(f.output.length, 2);
+    assert.equal(f.sent.filter(item => item.type === 'session.start').length, 1);
+    f.socket.terminate();
+  }
+});
+
+test('incomplete Brazilian prices withhold audio until confirmed and reject a different amount', async () => {
+  for (const [tail, valid] of [['2,00. Quer reservar?', true], ['8,00. Quer reservar?', false]] as const) {
+    const f = portugueseStream('gare-1');
+    f.receive(transcript('Boa tarde! O trem das três está lotado. O das quatro e meia custa '));
+    f.receive(audio(speech));
+    f.receive(transcript('R$ 4', 100));
+    f.receive(audio(speech));
+    assert.equal(f.output.length, 1);
+    f.receive(transcript(tail, 150));
+    f.receive(audio(Buffer.alloc(21600)));
+    if (valid) await f.result;
+    else await assert.rejects(f.result, /Live speech unavailable/);
+    assert.equal(f.output.length, valid ? 3 : 1);
+    f.socket.terminate();
+  }
+});
+
+test('all authored Brazilian lines stream across punctuation and word boundaries', async () => {
+  for (const [id, script] of situationLines) {
+    if (script.language !== 'pt') continue;
+    const f = portugueseStream(id.slice(3));
+    let ms = 0;
+    for (const character of script.text) f.receive(transcript(character, ++ms));
+    f.receive(audio(speech));
+    f.receive(audio(Buffer.alloc(21600)));
+    await f.result;
+    assert.equal(f.output.length, 2, id);
+    f.socket.terminate();
+  }
+});
+
+test('a different time or a stalled hour cannot release unverified Brazilian speech', async () => {
+  for (const tail of ['16h está lotado.', '1']) {
+    const f = portugueseStream('gare-1');
+    f.receive(transcript('Boa tarde! O trem das ' + tail));
+    for (let i = 0; i < 26; i++) f.receive(audio(speech));
+    await assert.rejects(f.result, /Live speech unavailable/);
+    assert.deepEqual(f.output, []);
+    f.socket.terminate();
+  }
 });
 
 test('broker cannot play a Portuguese line against a French conversation or accept a client language override', async t => {

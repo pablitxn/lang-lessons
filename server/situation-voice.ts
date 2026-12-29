@@ -43,6 +43,26 @@ export function spokenPortuguese(text: string) {
     .replace(/\d+/gu, n => brazilianNumbers[n] ?? n);
 }
 
+const captionKey = (text: string) => text.normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+// A caption may split 15:45 after "1" or R$ 42,00 after "R$ 4".
+// Only wait for a continuation that could still produce the authored words.
+const portugueseNumbers = [
+  ...Object.keys(brazilianNumbers),
+  ...['18', '42', '48'].flatMap(price => ['R$' + price, 'R$' + price + ',00']),
+  ...['2', '3', '4', '5', '6'].flatMap(hour => [hour, '0' + hour, String(Number(hour) + 12)])
+    .flatMap(hour => ['00', '15', '30', '45', '50'].flatMap(minutes => [hour + 'h' + minutes, hour + ':' + minutes])),
+].map(token => ({ token, words: captionKey(spokenPortuguese(token)) }));
+
+function pendingPortugueseNumber(text: string, expected: string) {
+  const tail = /\b(?:R(?:\$\s*(?:\d{0,2}(?:,0?)?)?)?|\d{1,3}(?:\s*[h:]\s*\d?)?)$/u.exec(text);
+  if (!tail) return false;
+  const fragment = tail[0].replace(/\s/gu, '');
+  const before = captionKey(spokenPortuguese(text.slice(0, tail.index)));
+  return portugueseNumbers.some(({ token, words }) => token.length > fragment.length
+    && token.startsWith(fragment) && expected.startsWith(before + words));
+}
+
 const englishNumbers: Record<string, string> = {
   '12th c.': 'twelfth century', '14th c.': 'fourteenth century', '16th c.': 'sixteenth century',
   25: 'twenty-five', '$30': 'thirty dollars', '$50': 'fifty dollars', 2020: 'twenty twenty',
@@ -67,7 +87,7 @@ export function situationSession(line: SituationLine, selected?: TutorVoice) {
     const voice = line.scene === 'boulangerie' || line.scene === 'telephone' ? 'tempo' : 'bossa';
     const role = line.scene === 'gare' ? 'a ticket agent at a train station' : roles[line.scene][1];
     return scriptSession(selected ?? voice,
-      'You are ' + role + '. Speak natural Brazilian Portuguese at a clear, relaxed conversational pace.', spokenPortuguese(line.text));
+      'You are ' + role + '. Speak natural Brazilian Portuguese at a clear, relaxed conversational pace. Keep times and prices in the exact words provided, including meia. Do not expand or abbreviate them.', spokenPortuguese(line.text));
   }
   const [voice, role] = roles[line.scene];
   return scriptSession(selected ?? voice,
@@ -107,7 +127,7 @@ export function streamLessonSpeech(request: LessonSpeech,
     const session = request.speed ? readingSession(request.line, request.voice, request.speed)
       : situationSession(request.line, request.voice);
     const spoken = spokenFor[request.line.language];
-    const normalize = (text: string) => spoken(text).normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    const normalize = (text: string) => captionKey(spoken(text));
     const expected = normalize(request.line.text);
     const duration = request.speed && request.line.text.length > 150 ? 32 : 20;
     const socket = connect('wss://api.openai.com/v1/live/sessions', {
@@ -117,6 +137,7 @@ export function streamLessonSpeech(request: LessonSpeech,
     let started = false, closing = false, complete = false;
     let transcript = '', received = 0, lastEnd = -1, quiet = 0;
     let voiced = false, matched = false;
+    let numberStart: number | undefined;
     let input: NodeJS.Timeout | undefined;
     let drain: NodeJS.Timeout | undefined;
     const pending: Buffer[] = [];
@@ -179,8 +200,14 @@ export function streamLessonSpeech(request: LessonSpeech,
           lastEnd = event.end_ms;
           transcript += event.delta;
           const prefix = normalize(transcript);
-          if (!expected.startsWith(prefix)) return fail();
-          if (prefix && !matched) {
+          if (!expected.startsWith(prefix)) {
+            if (request.line.language !== 'pt' || !pendingPortugueseNumber(transcript, expected)) return fail();
+            numberStart ??= received;
+            complete = false;
+            return;
+          }
+          if (prefix && (!matched || numberStart !== undefined)) {
+            numberStart = undefined;
             matched = true;
             if (voiced) flushPending();
           }
@@ -193,6 +220,8 @@ export function streamLessonSpeech(request: LessonSpeech,
         const chunk = Buffer.from(event.delta, 'base64');
         received += chunk.length;
         if (!chunk.length || chunk.length % 2 || received > duration * 48000) return fail();
+        // Never accumulate a long unverified clip behind an unfinished numeric token.
+        if (numberStart !== undefined && received - numberStart > 48000) return fail();
         // Live emits continuous PCM, including silence. Preserve a little lead-in
         // and stop only after both the final words and a quiet audio tail.
         let audible = false;
@@ -208,7 +237,7 @@ export function streamLessonSpeech(request: LessonSpeech,
         }
         voiced = true;
         quiet = audible ? 0 : quiet + chunk.length;
-        if (!matched) pending.push(chunk);
+        if (!matched || numberStart !== undefined) pending.push(chunk);
         else { flushPending(); write(chunk); }
         if (complete && voiced && quiet >= 0.45 * 48000) finish(true);
       } catch { fail(); }
