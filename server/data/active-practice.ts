@@ -10,7 +10,7 @@ import { expireOutstandingCalls } from '../broker/lifetime';
 
 interface SessionRow { id: string; mode: LessonMode; language: LearningLanguage; status: 'open' | 'closed'; revision: number }
 interface OutstandingCall extends SessionRow { state: 'reserved' | 'created' }
-const snapshot = (row: SessionRow): SessionSnapshot => ({ sessionId: row.id, mode: row.mode, ...(row.language === 'fr' ? { language: row.language } : {}), status: row.status, revision: row.revision });
+const snapshot = (row: SessionRow): SessionSnapshot => ({ sessionId: row.id, mode: row.mode, ...(row.language !== 'en' ? { language: row.language } : {}), status: row.status, revision: row.revision });
 const callState = (rows: OutstandingCall[]): ActivePractice['callState'] => rows.some(row => row.state === 'reserved') ? 'uncertain' : rows.length ? 'active' : 'none';
 async function outstanding(client: PoolClient, userId: string, lifetimeMs?: number): Promise<OutstandingCall[]> {
   return (await client.query<OutstandingCall>(`SELECT s.id,s.mode,s.language,s.status,s.revision,b.state FROM learning_broker_receipts b

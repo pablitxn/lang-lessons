@@ -105,7 +105,7 @@ function entryFrom(data: unknown, word: string, language: LearningLanguage, hash
   const groups = data[language];
   if (groups === undefined) return null;
   if (!Array.isArray(groups) || groups.length > 100) throw new DictionaryFailure(502);
-  const languageName = language === 'fr' ? 'French' : 'English';
+  const languageName = { en: 'English', fr: 'French', pt: 'Portuguese' }[language];
   const source: DictionarySource = { url: `https://en.wiktionary.org/wiki/${encodeURIComponent(word)}#${languageName}`,
     snapshotId: 'wiktionary-live-definition', retrievedOn: new Date().toISOString().slice(0, 10), contentHash: hash,
     license: 'CC BY-SA 4.0', attribution: `English Wiktionary contributors — ${word}` };

@@ -87,7 +87,11 @@ test('dictionary uses the actual draft for auxiliaries and transport, with a gen
 
 test('coordinated clauses identify the action that determines the expected tense', () => {
   const targets = ALL_SENTENCES.filter(entry => tenseFocus(entry.id));
-  assert.deepEqual(targets.map(entry => [tenseFocus(entry.id), entry.alternatives[0]!.tense]), [
+  const portuguese = targets.filter(entry => entry.language === 'pt');
+  assert.equal(portuguese.length, 169);
+  assert.equal(tenseFocus(portuguese.find(entry => entry.spanish === '¿Quién cuidará al gato mientras estamos fuera?')!.id), 'cuidar al gato');
+  assert.ok(portuguese.every(entry => tenseFocus(entry.id)!.trim().length > 2 && entry.alternatives[0]!.tense.startsWith('pt-')));
+  assert.deepEqual(targets.filter(entry => entry.language !== 'pt').map(entry => [tenseFocus(entry.id), entry.alternatives[0]!.tense]), [
     ['mover los muebles', 'past-perfect-continuous'],
     ['comer la fruta', 'fr-conditionnel-present'],
     ['leer el mensaje', 'fr-passe-recent'],

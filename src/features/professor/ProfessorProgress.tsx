@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import type { DailyProgressPage, DailyResult, DailySession } from '../../contracts';
+import { languageNames, type DailyProgressPage, type DailyResult, type DailySession } from '../../contracts';
 import { Icon } from '../../ui/Icon';
 import { ReadPanel } from '../accounts/ReadPanel';
 import { SessionComments } from './SessionComments';
@@ -128,7 +128,7 @@ function WrittenResult({ result }: { result: DailyResult }) {
   return <li><details>
     <summary>
       <span><strong>{writtenLabels[event.ref.obligation] ?? event.ref.obligation}</strong>
-        <small>{result.language === 'fr' ? 'French' : 'English'} · <time dateTime={receivedAt}>{new Date(receivedAt).toISOString().slice(11, 16)} UTC</time></small>
+        <small>{languageNames[result.language ?? 'en']} · <time dateTime={receivedAt}>{new Date(receivedAt).toISOString().slice(11, 16)} UTC</time></small>
       </span>
       <span className="teacher-outcome" data-result={outcome}>{outcome}</span>
       <Icon name="chevronDown" size={18} />

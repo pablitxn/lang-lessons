@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { hasAllEvidence, isLessonMode, requiredObligations } from '../src/contracts';
 import { situationChoices, situationIds, followUpSteps, type SituationId } from '../src/content/situation-choices';
-import { scenes } from '../src/content/situation-scenes';
+import { situationCourses } from '../src/content/situation-course';
 import { afterReply, lineFor, newScenes, respond, turnFor, writingNote } from '../src/features/situations/dialogue';
 import { parseWrittenSnapshot } from '../src/features/progress/written-snapshot-store';
 import { parseSettings } from '../src/platform/settings-store';
@@ -19,52 +19,59 @@ const scope = { userId: 'learner', sessionId: identity.sessionId };
 const progress = (id: SituationId, answers: string[] = []) => ({ id, answers, draft: '' });
 const hash = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
 
-test('each authored branch is playable and has an authorized Live line for each turn and conclusion', () => {
+for (const language of ['fr', 'pt'] as const) test(`each ${language} branch is playable and has an authorized Live line for each turn and conclusion`, () => {
+  const { scenes } = situationCourses[language];
+  const clarifications = language === 'pt'
+    ? ['Sim', 'O das 16h30', 'Um pão francês', 'Dois croissants', 'Quinta', 'Perfeito']
+    : ['Oui', 'Celui de 16h30', 'Une baguette', 'Deux croissants', 'Jeudi', 'Parfait'];
+  let endings = 0;
   const spoken = new Set<string>();
   const questions = new Set<string>();
   function visit(id: SituationId, answers: string[] = []) {
     const current = progress(id, answers);
-    const line = lineFor(current);
+    const line = lineFor(current, language);
     assert.ok(line.length > 10);
     spoken.add(line);
     const step = scenes[id].turns[answers.length];
     if (!step) {
       assert.equal(answers.length, 3);
-      assert.equal(respond(current, 'encore'), null);
+      endings++;
+      assert.equal(respond(current, 'encore', language), null);
       return;
     }
     assert.ok(step.hint && step.prompt);
     assert.deepEqual(step.choices.map(option => option.id).sort(), [...situationChoices[id][answers.length]!].sort());
     for (const option of step.choices) {
-      assert.deepEqual(respond(current, option.example), { kind: 'advance', answer: option.id }, option.example);
+      assert.deepEqual(respond(current, option.example, language), { kind: 'advance', answer: option.id }, option.example);
       visit(id, [...answers, option.id]);
     }
-    for (const phrase of ['Oui', 'Celui de 16h30', 'Une baguette', 'Deux croissants', 'Jeudi', 'Parfait']) {
-      const result = respond(current, phrase);
+    for (const phrase of clarifications) {
+      const result = respond(current, phrase, language);
       if (result?.kind === 'clarify') {
         questions.add(result.question);
         assert.deepEqual(followUpSteps[result.question], [id, answers.length]);
         const pending = afterReply(current, result);
-        spoken.add(lineFor(pending));
-        const active = turnFor(pending)!;
+        spoken.add(lineFor(pending, language));
+        const active = turnFor(pending, language)!;
         assert.equal(active.choices.length, 1);
         assert.equal(active.choices[0]!.id, step.choices[0]!.id);
         assert.notEqual(active.hint, step.hint);
-        const again = respond(pending, 'Pardon, plus lentement ?');
+        const again = respond(pending, language === 'pt' ? 'Pode repetir, por favor?' : 'Pardon, plus lentement ?', language);
         assert.equal(again?.kind, 'repeat');
         assert.deepEqual(afterReply(pending, again), pending);
-        const answer = respond(pending, active.choices[0]!.example);
+        const answer = respond(pending, active.choices[0]!.example, language);
         assert.equal(answer?.kind, 'advance', active.choices[0]!.example);
         assert.equal(afterReply(pending, answer).followUp, undefined);
       }
     }
-    assert.equal(respond(current, '  '), null);
-    assert.equal(respond(current, 'Lorem ipsum')?.kind, 'retry');
+    assert.equal(respond(current, '  ', language), null);
+    assert.equal(respond(current, 'Lorem ipsum', language)?.kind, 'retry');
   }
   for (const scene of situationIds) visit(scene);
   assert.deepEqual([...questions].sort(), Object.keys(followUpSteps).sort());
-  assert.equal(spoken.size, 34);
-  assert.deepEqual([...spoken].sort(), [...situationLines.values()].map(item => item.text).sort());
+  assert.equal(endings, 14);
+  assert.equal(spoken.size, language === 'pt' ? 36 : 34);
+  assert.deepEqual([...spoken].sort(), [...situationLines.values()].filter(line => line.language === language).map(item => item.text).sort());
 });
 
 test('each scene has one reviewed local photo with rights, provenance and accessible cues', () => {
@@ -170,4 +177,48 @@ test('role plays have no graded oral obligations and cannot enter English prefer
   })).practice.current();
   assert.equal((await current('fr'))?.session.mode, 'situations');
   await assert.rejects(current('en'));
+});
+
+test('Brazilian replies preserve time constraints, revisions, quantities and refusals', () => {
+  function answer(id: SituationId, answers: string[], text: string) {
+    const result = respond(progress(id, answers), text, 'pt');
+    return result?.kind === 'advance' ? result.answer : result?.kind;
+  }
+  for (const [phrase, result] of [
+    ['Às 17h30.', 'early'], ['Às dezoito e trinta.', 'late'], ['Prefiro a primeira, pensando bem, a segunda.', 'late'],
+    ['Às 5h30 da manhã.', 'retry'], ['Quinta às 18h30.', 'retry'], ['Sexta às 18h30.', 'late'],
+    ['A segunda não.', 'retry'], ['Às cinco ou às seis e meia?', 'retry'], ['Às 17:30 ou 18:30?', 'retry'],
+  ] as const) assert.equal(answer('telephone', ['reschedule', 'friday'], phrase), result, phrase);
+  for (const phrase of ['Sexta às 22h.', 'Sexta às seis da manhã.', 'Na sexta às três da tarde.', 'Na sexta às 15h.', 'Não posso na sexta.', 'Sexta de manhã.']) {
+    assert.notEqual(answer('telephone', ['reschedule'], phrase), 'friday', phrase);
+  }
+  assert.equal(answer('telephone', ['reschedule'], 'Quinta não dá, mas sexta depois das cinco sim.'), 'friday');
+  assert.equal(answer('telephone', [], 'Não vou poder ir na terça.'), 'reschedule');
+  assert.equal(answer('gare', ['arrival', 'direct'], 'Não quero a janela, mas prefiro o corredor.'), 'aisle');
+  assert.equal(answer('gare', ['arrival', 'direct'], 'Não tenho preferência.'), 'either');
+  assert.equal(answer('gare', ['arrival'], 'Prefiro o das quinze e quarenta e cinco.'), 'direct');
+  assert.equal(answer('gare', ['arrival'], 'Quero o das quatro e meia.'), 'clarify');
+  assert.equal(answer('boulangerie', [], 'Um pão francês e dois croissants.'), 'order');
+  assert.equal(answer('boulangerie', [], 'Dois pães e dois croissants.'), 'retry');
+  assert.equal(answer('boulangerie', ['order', 'chocolate'], 'Não quero pagar em dinheiro.'), 'retry');
+  assert.equal(answer('cafe', [], 'Não posso tomar um café.'), 'retry');
+  assert.equal(answer('cafe', ['invite'], 'Sábado ou domingo?'), 'retry');
+  assert.equal(answer('hotel', ['noise', 'price'], 'Não, obrigado.'), 'retry');
+  assert.equal(answer('hotel', [], 'Não consigo dormir com o barulho.'), 'noise');
+  assert.match(writingNote('Dois croissant', 'pt')!, /plural/);
+  assert.match(writingNote('Eu gostaria um café.', 'pt')!, /de/);
+  assert.match(writingNote('Vou a pegar o direto.', 'pt')!, /sem/);
+  assert.match(writingNote('As seis e meia.', 'pt')!, /grave/);
+  assert.equal(writingNote('Às seis e meia.', 'pt'), undefined);
+});
+
+test('Portuguese situation snapshots are scoped to one student, language and authored step', () => {
+  const snapshot = { schemaVersion: 1, kind: 'situations', identity, userId: scope.userId, language: 'pt', current: 'gare',
+    scenes: newScenes().map(item => item.id === 'gare' ? { ...item, followUp: 'deadline', draft: 'Preciso chegar' } : item) };
+  assert.deepEqual(parseWrittenSnapshot(scope, snapshot), snapshot);
+  assert.equal(parseWrittenSnapshot({ ...scope, userId: 'another' }, snapshot), null);
+  for (const unsafe of [{ language: 'en' }, { language: 'pt-BR' }, { audio: 'blob:recording' },
+    { scenes: snapshot.scenes.map(row => ({ ...row, followUp: 'price' })) }]) {
+    assert.equal(parseWrittenSnapshot(scope, { ...snapshot, ...unsafe }), null);
+  }
 });

@@ -237,7 +237,7 @@ export function createLiveAssessment(options: AssessmentOptions,
     } else if ((type === 'conversation.item.input_audio_transcription.completed'
       || type === 'conversation.item.input_audio_transcription.failed') && item && item.observation === undefined) {
       const transcript = type.endsWith('completed') && typeof event.transcript === 'string' ? event.transcript.slice(0, 4000) : '';
-      item.observation = /\p{L}/u.test(transcript) ? explanationObservation(transcript) : null;
+      item.observation = /\p{L}/u.test(transcript) ? explanationObservation(transcript, options.language) : null;
       publish({ type, item_id: itemId, transcript, usage: usage(event.usage) });
       for (const entry of pending.values()) if (entry.explanation === item) entry.release?.(item.observation);
     } else if ((type === 'response.created' || type === 'response.done') && record(response)

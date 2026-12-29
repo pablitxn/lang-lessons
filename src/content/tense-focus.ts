@@ -1,3 +1,5 @@
+import { portugueseHints } from './translation-hints-pt';
+
 /** Identify the intended action without revealing its target-language form. */
 const actions = new Map([
   ['sentence-expand-past-perfect-continuous-why-tired', 'mover los muebles'],
@@ -7,5 +9,5 @@ const actions = new Map([
 ]);
 
 export function tenseFocus(sentenceId: string) {
-  return actions.get(sentenceId);
+  return actions.get(sentenceId) ?? portugueseHints.get(sentenceId)?.focus;
 }

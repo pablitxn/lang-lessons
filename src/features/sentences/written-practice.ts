@@ -1,11 +1,13 @@
-import { tensesForLanguage } from '../../contracts';
-import type { ExerciseIdentity, PracticeEvent, ProgressSink, SentenceEntry, Tense, WrittenPracticeRef } from '../../contracts';
+import {
+  contentLanguage, tensesForLanguage, type ExerciseIdentity, type PracticeEvent, type ProgressSink,
+  type SentenceEntry, type Tense, type WrittenPracticeRef,
+} from '../../contracts';
 import { parsePracticeEvent } from '../../foundation/progress-batch';
 import { compareWrittenTranslation, MAX_WRITTEN_TRANSLATION_LENGTH } from './written-comparison';
 import { snapshotIdentity, snapshotObject, type SentenceWrittenSnapshot } from '../progress/written-snapshot';
 
 export function createSentenceWrittenPractice(options: { identity: ExerciseIdentity; sentence: SentenceEntry; userId?: string; sink?: ProgressSink; onError?: () => void }) {
-  const language = options.sentence.language ?? (options.sentence.alternatives.some(item => item.tense.startsWith('fr-')) ? 'fr' : 'en');
+  const language = options.sentence.language ?? contentLanguage(options.sentence.alternatives[0]?.tense ?? '');
   const allowedTenses: readonly Tense[] = tensesForLanguage(language);
   // Only a reviewed issue can highlight text in the lesson. Skip reference distances on submit and restore.
   const checkDraft = (text: string) => compareWrittenTranslation(text, options.sentence.alternatives, language, 'verdict');

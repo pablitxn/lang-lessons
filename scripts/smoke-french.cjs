@@ -9,7 +9,7 @@ const { installBrowserTransport, inspectTransport } = require('../tests/helpers/
 const userId = 'browser-fixture-student';
 const accountKey = `lang-lessons.account-settings.v1:${userId}`;
 const modes = ['verb-image', 'verb-visible', 'sentence'];
-const languageLabels = { en: 'English practice', fr: 'Pratique du français' };
+const languageLabels = { en: 'English practice', fr: 'Pratique du français', pt: 'Prática de português' };
 const defaults = { schemaVersion: 1, learningLanguage: 'en', theme: 'system', helpEnabled: false, untimedHelp: false,
   difficulty: { grammar: 1, vocabulary: 1 }, preferredMode: 'verb-image', sentenceTense: 'all' };
 const frenchVerbs = JSON.parse(fs.readFileSync(path.join(__dirname, '../content/fr/verbs.json'), 'utf8')).verbs;
@@ -34,7 +34,7 @@ async function installLanguageSessions(context, origin, options = {}) {
       const row = sessions.get(sessionId);
       let result;
       if (url.pathname === '/api/learning/session/enter') {
-        assert.ok(modes.includes(body.mode) || body.mode === 'situations' && body.language === 'fr'); assert.ok(['en', 'fr'].includes(body.language));
+        assert.ok(modes.includes(body.mode) || body.mode === 'situations' && ['fr', 'pt'].includes(body.language)); assert.ok(['en', 'fr', 'pt'].includes(body.language));
         entries.push({ ...body });
         const selected = [...sessions.values()].find(value => value.mode === body.mode && value.language === body.language)
           ?? { id: `french-smoke-${body.language}-${body.mode}-${++sequence}`, mode: body.mode, language: body.language, journal: 0, revision: 0, epoch: 0, activeCall: false };
@@ -137,15 +137,15 @@ async function checkFrenchLayout(page, screen) {
   if (size.width === 390) await page.setViewportSize(size);
 }
 async function chooseLanguage(page, language) {
-  await page.getByRole('button', { name: /^(Preferences|Préférences)$/u, exact: true }).click();
-  await page.getByRole('button', { name: /^(Learning|Apprentissage)$/u, exact: true }).click();
-  await page.getByRole('combobox', { name: /^(Idioma de aprendizaje|Langue d’apprentissage)$/u }).selectOption(language);
+  await page.getByRole('button', { name: /^(Preferences|Préférences|Preferências)$/u, exact: true }).click();
+  await page.getByRole('button', { name: /^(Learning|Apprentissage|Aprendizado)$/u, exact: true }).click();
+  await page.getByRole('combobox', { name: /^(Idioma de aprendizaje|Langue d’apprentissage|Idioma de estudo)$/u }).selectOption(language);
   await settingsSettled(page, language);
-  await page.getByRole('dialog', { name: language === 'fr' ? 'Préférences' : 'Preferences', exact: true }).waitFor();
-  await page.getByRole('button', { name: language === 'fr' ? 'Fermer les préférences' : 'Close preferences', exact: true }).click();
+  await page.getByRole('dialog', { name: { en: 'Preferences', fr: 'Préférences', pt: 'Preferências' }[language], exact: true }).waitFor();
+  await page.getByRole('button', { name: { en: 'Close preferences', fr: 'Fermer les préférences', pt: 'Fechar preferências' }[language], exact: true }).click();
   await page.getByText(languageLabels[language], { exact: true }).waitFor();
-  assert.equal(await page.locator('html').getAttribute('lang'), language);
-  assert.equal(await page.locator('.app-shell').getAttribute('lang'), language);
+  assert.equal(await page.locator('html').getAttribute('lang'), language === 'pt' ? 'pt-BR' : language);
+  assert.equal(await page.locator('.app-shell').getAttribute('lang'), language === 'pt' ? 'pt-BR' : language);
   assert.equal(await page.title(), languageLabels[language]);
   if (language === 'fr') {
     await page.getByRole('heading', { name: 'Choisis une leçon', exact: true }).waitFor();
@@ -176,7 +176,7 @@ async function enter(page, origin, mode, language) {
   return session;
 }
 async function home(page) {
-  await page.getByRole('link', { name: /^(All lessons|Toutes les leçons)$/u, exact: true }).click();
+  await page.getByRole('link', { name: /^(All lessons|Toutes les leçons|Todas as lições)$/u, exact: true }).click();
   await page.locator('.lesson-catalog').waitFor();
 }
 function sameSaved(actual, previous) {
@@ -341,7 +341,7 @@ async function activeCallLanguageSwitch(browser, origin, port) {
   } finally { await context.close(); }
 }
 
-module.exports = { installLanguageSessions, chooseLanguage, home, storedSnapshot, defaults };
+module.exports = { installLanguageSessions, chooseLanguage, home, storedSnapshot, settingsSettled, defaults };
 
 if (require.main === module) (async () => {
   const ports = process.argv.slice(2).length ? process.argv.slice(2) : ['5184'];
@@ -423,7 +423,7 @@ if (require.main === module) (async () => {
       const sentenceFiles = [];
       page.on('request', request => {
         const path = new URL(request.url()).pathname;
-        if (path.endsWith('/sentences.json') || /\/assets\/sentences-(?:en|fr)-.*\.js$/.test(path)) sentenceFiles.push(path);
+        if (path.endsWith('/sentences.json') || /\/assets\/sentences-(?:en|fr|pt)-.*\.js$/.test(path)) sentenceFiles.push(path);
       });
       await page.goto(`${origin}/#/sentence`, { waitUntil: 'networkidle' });
       try { await inputFor(page, 'sentence', 'fr').waitFor({ timeout: 10000 }); }

@@ -8,7 +8,7 @@ import { coachInstructions, isSafeCoachText } from '../src/voice/protocol';
 import { createSentenceHintHandler } from '../server/sentence-hints';
 import { providerSession, type BrokerConfig } from '../server/realtime';
 import { createFeedbackPolicy, type ClosedFeedbackEvidence } from '../server/feedback/policy';
-import { ALL_SENTENCES, VERBS } from '../src/content';
+import { ALL_SENTENCES, PORTUGUESE_SENTENCES, PORTUGUESE_VERBS, VERBS } from '../src/content';
 import type { AttemptRef, ExerciseContext, FrenchVerbEntry, LearningLanguage, VoiceEvent } from '../src/contracts';
 
 const verb: FrenchVerbEntry = {
@@ -23,10 +23,10 @@ const verb: FrenchVerbEntry = {
   notes: ['El infinitivo no es un tiempo.'], presentConjugation: [{ pronoun: 'je', form: 'suis' }], auxiliary: 'avoir',
 };
 const french = (): ExerciseContext => ({ sessionId: 'french-session', exerciseId: 'french-exercise', generation: 1, mode: 'verb-image', language: 'fr', verb });
-function protocolFixture() {
+function protocolFixture(context: ExerciseContext = french()) {
   const sent: any[] = []; const events: VoiceEvent[] = [];
-  const protocol = createProtocolFixture({ sessionId: 'french-session', send: message => sent.push(message), emit: event => events.push(event), setAudioAllowed() {} });
-  protocol.setContext(french());
+  const protocol = createProtocolFixture({ sessionId: context.sessionId, send: message => sent.push(message), emit: event => events.push(event), setAudioAllowed() {} });
+  protocol.setContext(context);
   const receive = (value: object) => protocol.receive(JSON.stringify(value));
   const request = () => sent.filter(event => event.type === 'response.create').at(-1)?.response;
   const finish = (requestId: string, payload: object) => receive({ type: 'response.done', response: {
@@ -181,4 +181,64 @@ test('French canonical feedback is grounded Spanish and cannot certify pronuncia
   assert.equal(policy.accepts('Some responses in your written verb forms practice remain uncertain. Revisit this area with your tutor.', result.snapshot), false);
   const invalid = createFeedbackPolicy({ read: async () => ({ ...evidence, session: { ...evidence.session, language: 'de' } }) });
   assert.equal((await invalid.evidence(claim)).status, 'insufficient-evidence');
+});
+
+test('pt-BR voice instructions use the active verb. Neither a caption alone nor an expired call can grade pronunciation', () => {
+  const context: ExerciseContext = { sessionId: 'portuguese-session', exerciseId: 'work', generation: 1,
+    mode: 'verb-image', verb: PORTUGUESE_VERBS.find(verb => verb.id === 'pt-fazer')! };
+  const f = protocolFixture(context);
+  const ref: AttemptRef = { ...context, obligation: 'pronunciation:present', attemptId: 'oral', revision: 1 };
+  try {
+    assert.equal(isSafeCoachText('Escribí faço.', context), false);
+    assert.match(coachInstructions(context), /Brazilian Portuguese/);
+    f.protocol.submit({ ...context, kind: 'utterance', inputId: 'no-audio', text: 'faço', utteranceId: 'missing', attempts: [ref] });
+    assert.equal(f.sent.length, 0);
+    assert.equal(f.events.filter(event => event.type === 'assessment').at(-1)?.batch.results[0]?.status, 'uncertain');
+    f.receive({ type: 'input_audio_buffer.speech_started', item_id: 'pt-audio' });
+    f.protocol.submit({ ...context, kind: 'utterance', inputId: 'audio', text: 'faço', utteranceId: 'pt-audio', attempts: [ref] });
+    const request = f.request();
+    assert.match(request.instructions, /Brazilian Portuguese/);
+    assert.equal(request.input[0].id, 'pt-audio');
+    const count = f.events.filter(event => event.type === 'assessment').length;
+    const requestId = request.metadata.request_id;
+    f.protocol.setContext({ ...context, exerciseId: 'next', generation: 2 });
+    f.finish(requestId, { requestId, results: [{ obligation: ref.obligation, status: 'accepted', audioClear: true, feedback: 'Bien.' }], intent: 'practice' });
+    assert.equal(f.events.filter(event => event.type === 'assessment').length, count);
+  } finally { f.protocol.dispose(); }
+  const config: BrokerConfig = { enabled: false, apiKey: '', model: 'gpt-live-1.2', allowedOrigins: [origin], maxDurationSeconds: 600 };
+  assert.match(providerSession(config, 'pt').instructions, /portugués de Brasil/);
+});
+
+test('Portuguese written review binds the course before dispatch and rejects foreign labels, answer leaks and formulas', async () => {
+  const sentence = PORTUGUESE_SENTENCES.find(row => row.spanish === 'Cuando llegues, llamame.')!;
+  const body = { helpEnabled: true, sentenceId: sentence.id, draft: 'Quando chegar, me telefona.', sessionId: 'pt-session' };
+  let authorized = false;
+  let calls = 0;
+  let tense = 'pt-subjuntivo-futuro';
+  const fetcher: typeof fetch = async (_url, init) => {
+    calls++;
+    assert.ok(authorized);
+    const request = JSON.parse(String(init?.body));
+    const data = JSON.parse(request.input[0].content[0].text);
+    assert.equal(data.targetLanguage, 'Brazilian Portuguese');
+    assert.equal(data.spanishSentence, sentence.spanish);
+    assert.ok(data.allowedTenses.length === 13 && data.allowedTenses.every((value: string) => value.startsWith('pt-')));
+    assert.match(request.instructions, /crase/);
+    return Response.json({ status: 'completed', output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text',
+      text: JSON.stringify({ status: 'accepted', tense, grammar: 'Quando introduce un hecho futuro.', hint: '', issues: [] }),
+    }] }] });
+  };
+  const authorize = async (id: string, language: LearningLanguage) => {
+    assert.equal(id, 'pt-session'); assert.equal(language, 'pt'); authorized = true;
+  };
+  assert.equal((await hintRequest(body, fetcher, async () => { throw Error('Mismatched language'); })).status, 403);
+  assert.equal(calls, 0);
+  assert.equal((await hintRequest(body, fetcher, authorize)).status, 200);
+  const spanishHint = 'Acabo de leer tu frase. Revisá si el encuentro ya ocurrió o todavía está por suceder.';
+  assert.equal((await hintRequest(body, async () => envelope(spanishHint), authorize)).status, 200);
+  tense = 'fr-futur-simple';
+  assert.equal((await hintRequest(body, fetcher, authorize)).status, 502);
+  for (const text of ['Usá el futuro do subjuntivo.', 'Probá con mais-que-perfeito.', 'Acabei de', sentence.alternatives[0]!.text]) {
+    assert.equal((await hintRequest(body, async () => envelope(text), authorize)).status, 502, text);
+  }
 });

@@ -1,5 +1,6 @@
-import { Notice } from '../ui/Notice';
 import { useSyncExternalStore } from 'react';
+import { copyFor } from '../ui/course-copy';
+import { Notice } from '../ui/Notice';
 import { loadSentences } from '../content/load-sentences';
 import { loadVerbPractice } from '../features/verbs/load-practice';
 import { createRealtimeVoiceAdapter } from '../voice/realtime';
@@ -14,6 +15,9 @@ export async function createBrowserWrittenPractice(options: { userId: string; se
   try {
     initial = await store.load(scope, options.mode);
     // The snapshot store checks every saved role-play branch against the authored choices.
+    if (initial?.kind === 'situations' && (initial.language ?? 'fr') !== (options.language ?? 'fr')) {
+      throw new Error('Saved situation language mismatch.');
+    }
     if (initial && options.mode !== 'situations') {
       // Use the producer's own curriculum/progression validator before resume can succeed.
       // This detached session has no progress sink and never connects its voice adapter.
@@ -39,7 +43,8 @@ export async function createBrowserWrittenPractice(options: { userId: string; se
   };
   function save(snapshot: WrittenPracticeSnapshot) {
     if (!active || rejected || !options.isCurrent()) return;
-    if (snapshot.identity.sessionId !== scope.sessionId || snapshot.userId !== scope.userId || snapshot.kind !== options.mode) { rejected = true; publish('invalid'); return; }
+    if (snapshot.identity.sessionId !== scope.sessionId || snapshot.userId !== scope.userId || snapshot.kind !== options.mode
+      || snapshot.kind === 'situations' && (snapshot.language ?? 'fr') !== (options.language ?? 'fr')) { rejected = true; publish('invalid'); return; }
     // Focus, voice and progress updates can republish the same draft while its
     // IndexedDB transaction is pending. Only the tail can be skipped (A → B → A).
     const encoded = JSON.stringify(snapshot);
@@ -81,17 +86,15 @@ export async function createBrowserWrittenPractice(options: { userId: string; se
   }
   return {
     binding, mapNewEvents, canWrite: () => !rejected, flush,
-    status: <WrittenStorageStatus status={status} french={options.language === 'fr'} retry={flush} />,
+    status: <WrittenStorageStatus status={status} language={options.language ?? 'en'} retry={flush} />,
     dispose() { active = false; port = null; void writes.catch(() => {}).then(() => store.close()); },
   };
 }
-function WrittenStorageStatus({ status, french, retry }: { french: boolean; retry: () => Promise<void>; status: { getSnapshot(): string; subscribe(listener: () => void): () => void } }) {
+function WrittenStorageStatus({ status, language, retry }: { language?: LearningLanguage; retry: () => Promise<void>; status: { getSnapshot(): string; subscribe(listener: () => void): () => void } }) {
   const state = useSyncExternalStore(status.subscribe, status.getSnapshot);
-  return state === 'invalid' ? <Notice tone="error">{french ? 'Impossible de rouvrir l’exercice écrit. Ton brouillon est conservé.'
-    : 'Saved written practice could not be restored. Your saved draft has not been replaced.'}</Notice>
+  return state === 'invalid' ? <Notice tone="error">{copyFor(language)('Saved written practice could not be restored. Your saved draft has not been replaced.', 'Impossible de rouvrir l’exercice écrit. Ton brouillon est conservé.', 'Não foi possível reabrir o exercício escrito. Seu rascunho foi preservado.')}</Notice>
     : state === 'failed' ? <Notice tone="error" actions={
       <button type="button" className="quiet-button" onClick={() => void retry().catch(() => {})}>
-        {french ? 'Réessayer d’enregistrer le brouillon' : 'Retry saving draft'}
-      </button>}>{french ? 'Impossible d’enregistrer le brouillon sur cet appareil. Garde la leçon ouverte et réessaie avant de quitter.'
-      : 'Your written draft could not be saved on this device. Keep this lesson open and retry saving before leaving.'}</Notice> : null;
+        {copyFor(language)('Retry saving draft', 'Réessayer d’enregistrer le brouillon', 'Tentar salvar o rascunho novamente')}
+      </button>}>{copyFor(language)('Your written draft could not be saved on this device. Keep this lesson open and retry saving before leaving.', 'Impossible d’enregistrer le brouillon sur cet appareil. Garde la leçon ouverte et réessaie avant de quitter.', 'Não foi possível salvar seu rascunho neste dispositivo. Mantenha a lição aberta e tente novamente antes de sair.')}</Notice> : null;
 }

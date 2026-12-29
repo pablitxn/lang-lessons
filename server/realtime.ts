@@ -248,7 +248,7 @@ export function createRealtimeServer(config: BrokerConfig, fetcher: typeof fetch
           reply(response, 400, { error: 'A valid situation line is required.' }); return;
         }
         if (!authority.authorizeSituationSpeech) { reply(response, 403, { error: 'Practice access required.' }); return; }
-        try { await authority.authorizeSituationSpeech(actor, body.sessionId); }
+        try { await authority.authorizeSituationSpeech(actor, body.sessionId, line.language); }
         catch { reply(response, 403, { error: 'Practice access denied.' }); return; }
         script = { line, ...('voice' in body && isTutorVoice(body.voice) && { voice: body.voice }) };
       } else {

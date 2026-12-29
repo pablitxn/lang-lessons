@@ -1,6 +1,7 @@
 import type { LearningLanguage } from '../contracts';
 
 export const voiceSamples = {
+  pt: 'Oi! Vamos praticar um pouco de português hoje?',
   en: 'Hello! Shall we practice together today?',
   fr: 'Bonjour ! On se retrouve à la gare cet après-midi ?',
 };

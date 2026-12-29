@@ -1,7 +1,8 @@
+import type { SituationLanguage } from '../../src/content/situation-choices';
+import { isLearningLanguage, type CallSegmentRef, type ExerciseIdentity, type LearningLanguage } from '../../src/contracts';
 import { createHash } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import type { Pool } from 'pg';
-import type { CallSegmentRef, ExerciseIdentity, LearningLanguage } from '../../src/contracts';
 import type { createAuthAdapter } from '../auth/better-auth';
 import { authorize, type AuthenticatedIdentity, type AccessPolicy } from '../accounts/authorization';
 import { exactKeys, requireId, requireRevision, RepositoryError, transaction } from '../data/database';
@@ -12,7 +13,7 @@ export interface BrokerBinding { readonly identity: AuthenticatedIdentity; reado
 export interface BrokerAuthority {
   authenticate(request: IncomingMessage): Promise<AuthenticatedIdentity>;
   authorizeReading?(identity: AuthenticatedIdentity): Promise<void>;
-  authorizeSituationSpeech?(identity: AuthenticatedIdentity, sessionId: string): Promise<void>;
+  authorizeSituationSpeech?(identity: AuthenticatedIdentity, sessionId: string, language: SituationLanguage): Promise<void>;
   authorizeSentenceHint?(identity: AuthenticatedIdentity, sessionId: string, language: LearningLanguage): Promise<void>;
   authorizeVerbWriting?(identity: AuthenticatedIdentity, exercise: ExerciseIdentity, language: LearningLanguage): Promise<void>;
   authorizeSentenceRewrite?(identity: AuthenticatedIdentity, exercise: ExerciseIdentity, language: LearningLanguage): Promise<void>;
@@ -36,7 +37,7 @@ export function createBrokerAuthority(options: {
   async function authorizeSentenceSession(identity: AuthenticatedIdentity, exercise: ExerciseIdentity, language: LearningLanguage, requireCurrent: boolean) {
     exactKeys(exercise, ['sessionId', 'exerciseId', 'generation']);
     requireId(exercise.sessionId); requireId(exercise.exerciseId); requireRevision(exercise.generation);
-    if (language !== 'en' && language !== 'fr') throw new RepositoryError('invalid-input');
+    if (!isLearningLanguage(language)) throw new RepositoryError('invalid-input');
     await transaction(pool, async client => {
       await authorize(client, identity, access, 'practice:own');
       const session = await client.query<{ language: LearningLanguage }>("SELECT language FROM learning_sessions WHERE id=$1 AND user_id=$2 AND status='open' AND mode='sentence' FOR SHARE", [exercise.sessionId, identity.userId]);
@@ -73,11 +74,11 @@ export function createBrokerAuthority(options: {
         await requireNoOutstandingCall(client, identity.userId);
       });
     },
-    async authorizeSituationSpeech(identity, sessionId) {
+    async authorizeSituationSpeech(identity, sessionId, language) {
       requireId(sessionId);
       await transaction(pool, async client => {
         await authorize(client, identity, access, 'practice:own');
-        const session = await client.query("SELECT 1 FROM learning_sessions WHERE id=$1 AND user_id=$2 AND status='open' AND mode='situations' AND language='fr' FOR SHARE", [sessionId, identity.userId]);
+        const session = await client.query("SELECT 1 FROM learning_sessions WHERE id=$1 AND user_id=$2 AND status='open' AND mode='situations' AND language=$3 FOR SHARE", [sessionId, identity.userId, language]);
         if (!session.rowCount) throw new RepositoryError('not-found');
         if (options.activePractice) await requireActivePractice(client, identity.userId, sessionId);
         await requireNoOutstandingCall(client, identity.userId);
@@ -96,7 +97,7 @@ export function createBrokerAuthority(options: {
     async authorizeVerbWriting(identity, exercise, language) {
       exactKeys(exercise, ['sessionId', 'exerciseId', 'generation']);
       requireId(exercise.sessionId); requireId(exercise.exerciseId); requireRevision(exercise.generation);
-      if (language !== 'en' && language !== 'fr') throw new RepositoryError('invalid-input');
+      if (!isLearningLanguage(language)) throw new RepositoryError('invalid-input');
       await transaction(pool, async client => {
         await authorize(client, identity, access, 'practice:own');
         const session = await client.query<{ language: LearningLanguage }>("SELECT language FROM learning_sessions WHERE id=$1 AND user_id=$2 AND status='open' AND mode IN ('verb-image','verb-visible') FOR SHARE", [exercise.sessionId, identity.userId]);
@@ -135,7 +136,7 @@ export function createBrokerAuthority(options: {
         const prior = await client.query('SELECT segment_id FROM learning_broker_receipts WHERE segment_id=$1', [segment.segmentId]);
         if (prior.rowCount) throw new RepositoryError('conflict');
         await client.query("INSERT INTO learning_broker_receipts(segment_id,session_id,user_id,epoch,token_digest,state) VALUES ($1,$2,$3,$4,$5,'reserved')", [segment.segmentId, segment.sessionId, identity.userId, segment.connectionEpoch, tokenDigest]);
-        return { identity: { userId: identity.userId }, segment, tokenDigest, ...(session.rows[0]!.language === 'fr' ? { language: 'fr' as const } : {}) };
+        return { identity: { userId: identity.userId }, segment, tokenDigest, ...(session.rows[0]!.language !== 'en' ? { language: session.rows[0]!.language } : {}) };
       });
     },
     async isEnded(binding) {

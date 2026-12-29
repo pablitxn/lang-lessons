@@ -10,9 +10,9 @@ type Status = 'loading' | 'playing' | ReadingError;
 type Engine = Pick<SpeechSynthesis, 'getVoices' | 'speak' | 'cancel' | 'addEventListener' | 'removeEventListener'>;
 type SpeechHost = { speechSynthesis?: Engine; SpeechSynthesisUtterance?: typeof SpeechSynthesisUtterance };
 
-const locales = { en: 'en-US', fr: 'fr-FR', es: 'es-ES' };
+const locales = { en: 'en-US', fr: 'fr-FR', pt: 'pt-BR', es: 'es-ES' };
 // Some systems list novelty voices before their ordinary reading voices.
-const preferred = { en: 'Samantha', fr: 'Thomas', es: 'Mónica' };
+const preferred = { en: 'Samantha', fr: 'Thomas', pt: 'Luciana', es: 'Mónica' };
 
 export function readingVoice(voices: readonly SpeechSynthesisVoice[], language: ReadingLanguage) {
   let best: SpeechSynthesisVoice | undefined;
@@ -20,6 +20,7 @@ export function readingVoice(voices: readonly SpeechSynthesisVoice[], language: 
   for (const voice of voices) {
     const locale = voice.lang.replaceAll('_', '-').toLowerCase();
     if (!voice.localService || locale.split('-')[0] !== language) continue;
+    if (language === 'pt' && locale !== 'pt-br') continue;
     const rank = (locale === locales[language].toLowerCase() ? 8 : 0)
       + (voice.default ? 4 : 0) + (/\b(enhanced|premium|natural)\b/i.test(voice.name) ? 2 : 0)
       + (voice.name === preferred[language] ? 1 : 0);

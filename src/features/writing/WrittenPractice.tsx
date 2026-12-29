@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { MAX_WRITTEN_COACHING_LENGTH, type ExerciseIdentity, type LearningLanguage } from '../../contracts';
+import { languageTags, MAX_WRITTEN_COACHING_LENGTH, type ExerciseIdentity, type LearningLanguage } from '../../contracts';
 import { CharacterCount } from '../../ui/writing/CharacterCount';
 import { Icon } from '../../ui/Icon';
 import { LoadingStatus } from '../../ui/LoadingStatus';
@@ -53,7 +53,7 @@ function WrittenPracticeForm(props: WrittenPracticeProps) {
     void submit(draft);
   }
 
-  return <section className={`writing-practice verb-sentence-practice${props.className ? ` ${props.className}` : ''}`} lang={language === 'fr' ? 'fr' : 'es'} aria-label={title}>
+  return <section className={`writing-practice verb-sentence-practice${props.className ? ` ${props.className}` : ''}`} lang={language === 'en' ? 'es' : languageTags[language]} aria-label={title}>
     <button type="button" className="writing-practice-toggle verb-practice-toggle" aria-expanded={open} aria-controls={open ? `${id}-body` : undefined}
       onClick={() => { if (open) reset(); setOpen(previous => !previous); }}>
       <span className="writing-practice-icon verb-practice-icon" aria-hidden="true"><Icon name="pencil" size={19} /></span>
@@ -63,11 +63,11 @@ function WrittenPracticeForm(props: WrittenPracticeProps) {
     {open && <div id={`${id}-body`} className="writing-practice-body verb-practice-body">
       <div className={`writing-practice-reference${reference.inline ? ' writing-practice-reference-inline' : ''}${reference.className ? ` ${reference.className}` : ''}`}>
         <span>{reference.label}</span>
-        <blockquote lang={language}><SpokenText language={language} text={reference.text} localOnly={reference.localOnly ?? false} /></blockquote>
+        <blockquote lang={languageTags[language]}><SpokenText language={language} text={reference.text} localOnly={reference.localOnly ?? false} /></blockquote>
       </div>
       <form aria-busy={pending} onSubmit={event => { event.preventDefault(); check(); }}>
         <label className="writing-practice-sr-only" htmlFor={`${id}-draft`}>{fieldLabel}</label>
-        <WritingLineField textareaRef={field} id={`${id}-draft`} lang={language} value={draft} maxLength={MAX_WRITTEN_COACHING_LENGTH}
+        <WritingLineField textareaRef={field} id={`${id}-draft`} lang={languageTags[language]} value={draft} maxLength={MAX_WRITTEN_COACHING_LENGTH}
           placeholder={placeholder} aria-describedby={state.status === 'error' ? `${id}-error` : undefined}
           aria-keyshortcuts="Control+Enter Meta+Enter" autoComplete="off" spellCheck={false}
           onChange={event => { reset(); setDraft(event.target.value); }}
@@ -82,7 +82,7 @@ function WrittenPracticeForm(props: WrittenPracticeProps) {
           <CharacterCount language={language} count={draft.length} maxLength={MAX_WRITTEN_COACHING_LENGTH} />
           {checked && state.feedback.status === 'correct' && <ListenButton localOnly language={language} text={draft} />}
           <button type="submit" className="writing-practice-submit verb-practice-submit" disabled={!canSubmit}>
-            {language === 'fr' ? pending ? 'Correction…' : 'Corriger' : pending ? 'Corrigiendo…' : 'Corregir'}
+            {language === 'pt' ? pending ? 'Corrigindo…' : 'Corrigir' : language === 'fr' ? pending ? 'Correction…' : 'Corriger' : pending ? 'Corrigiendo…' : 'Corregir'}
           </button>
         </div>
       </form>

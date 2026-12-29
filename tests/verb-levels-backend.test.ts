@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Pool } from 'pg';
-import { FRENCH_VERBS, VERBS } from '../src/content/verbs';
+import { FRENCH_VERBS, PORTUGUESE_VERBS, VERBS } from '../src/content/verbs';
 import { createVerbLevelsRepository } from '../server/accounts/verb-levels';
 import { RepositoryError } from '../server/data/database';
 import { createLearningHttpHandler, type LearningHttpServices } from '../server/learning-http';
 
-const totals = { en: VERBS.length, fr: FRENCH_VERBS.length };
+const totals = { en: VERBS.length, fr: FRENCH_VERBS.length, pt: PORTUGUESE_VERBS.length };
 const change = { verbId: 'fr-apprendre', level: 'learn', expectedRevision: 0 };
 const saved = { verbId: change.verbId, level: change.level, revision: 1 };
 
@@ -101,20 +101,23 @@ async function fixture(t: TestContext) {
   return { pool, repository: createVerbLevelsRepository(pool, policy) };
 }
 
-test('verb levels persist per student and verb across both languages without recording lesson activity', isolated, async t => {
+test('verb levels persist per student and verb across all languages without recording lesson activity', isolated, async t => {
   const { pool, repository } = await fixture(t);
   const other = { userId: 'other' };
   assert.deepEqual(await repository.read(student), { totals, items: [] });
   assert.deepEqual(await repository.update(student, change), saved);
   const english = await repository.update(student, { ...change, verbId: 'be', level: 'review' });
+  const portuguese = await repository.update(student, { ...change, verbId: 'pt-aprender', level: 'known' });
+  assert.deepEqual(portuguese, { verbId: 'pt-aprender', level: 'known', revision: 1 });
   assert.deepEqual(english, { verbId: 'be', level: 'review', revision: 1 });
   assert.deepEqual(await repository.read(other), { totals, items: [] });
   await repository.update(other, { ...change, level: 'known' });
   const reopened = createVerbLevelsRepository(pool, policy);
   const state = await reopened.read(student);
-  assert.equal(state.items.length, 2);
+  assert.equal(state.items.length, 3);
   assert.deepEqual(state.items.find(item => item.verbId === change.verbId), saved);
   assert.deepEqual(state.items.find(item => item.verbId === 'be'), english);
+  assert.deepEqual(state.items.find(item => item.verbId === 'pt-aprender'), portuguese);
   assert.deepEqual(await reopened.read(other), { totals, items: [{ ...saved, level: 'known' }] });
   assert.equal((await pool.query('SELECT 1 FROM learning_sessions')).rowCount, 0);
   assert.equal((await pool.query('SELECT 1 FROM learning_events')).rowCount, 0);
@@ -149,7 +152,7 @@ test('verb levels reject unknown verbs, forged accounts and malformed updates be
   const repository = createVerbLevelsRepository(pool, policy);
   for (const input of [
     null, [], { verbId: change.verbId, expectedRevision: 0 }, { ...change, userId: 'other' },
-    { ...change, verbId: 'fr-unlisted' }, { ...change, verbId: 'apprendre' }, { ...change, verbId: ['be'] },
+    { ...change, verbId: 'fr-unlisted' }, { ...change, verbId: 'pt-apprendre' }, { ...change, verbId: 'apprendre' }, { ...change, verbId: ['be'] },
     { ...change, level: 'mastered' }, { ...change, level: ['review'] }, { ...change, level: false },
     { ...change, expectedRevision: -1 }, { ...change, expectedRevision: 0.5 }, { ...change, expectedRevision: '0' },
     { ...change, expectedRevision: 2_147_483_647 },

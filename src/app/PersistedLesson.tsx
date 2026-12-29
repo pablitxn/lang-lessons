@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { copyFor } from '../ui/course-copy';
 import type { ActivePractice, LearnerSettings, LearningLanguage, LessonMode, ProgressSink, SessionCommands } from '../contracts';
 import type { TutorVoice } from '../foundation/live-model';
 import type { LessonRenderer } from './LessonSession';
@@ -113,21 +114,21 @@ export function PersistedLesson({ mode, services, arrival, ...props }: {
     catch { setEndFailed(true); }
     finally { setEndingCall(false); }
   }
-  const text = (en: string, fr: string) => language === 'fr' ? fr : en;
+  const text = copyFor(language);
   if (!prepared && blockingCall) return <Notice className="entry-notice" tone={endFailed ? 'error' : 'warning'} actions={<>
     {services.reconcileClose && <button className="quiet-button" disabled={endingCall} onClick={() => void endBlockingCall()}>
-      {endingCall ? text('Ending call…', 'Fin de l’appel…') : text('End current call', 'Raccrocher')}</button>}
-    <button className="quiet-button" disabled={endingCall} onClick={retryEntry}>{text('Check call status', 'Vérifier l’état de l’appel')}</button>
+      {endingCall ? text('Ending call…', 'Fin de l’appel…', 'Encerrando chamada…') : text('End current call', 'Raccrocher', 'Encerrar chamada atual')}</button>}
+    <button className="quiet-button" disabled={endingCall} onClick={retryEntry}>{text('Check call status', 'Vérifier l’état de l’appel', 'Verificar chamada')}</button>
   </>}>
     {endFailed ? text('We couldn’t confirm the call ended. Check its status before trying again.',
-      'Impossible de confirmer la fin de l’appel. Vérifie son état avant de réessayer.')
-      : text('A tutor call is still open. End it before switching exercises.', 'Un appel avec le tuteur est en cours. Raccroche avant de changer d’exercice.')}
+      'Impossible de confirmer la fin de l’appel. Vérifie son état avant de réessayer.', 'Não foi possível confirmar o fim da chamada. Confira o estado da chamada antes de tentar novamente.')
+      : text('A tutor call is still open. End it before switching exercises.', 'Un appel avec le tuteur est en cours. Raccroche avant de changer d’exercice.', 'Uma chamada com o tutor ainda está aberta. Encerre a chamada antes de trocar de exercício.')}
   </Notice>;
   if (!prepared) return failed ? <Notice tone="error" className="entry-notice" actions={
-    <button className="quiet-button" onClick={retryEntry}>{text('Try opening lesson again', 'Rouvrir la leçon')}</button>}>
-      {text('The lesson could not be opened. Your previous work has not been discarded.', 'Impossible d’ouvrir la leçon. Ton travail est conservé.')}
+    <button className="quiet-button" onClick={retryEntry}>{text('Try opening lesson again', 'Rouvrir la leçon', 'Tentar abrir a lição novamente')}</button>}>
+      {text('The lesson could not be opened. Your previous work has not been discarded.', 'Impossible d’ouvrir la leçon. Ton travail est conservé.', 'Não foi possível abrir a lição. Suas respostas anteriores foram mantidas.')}
     </Notice>
-    : <LoadingStatus variant="lesson">{text('Opening lesson…', 'Ouverture de la leçon…')}</LoadingStatus>;
+    : <LoadingStatus variant="lesson">{text('Opening lesson…', 'Ouverture de la leçon…', 'Abrindo lição…')}</LoadingStatus>;
   return <BoundLesson key={prepared.session.sessionId} mode={mode} services={services} prepared={prepared} {...props} />;
 }
 function BoundLesson({ prepared, services, renderLesson: fallbackRenderer, ...props }: {
@@ -155,8 +156,9 @@ function BoundLesson({ prepared, services, renderLesson: fallbackRenderer, ...pr
     }) ?? null;
   }, [register]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; cleanup.current?.(); }; }, []);
+  const language = props.settings.learningLanguage;
   return <Session {...props} sessionId={sessionId} lifecyclePorts={lifecyclePorts} registerLifecycle={registerLifecycle}
-      syncStatus={<>{saveFailed && <Notice tone="error">{props.settings.learningLanguage === 'fr'
+      syncStatus={<>{saveFailed && <Notice tone="error">{language === 'pt' ? 'Alguns resultados ainda não foram salvos. Mantenha a lição aberta durante a recuperação.' : language === 'fr'
         ? 'Certains résultats restent à enregistrer. Garde la leçon ouverte pendant la récupération des données.'
         : 'Some practice results have not been saved. Keep this lesson open while the pending queue is recovered.'}</Notice>}{progress.status}</>}
       initialCallState={callState} endRestoredCall={async () => {

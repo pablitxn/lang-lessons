@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { languageNames } from '../src/contracts';
 import { lessonRequest } from '../server/lesson-request';
 import { ALL_SENTENCES, ALL_VERBS, FRENCH_VERBS, photosForVerb, SENTENCES, VERBS } from '../src/content';
 import { compactLessonRequest, contextLanguage, lessonResponse, type LessonTask, type LessonTurn } from '../src/voice/lesson-request';
@@ -36,7 +37,7 @@ test('short Live turns shrink the phone request by at least 90% across the autho
         assert.deepEqual(rebuilt.command.response.input, direct.response.input);
         assert.ok(Buffer.byteLength(envelope(rebuilt.command)) * 2 < directBytes);
         assert.ok(rebuilt.command.response.instructions.includes(JSON.stringify(turn.acceptedTranslation)));
-        assert.ok(rebuilt.command.response.instructions.includes(contextLanguage(task) === 'fr' ? 'French' : 'English'));
+        assert.ok(rebuilt.command.response.instructions.includes(languageNames[contextLanguage(task)]));
       } else {
         assert.equal(envelope(rebuilt.command), directJson);
       }
@@ -52,13 +53,13 @@ test('short Live turns shrink the phone request by at least 90% across the autho
 });
 
 test('the broker infers answer requests from the question and keeps the assessed task unchanged', () => {
-  for (const sentence of [SENTENCES[0]!, ALL_SENTENCES.find(row => row.language === 'fr')!]) {
+  for (const sentence of [SENTENCES[0]!, ALL_SENTENCES.find(row => row.language === 'fr')!, ALL_SENTENCES.find(row => row.language === 'pt')!]) {
     const task = { mode: 'sentence', stage: 'translation', sentence } as const;
     const language = contextLanguage(task);
     const question = compactLessonRequest(task, { kind: 'question', requestId, text: 'Quiero que me digas la respuesta' });
     const answer = lessonRequest(question, language)!.command.response;
     assert.match(answer.instructions, /explicit request for the solution/);
-    assert.match(answer.instructions, language === 'fr' ? /French wording/ : /English wording/);
+    assert.ok(answer.instructions.includes(`${languageNames[language]} wording`));
     assert.doesNotMatch(answer.instructions, /select only a reviewed/);
     assert.deepEqual(answer.output_modalities, ['text']);
     const hint = { ...question, text: 'No me digas la respuesta, dame una pista' };

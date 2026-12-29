@@ -1,4 +1,4 @@
-import type { LearningLanguage } from '../../src/contracts';
+import { isLearningLanguage, type LearningLanguage } from '../../src/contracts';
 import type { FeedbackJobRef } from '../../src/contracts/feedback';
 import type { CallSegmentRef } from '../../src/contracts/session';
 import type { FeedbackPolicy, SessionEvidence } from './coordinator';
@@ -58,7 +58,7 @@ function project(raw: unknown, claim: FeedbackJobRef): ClosedFeedbackEvidence | 
   if (!object(raw.claim) || !keys(raw.claim, ['sessionId', 'jobId', 'claimToken']) ||
       raw.claim.sessionId !== claim.sessionId || raw.claim.jobId !== claim.jobId || raw.claim.claimToken !== claim.claimToken) return null;
   if (!object(raw.session) || !keys(raw.session, ['sessionId', 'status', 'revision', ...(raw.session.language === undefined ? [] : ['language'])]) ||
-      raw.session.language !== undefined && raw.session.language !== 'en' && raw.session.language !== 'fr' ||
+      raw.session.language !== undefined && !isLearningLanguage(raw.session.language) ||
       raw.session.sessionId !== claim.sessionId || raw.session.status !== 'closed' || !revision(raw.session.revision) ||
       raw.closedRevision !== raw.session.revision) return null;
   if (!Array.isArray(raw.segments) || !raw.segments.length || !Array.isArray(raw.observations) || !raw.observations.length) return null;
@@ -87,7 +87,7 @@ function project(raw: unknown, claim: FeedbackJobRef): ClosedFeedbackEvidence | 
       segmentId: observation.segmentId, activity: observation.activity as FeedbackActivity, outcome: observation.outcome as FeedbackOutcome });
   }
   return { claim: { ...claim }, session: { sessionId: claim.sessionId, status: 'closed', revision: raw.session.revision,
-      ...(raw.session.language === 'fr' ? { language: 'fr' as const } : {}) },
+      ...(raw.session.language && raw.session.language !== 'en' ? { language: raw.session.language } : {}) },
     closedRevision: raw.session.revision, segments, observations };
 }
 
@@ -98,10 +98,11 @@ function comments(observations: readonly FeedbackObservation[], maximum: number,
   for (const { activity, outcome } of observations) {
     const label = labels[activity];
     const spanish = spanishLabels[activity];
-    const text = language === 'fr' ? (outcome === 'accepted'
-      ? `Tu práctica de francés en ${spanish} incluye respuestas aceptadas. Sigue avanzando con ese trabajo.`
-      : outcome === 'incorrect' ? `Algunas respuestas de francés en ${spanish} necesitaron corrección. Repasa este aspecto en tu próxima práctica.`
-      : `Algunas respuestas de francés en ${spanish} siguen siendo inciertas. Revísalas con tu tutor.`)
+    const subject = language === 'pt' ? 'portugués' : 'francés';
+    const text = language !== 'en' ? (outcome === 'accepted'
+      ? `Tu práctica de ${subject} en ${spanish} incluye respuestas aceptadas. Sigue avanzando con ese trabajo.`
+      : outcome === 'incorrect' ? `Algunas respuestas de ${subject} en ${spanish} necesitaron corrección. Repasa este aspecto en tu próxima práctica.`
+      : `Algunas respuestas de ${subject} en ${spanish} siguen siendo inciertas. Revísalas con tu tutor.`)
       : outcome === 'accepted' ? `Your practice in ${label} includes accepted responses. Keep building on this work.`
       : outcome === 'incorrect' ? `Some responses in your ${label} practice needed correction. Review this area in your next practice.`
       : `Some responses in your ${label} practice remain uncertain. Revisit this area with your tutor.`;
@@ -125,7 +126,7 @@ export function createFeedbackPolicy(reader: FeedbackEvidenceReader, options: { 
       const snapshot: SessionEvidence<QualitativeEvidence> = Object.freeze({
         sessionId: claim.sessionId,
         segments: Object.freeze(evidence.segments.map(({ sessionId, segmentId, connectionEpoch }) => Object.freeze({ sessionId, segmentId, connectionEpoch }))),
-        value: Object.freeze({ ...(evidence.session.language === 'fr' ? { language: 'fr' as const } : {}), observations: Object.freeze(evidence.observations.map(item => Object.freeze(item))), allowedComments: Object.freeze(allowedComments) }),
+        value: Object.freeze({ ...(evidence.session.language && evidence.session.language !== 'en' ? { language: evidence.session.language } : {}), observations: Object.freeze(evidence.observations.map(item => Object.freeze(item))), allowedComments: Object.freeze(allowedComments) }),
       });
       return { status: 'sufficient', snapshot };
     },

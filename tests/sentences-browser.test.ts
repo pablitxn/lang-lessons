@@ -9,7 +9,8 @@ test('sentence feature browser flow preserves controller stages, alternatives, n
   skip: process.env.SENTENCES_BROWSER !== '1', timeout: 90000,
 }, async () => {
   const { chromium } = createRequire(import.meta.url)('playwright');
-  const port = 5196;
+  const port = Number(process.env.SENTENCES_BROWSER_PORT ?? 5196);
+  assert.ok(Number.isInteger(port) && port > 1023 && port <= 65535);
   const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'pipe'] });
   let logs = ''; server.stdout.on('data', chunk => { logs += String(chunk); }); server.stderr.on('data', chunk => { logs += String(chunk); });
   let browser: any;

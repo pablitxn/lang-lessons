@@ -1,5 +1,6 @@
-import type { LearningLanguage } from '../../contracts';
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react';
+import { languageTags, type LearningLanguage } from '../../contracts';
+import { copyFor } from '../../ui/course-copy';
 import { Icon } from '../../ui/Icon';
 import { LoadingStatus } from '../../ui/LoadingStatus';
 import { Notice } from '../../ui/Notice';
@@ -15,7 +16,7 @@ export function PictureCue({ image, imageRef, information, navigation, onHoldCha
   navigation: ReactNode;
   onHoldChange: (id: string, held: boolean) => void;
 }) {
-  const text = (en: string, fr: string) => language === 'fr' ? fr : en;
+  const text = copyFor(language);
   const id = useId();
   const { frameProps, hide } = useCueNavigation<HTMLElement>();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -53,21 +54,21 @@ export function PictureCue({ image, imageRef, information, navigation, onHoldCha
   return <>
     <div className="ll-cue verbs-picture-cue">
       <figure className="verbs-picture-frame" {...(photo === 'failed' ? { 'data-unavailable': true } : frameProps)}>
-        {photo === 'loading' && <LoadingStatus>{text('Loading picture…', 'Chargement de l’image…')}</LoadingStatus>}
-        {photo === 'failed' ? <Notice className="verbs-picture-unavailable" title={text('The picture didn’t load. Use this clue instead.', 'L’image n’a pas pu être chargée. Utilise cet indice.')}>
-          {language === 'fr' ? <span lang="fr">{information}</span> : <span lang="es">{image.alt}</span>}
+        {photo === 'loading' && <LoadingStatus>{text('Loading picture…', 'Chargement de l’image…', 'Carregando imagem…')}</LoadingStatus>}
+        {photo === 'failed' ? <Notice className="verbs-picture-unavailable" title={text('The picture didn’t load. Use this clue instead.', 'L’image n’a pas pu être chargée. Utilise cet indice.', 'A imagem não carregou. Use esta pista.')}>
+          {language !== 'en' ? <span lang={languageTags[language]}>{information}</span> : <span lang="es">{image.alt}</span>}
         </Notice>
-          : <img ref={imageRef} className="verbs-picture" fetchPriority="high" src={image.src} alt={image.alt} lang={language === 'fr' ? 'es' : 'en'}
+          : <img ref={imageRef} className="verbs-picture" fetchPriority="high" src={image.src} alt={image.alt} lang={language === 'en' ? 'en' : 'es'}
               onLoad={() => setPhoto('ready')} onError={() => setPhoto('failed')} />}
         {photo === 'ready' && <button type="button" ref={trigger} className="verbs-photo-button verbs-expand"
-          aria-label={text('Expand picture', 'Agrandir l’image')} aria-haspopup="dialog" aria-expanded={open} aria-controls={id} onClick={expand}>
+          aria-label={text('Expand picture', 'Agrandir l’image', 'Ampliar imagem')} aria-haspopup="dialog" aria-expanded={open} aria-controls={id} onClick={expand}>
           <Icon name="expand" size={20} />
         </button>}
-        <figcaption><PictureInfo language={language} label={text('Picture information', 'Informations sur l’image')} text={information} holdId={`${id}-info`} onHoldChange={onHoldChange} /></figcaption>
+        <figcaption><PictureInfo language={language} label={text('Picture information', 'Informations sur l’image', 'Informações da imagem')} text={information} holdId={`${id}-info`} onHoldChange={onHoldChange} /></figcaption>
         {navigation}
       </figure>
     </div>
-    <dialog ref={dialog} id={id} className="verbs-picture-dialog" aria-label={text('Expanded picture', 'Image agrandie')}
+    <dialog ref={dialog} id={id} className="verbs-picture-dialog" aria-label={text('Expanded picture', 'Image agrandie', 'Imagem ampliada')}
       onCancel={event => { event.preventDefault(); close(); }}
       onKeyDown={event => {
         if (event.key === 'Tab') {
@@ -78,10 +79,10 @@ export function PictureCue({ image, imageRef, information, navigation, onHoldCha
       }}
       onClick={event => { if (event.target === event.currentTarget) close(); }}>
       {open && <>
-        <button type="button" className="verbs-photo-button verbs-picture-close" aria-label={text('Close expanded picture', 'Fermer l’image agrandie')} onClick={close} autoFocus>
+        <button type="button" className="verbs-photo-button verbs-picture-close" aria-label={text('Close expanded picture', 'Fermer l’image agrandie', 'Fechar imagem ampliada')} onClick={close} autoFocus>
           <Icon name="close" size={20} />
         </button>
-        <img src={image.src} alt={image.alt} lang={language === 'fr' ? 'es' : 'en'} />
+        <img src={image.src} alt={image.alt} lang={language === 'en' ? 'en' : 'es'} />
       </>}
     </dialog>
   </>;

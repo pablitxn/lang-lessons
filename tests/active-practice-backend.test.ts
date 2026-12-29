@@ -52,7 +52,7 @@ async function fixture(includeLanguage = true) {
   await guard.query("SELECT pg_advisory_lock(hashtextextended('p2-disposable-fixture',0))");
   const schema = `active_${randomUUID().replaceAll('-', '')}`; await admin.query(`CREATE SCHEMA ${schema}`);
   const pool = new Pool({ connectionString: database, options: `-c search_path=${schema}` });
-  for (const name of ['p2-learning', 'p2-day-projection', 'p2-usage', 'p2-call-history', 'active-practice', 'practice-reentry', ...(includeLanguage ? ['learning-language', 'french-situations'] : [])]) await pool.query(await readFile(new URL(`../server/data/migrations/${name}.sql`, import.meta.url), 'utf8'));
+  for (const name of ['p2-learning', 'p2-day-projection', 'p2-usage', 'p2-call-history', 'active-practice', 'practice-reentry', ...(includeLanguage ? ['learning-language', 'french-situations', 'portuguese'] : [])]) await pool.query(await readFile(new URL(`../server/data/migrations/${name}.sql`, import.meta.url), 'utf8'));
   await pool.query(await readFile(new URL('../server/broker/receipts.sql', import.meta.url), 'utf8'));
   await pool.query("INSERT INTO learning_users(id,role) VALUES ('alice','student'),('bob','student'),('professor','professor')");
   const active = createActivePracticeRepository(pool, policy);
@@ -82,28 +82,29 @@ test('course readings require practice access and cannot overlap an outstanding 
   } finally { await f.cleanup(); }
 });
 
-test('French situations reenter the same open session without permission to start a graded call', isolated, async () => {
+for (const language of ['fr', 'pt'] as const) test(`${language} situations reenter the same open session without permission to start a graded call`, isolated, async () => {
   const f = await fixture();
   try {
-    const input = { mode: 'situations', language: 'fr', operationId: randomUUID() } as const;
+    const input = { mode: 'situations', language, operationId: randomUUID() } as const;
     const first = await f.active.enter(alice, input, true);
     assert.ok(first.writtenStreamId);
     assert.equal(first.session.mode, 'situations');
-    assert.equal(first.session.language, 'fr');
+    assert.equal(first.session.language, language);
     assert.equal(first.callState, 'none');
     const { sessionId, revision } = first.session;
-    await f.broker.authorizeSituationSpeech!(alice, sessionId);
-    await assert.rejects(f.broker.authorizeSituationSpeech!({ userId: 'bob' }, sessionId), { code: 'not-found' });
-    await assert.rejects(f.broker.authorizeSituationSpeech!({ userId: 'professor' }, sessionId), { code: 'forbidden' });
+    await f.broker.authorizeSituationSpeech!(alice, sessionId, language);
+    await assert.rejects(f.broker.authorizeSituationSpeech!(alice, sessionId, language === 'pt' ? 'fr' : 'pt'), { code: 'not-found' });
+    await assert.rejects(f.broker.authorizeSituationSpeech!({ userId: 'bob' }, sessionId, language), { code: 'not-found' });
+    await assert.rejects(f.broker.authorizeSituationSpeech!({ userId: 'professor' }, sessionId, language), { code: 'forbidden' });
     await assert.rejects(f.repository.commands.startCall({ sessionId, expectedRevision: revision, operationId: randomUUID() }), /invalid-input/);
     await assert.rejects(async () => f.enter('situations'), /invalid-input/);
     await assert.rejects(async () => f.repository.commands.create({ ...input, operationId: randomUUID(), language: 'en' }), /invalid-input/);
     await assert.rejects(f.pool.query("UPDATE learning_sessions SET language='en' WHERE id=$1", [sessionId]), /learning_sessions_mode_check/);
     const switched = await f.enter('sentence');
-    await assert.rejects(f.broker.authorizeSituationSpeech!(alice, sessionId), { code: 'conflict' });
-    await assert.rejects(f.broker.authorizeSituationSpeech!(alice, switched.session.sessionId), { code: 'not-found' });
+    await assert.rejects(f.broker.authorizeSituationSpeech!(alice, sessionId, language), { code: 'conflict' });
+    await assert.rejects(f.broker.authorizeSituationSpeech!(alice, switched.session.sessionId, language), { code: 'not-found' });
     const again = await f.active.enter(alice, { ...input, operationId: randomUUID() });
-    await f.broker.authorizeSituationSpeech!(alice, sessionId);
+    await f.broker.authorizeSituationSpeech!(alice, sessionId, language);
     assert.equal(again.session.sessionId, sessionId);
     assert.equal(again.session.revision, revision);
   } finally { await f.cleanup(); }
@@ -517,29 +518,54 @@ test('language migration preserves English records and rejects unsupported persi
   } finally { await f.cleanup(); }
 });
 
-test('French practice partitions all modes, preserves English progress, and rejects cross-language replay and obligations', isolated, async () => {
+test('the Portuguese migration leaves existing English sessions and French conversations intact', isolated, async () => {
+  const f = await fixture(false);
+  try {
+    for (const migration of ['learning-language', 'french-situations']) {
+      await f.pool.query(await readFile(new URL(`../server/data/migrations/${migration}.sql`, import.meta.url), 'utf8'));
+    }
+    const original = await f.enter('verb-image');
+    const french = await f.active.enter(alice, { mode: 'situations', language: 'fr', operationId: randomUUID() });
+    const sessions = async () => (await f.pool.query('SELECT * FROM learning_sessions ORDER BY id')).rows;
+    const before = await sessions();
+    await f.pool.query(await readFile(new URL('../server/data/migrations/portuguese.sql', import.meta.url), 'utf8'));
+    assert.deepEqual(await sessions(), before);
+    assert.deepEqual(await f.active.readCurrent(alice), french);
+    const pt = await f.active.enter(alice, { mode: 'situations', language: 'pt', operationId: randomUUID() });
+    assert.notEqual(pt.session.sessionId, french.session.sessionId);
+    for (const language of ['en', 'pt-BR', 'xx']) {
+      await assert.rejects(f.pool.query('UPDATE learning_sessions SET language=$1 WHERE id=$2',
+        [language, pt.session.sessionId]), /check constraint/);
+    }
+    assert.equal((await f.enter('verb-image')).session.sessionId, original.session.sessionId);
+    assert.equal((await f.active.enter(alice, { mode: 'situations', language: 'fr', operationId: randomUUID() })).session.sessionId,
+      french.session.sessionId);
+  } finally { await f.cleanup(); }
+});
+
+test('Multilingual practice partitions all modes, preserves English progress, and rejects cross-language replay and obligations', isolated, async () => {
   const f = await fixture();
   try {
     const ids = new Map<string, string>();
-    for (const language of ['en', 'fr'] as const) for (const mode of ['verb-image', 'verb-visible', 'sentence'] as const) {
+    for (const language of ['en', 'fr', 'pt'] as const) for (const mode of ['verb-image', 'verb-visible', 'sentence'] as const) {
       const entries = await Promise.all(Array.from({ length: 4 }, () => f.active.enter(alice, { mode, language, operationId: randomUUID() })));
       assert.equal(new Set(entries.map(entry => entry.session.sessionId)).size, 1);
       const session = entries[0]!.session;
       assert.equal(session.language ?? 'en', language); ids.set(`${language}:${mode}`, session.sessionId);
       await f.repository.registerInstance({ sessionId: session.sessionId, exerciseId: `${language}-${mode}`, generation: 0 });
       const event: PracticeEvent = { schemaVersion: 1, eventId: 'written', kind: 'attempt-result', source: 'typed', trust: 'client-reported', result: 'accepted',
-        ref: { sessionId: session.sessionId, exerciseId: `${language}-${mode}`, generation: 0, obligation: mode === 'sentence' ? 'written:translation' : language === 'fr' ? 'spelling:present' : 'spelling:past', attemptId: 'draft', revision: 1 } };
+        ref: { sessionId: session.sessionId, exerciseId: `${language}-${mode}`, generation: 0, obligation: mode === 'sentence' ? 'written:translation' : language !== 'en' ? 'spelling:present' : 'spelling:past', attemptId: 'draft', revision: 1 } };
       assert.equal((await f.repository.submit(session.sessionId, [event])).status, 'committed');
-      const wrong = { ...event, eventId: 'wrong-language', ref: { ...event.ref, revision: 2, obligation: language === 'fr' ? 'spelling:past' as const : 'spelling:present' as const } };
+      const wrong = { ...event, eventId: 'wrong-language', ref: { ...event.ref, revision: 2, obligation: language !== 'en' ? 'spelling:past' as const : 'spelling:present' as const } };
       assert.equal((await f.repository.submit(session.sessionId, [wrong])).status, 'rejected');
     }
-    assert.equal(new Set(ids.values()).size, 6);
-    for (let visit = 0; visit < 3; visit++) for (const language of ['en', 'fr'] as const) for (const mode of ['verb-image', 'verb-visible', 'sentence'] as const) {
+    assert.equal(new Set(ids.values()).size, 9);
+    for (let visit = 0; visit < 3; visit++) for (const language of ['en', 'fr', 'pt'] as const) for (const mode of ['verb-image', 'verb-visible', 'sentence'] as const) {
       const entry = await f.active.enter(alice, { mode, language, operationId: randomUUID() });
       assert.equal(entry.session.sessionId, ids.get(`${language}:${mode}`));
     }
-    assert.equal((await f.pool.query('SELECT * FROM learning_sessions')).rowCount, 6);
-    assert.equal((await f.pool.query('SELECT * FROM learning_events')).rowCount, 6);
+    assert.equal((await f.pool.query('SELECT * FROM learning_sessions')).rowCount, 9);
+    assert.equal((await f.pool.query('SELECT * FROM learning_events')).rowCount, 9);
     assert.equal((await f.pool.query('SELECT * FROM learning_active_practice')).rowCount, 1);
     const english = await f.active.enter(alice, { mode: 'sentence', language: 'en', operationId: 'same-key' });
     await assert.rejects(f.active.enter(alice, { mode: 'sentence', language: 'fr', operationId: 'same-key' }), /conflict/);
@@ -548,20 +574,20 @@ test('French practice partitions all modes, preserves English progress, and reje
   } finally { await f.cleanup(); }
 });
 
-test('French calls and written hints bind to canonical language and block an active-call language switch', isolated, async () => {
+for (const language of ['fr', 'pt'] as const) test(`${language} calls and written hints bind to canonical language and block an active-call language switch`, isolated, async () => {
   const f = await fixture();
   try {
-    const entry = await f.active.enter(alice, { mode: 'sentence', language: 'fr', operationId: 'french' });
+    const entry = await f.active.enter(alice, { mode: 'sentence', language, operationId: 'enter' });
     assert.ok(f.broker.authorizeSentenceHint);
-    await f.broker.authorizeSentenceHint(alice, entry.session.sessionId, 'fr');
+    await f.broker.authorizeSentenceHint(alice, entry.session.sessionId, language);
     await assert.rejects(f.broker.authorizeSentenceHint(alice, entry.session.sessionId, 'en'), /conflict/);
-    await assert.rejects(f.broker.authorizeSentenceHint({ userId: 'bob' }, entry.session.sessionId, 'fr'), /not-found/);
-    const started = await f.repository.commands.startCall({ sessionId: entry.session.sessionId, expectedRevision: entry.session.revision, operationId: 'fr-call' });
-    const binding = await f.broker.reserve(alice, started.segment, 'fr-fixture-token');
-    assert.equal(binding.language, 'fr');
+    await assert.rejects(f.broker.authorizeSentenceHint({ userId: 'bob' }, entry.session.sessionId, language), /not-found/);
+    const started = await f.repository.commands.startCall({ sessionId: entry.session.sessionId, expectedRevision: entry.session.revision, operationId: 'start-call' });
+    const binding = await f.broker.reserve(alice, started.segment, 'fixture-token');
+    assert.equal(binding.language, language);
     await assert.rejects(f.active.enter(alice, { mode: 'sentence', language: 'en', operationId: 'blocked' }), /conflict/);
     await f.broker.ended(binding);
     await f.active.enter(alice, { mode: 'sentence', language: 'en', operationId: 'english' });
-    await assert.rejects(f.broker.authorizeSentenceHint(alice, entry.session.sessionId, 'fr'), /conflict/);
+    await assert.rejects(f.broker.authorizeSentenceHint(alice, entry.session.sessionId, language), /conflict/);
   } finally { await f.cleanup(); }
 });

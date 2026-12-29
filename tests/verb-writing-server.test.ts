@@ -331,3 +331,23 @@ test('the deadline cancels a stalled provider stream and exposes only a generic 
   assert.equal(status, 504); assert.equal(cancelled, true);
   assert.deepEqual(JSON.parse(result), { error: 'No pudimos corregir la frase. Intentá de nuevo.' });
 });
+
+test('Portuguese writing checks the authoritative verb and session before coaching in Brazilian Portuguese', async t => {
+  let authorized = false;
+  const app = await server(t, async (_url, init) => {
+    assert.ok(authorized);
+    const request = JSON.parse(String(init?.body));
+    const data = JSON.parse(request.input[0].content[0].text);
+    assert.equal(data.targetLanguage, 'Brazilian Portuguese');
+    assert.match(request.instructions, /crase/);
+    assert.equal(data.currentVerb, 'fazer');
+    assert.deepEqual(data.forms, { infinitive: ['fazer'], present: ['faço'], participle: ['feito'] });
+    assert.equal(data.learnerDraft, 'Eu faço café.');
+    return Response.json(envelope({ status: 'correct', correctedSentence: null, explanation: 'Faço concuerda con eu.' }));
+  }, config, async (_identity, language) => { assert.equal(language, 'pt'); authorized = true; });
+  const practice = { ...body, verbId: 'pt-fazer', draft: 'Eu faço café.' };
+  assert.equal((await app.post({ ...practice, language: 'fr' })).status, 400);
+  assert.equal(authorized, false);
+  assert.equal((await app.post(practice)).status, 200);
+  assert.ok(authorized);
+});

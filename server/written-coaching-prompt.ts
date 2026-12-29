@@ -1,4 +1,5 @@
-import { MAX_WRITTEN_COACHING_LENGTH, MAX_WRITTEN_COACHING_FEEDBACK_LENGTH, parseWrittenCoachingFeedback, type WrittenCoachingFeedback } from '../src/contracts';
+import { portugueseUsage } from '../src/voice/portuguese-rubric';
+import { type LearningLanguage, MAX_WRITTEN_COACHING_LENGTH, MAX_WRITTEN_COACHING_FEEDBACK_LENGTH, parseWrittenCoachingFeedback, type WrittenCoachingFeedback } from '../src/contracts';
 
 export type WrittenCoachingMode = 'verb-example' | 'sentence-example';
 
@@ -17,8 +18,10 @@ const scopeInstructions: Record<WrittenCoachingMode, string> = {
   'sentence-example': `This is free example writing, not a translation or paraphrase assessment. optionalInspiration is only optional inspiration. The learner may choose any topic, meaning, participants and tense; do not require the meaning, topic or tense of that inspiration. A grammatical example with a completely different meaning is correct if its spelling, punctuation and capitalization are also correct. Do not return off-topic in this mode. If the draft cannot be understood as an example in targetLanguage, use uncertain and invite clarification.`,
 };
 
-export function writtenCoachingInstructions(mode: WrittenCoachingMode): string {
-  return `${commonInstructions}\n${scopeInstructions[mode]}`;
+export function writtenCoachingInstructions(mode: WrittenCoachingMode, language: LearningLanguage = 'en'): string {
+  const course = language === 'pt'
+    ? '\nCheck Brazilian Portuguese spelling, crase, contractions and agreement with você and a gente. ' + portugueseUsage : '';
+  return `${commonInstructions}\n${scopeInstructions[mode]}${course}`;
 }
 
 /** One response shape keeps the two optional writing exercises aligned. */

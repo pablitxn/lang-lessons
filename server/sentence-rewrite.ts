@@ -1,7 +1,9 @@
+import {
+  languageNames, MAX_WRITTEN_COACHING_LENGTH, type ExerciseIdentity, type LearningLanguage,
+  type WrittenCoachingFeedback, type SentenceRewriteRequest,
+} from '../src/contracts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ALL_SENTENCES } from '../src/content';
-import { MAX_WRITTEN_COACHING_LENGTH,
-  type ExerciseIdentity, type LearningLanguage, type WrittenCoachingFeedback, type SentenceRewriteRequest } from '../src/contracts';
 import { writtenCoachingInstructions, WRITTEN_COACHING_RESPONSE_FORMAT, parseWrittenCoachingResult } from './written-coaching-prompt';
 
 export interface SentenceRewriteConfig { apiKey: string; model: string; allowedOrigins: readonly string[] }
@@ -12,7 +14,6 @@ const MAX_CONCURRENT = 2;
 const REQUESTS_PER_MINUTE = 12;
 const sentences = new Map(ALL_SENTENCES.map(sentence => [sentence.id, sentence]));
 const unavailable = 'No pudimos corregir la frase. Intentá de nuevo.';
-const instructions = writtenCoachingInstructions('sentence-example');
 
 class RequestFailure extends Error { constructor(readonly status: number) { super('Sentence rewriting request failed.'); } }
 function record(value: unknown): value is Record<string, unknown> {
@@ -137,9 +138,9 @@ export function createSentenceRewriteHandler(config: SentenceRewriteConfig, fetc
       recent.push(Date.now());
       const upstream = await fetcher('https://api.openai.com/v1/responses', {
         method: 'POST', headers: { Authorization: `Bearer ${config.apiKey}`, 'Content-Type': 'application/json' }, signal: controller.signal,
-        body: JSON.stringify({ model: config.model, reasoning: { effort: 'none' }, store: false, max_output_tokens: 700, instructions,
+        body: JSON.stringify({ model: config.model, reasoning: { effort: 'none' }, store: false, max_output_tokens: 700, instructions: writtenCoachingInstructions('sentence-example', language),
           input: [{ role: 'user', content: [{ type: 'input_text', text: JSON.stringify({
-            targetLanguage: language === 'fr' ? 'French' : 'English', baseLanguage: 'Spanish',
+            targetLanguage: languageNames[language], baseLanguage: 'Spanish',
             optionalInspiration: sentence.spanish,
             learnerDraft: body.draft,
           }) }] }],

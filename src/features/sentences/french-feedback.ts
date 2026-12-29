@@ -2,13 +2,8 @@ import type { SentenceEntry } from '../../contracts';
 import { sentenceWords } from './sentence-words';
 import { compareWrittenTranslation } from './written-comparison';
 
-export interface FrenchNote {
-  start: number;
-  text: string;
-  correction?: string;
-  hint: string;
-  starter?: boolean;
-}
+import type { PassageNote as FrenchNote } from './passage-note';
+export type { PassageNote as FrenchNote } from './passage-note';
 
 const withoutAccents = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '');
 const articles = new Map([['un', 'une'], ['une', 'un'], ['le', 'la'], ['la', 'le']]);

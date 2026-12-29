@@ -1,19 +1,7 @@
 import dictionary from '../../../content/fr/sentence-dictionary.json' with { type: 'json' };
 
-interface Sense {
-  domain?: string;
-  definition: string;
-  example: string;
-  spanish: string;
-}
-
-export interface FrenchEntry {
-  lemma: string;
-  kind: string;
-  plural?: string;
-  forms?: readonly string[];
-  senses: readonly Sense[];
-}
+import type { WordEntry } from './course-glossary';
+export type FrenchEntry = WordEntry;
 
 const entries: FrenchEntry[] = Object.entries(dictionary).map(([lemma, entry]) => ({ lemma, ...entry }));
 const byForm = new Map<string, FrenchEntry>();

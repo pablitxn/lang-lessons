@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import type { LearningLanguage } from '../../contracts';
+import { languageTags, type LearningLanguage } from '../../contracts';
+import { copyFor } from '../../ui/course-copy';
 import { verbLevels, type VerbFilter } from '../../foundation/verb-levels';
 import { createVerbLevels, levelCounts } from '../../platform/verb-levels';
 import { Icon } from '../../ui/Icon';
@@ -7,6 +8,7 @@ import './levels.css';
 
 export const filters = [...verbLevels, 'unrated'] as const;
 export const levelLabels = {
+  pt: { learn: 'Aprender', review: 'Revisar', known: 'Já sei', unrated: 'Sem avaliação', all: 'Todos os verbos', title: 'Meu nível' },
   fr: { learn: 'À apprendre', review: 'À revoir', known: 'Acquis', unrated: 'Non évalués', all: 'Tous les verbes', title: 'Mon niveau' },
   en: { learn: 'To learn', review: 'Review', known: 'Got it', unrated: 'Not rated', all: 'All verbs', title: 'My level' },
 };
@@ -40,10 +42,10 @@ export function useVerbLevels() {
 }
 
 export function LevelRetry({ language, retry }: { language: LearningLanguage; retry(): void }) {
-  const fr = language === 'fr';
+  const text = copyFor(language);
   return <div role="alert" className="verb-level-error">
-    {fr ? 'Impossible de charger tes niveaux.' : 'Couldn’t load your levels.'}
-    <button type="button" onClick={retry}>{fr ? 'Réessayer' : 'Try again'}</button>
+    {text('Couldn’t load your levels.', 'Impossible de charger tes niveaux.', 'Não foi possível carregar seus níveis.')}
+    <button type="button" onClick={retry}>{text('Try again', 'Réessayer', 'Tentar novamente')}</button>
   </div>;
 }
 
@@ -54,14 +56,14 @@ export function VerbLevelBadge({ verbId, lemma, language, levels }: {
 }) {
   const { snapshot, store } = levels;
   const labels = levelLabels[language];
-  const fr = language === 'fr';
+  const text = copyFor(language);
   const selected = snapshot.ratings.get(verbId)?.level ?? 'unrated';
   const status = snapshot.changes.get(verbId);
   const busy = !snapshot.totals || status === 'saving';
-  const unrated = fr ? 'Non évalué' : labels.unrated;
-  return <div className="verb-level-control" lang={language}>
+  const unrated = language === 'fr' ? 'Non évalué' : labels.unrated;
+  return <div className="verb-level-control" lang={languageTags[language]}>
     <label className="verb-level-badge" data-level={selected} aria-busy={busy}
-      title={fr ? 'Modifier mon niveau' : 'Change my level'}>
+      title={text('Change my level', 'Modifier mon niveau', 'Alterar meu nível')}>
       <span className="verb-level-face" aria-hidden="true">
         <span className="verb-level-dot" />
         {selected === 'unrated' ? unrated : labels[selected]}
@@ -77,8 +79,8 @@ export function VerbLevelBadge({ verbId, lemma, language, levels }: {
         {verbLevels.map(level => <option key={level} value={level}>{labels[level]}</option>)}
       </select>
     </label>
-    {status === 'failed' && <span role="alert">{fr ? 'Enregistrement non confirmé. Vérifie ton choix.' : 'Save not confirmed. Check your choice.'}</span>}
-    {status === 'conflict' && <span role="status">{fr ? 'Niveau modifié ailleurs. Le dernier choix est affiché.' : 'Level changed elsewhere. Showing your latest choice.'}</span>}
+    {status === 'failed' && <span role="alert">{text('Save not confirmed. Check your choice.', 'Enregistrement non confirmé. Vérifie ton choix.', 'Não foi possível confirmar a gravação. Confira sua escolha.')}</span>}
+    {status === 'conflict' && <span role="status">{text('Level changed elsewhere. Showing your latest choice.', 'Niveau modifié ailleurs. Le dernier choix est affiché.', 'O nível mudou em outro dispositivo. Você está vendo a opção mais recente.')}</span>}
   </div>;
 }
 
@@ -92,13 +94,12 @@ export function VerbOverview({ language, onFilter }: { language: LearningLanguag
   const counts = levelCounts(snapshot, language);
   const rated = total - counts.unrated;
   const labels = levelLabels[language];
-  return <section className="verb-overview" lang={language}>
+  return <section className="verb-overview" lang={languageTags[language]}>
     <div className="verb-overview-title">
-      <h4>{language === 'fr' ? 'Mes verbes' : 'My verbs'}</h4>
-      <span>{language === 'fr' ? `${rated} évalué${rated > 1 ? 's' : ''} sur ${total}` : `${rated} of ${total} rated`}</span>
+      <h4>{copyFor(language)('My verbs', 'Mes verbes', 'Meus verbos')}</h4>
+      <span>{language === 'pt' ? `${rated} de ${total} com avaliação` : language === 'fr' ? `${rated} évalué${rated > 1 ? 's' : ''} sur ${total}` : `${rated} of ${total} rated`}</span>
     </div>
-    {!rated && <p>{language === 'fr' ? 'Choisis ton niveau sur la fiche d’un verbe dans Ressources.'
-      : 'Choose your level on a verb page in Resources.'}</p>}
+    {!rated && <p>{copyFor(language)('Choose your level on a verb page in Resources.', 'Choisis ton niveau sur la fiche d’un verbe dans Ressources.', 'Escolha seu nível na ficha de um verbo em Recursos.')}</p>}
     <div className="verb-meter" aria-hidden="true">
       {filters.map(level => counts[level] > 0 && <span key={level} data-level={level} style={{ flex: counts[level] }} />)}
     </div>

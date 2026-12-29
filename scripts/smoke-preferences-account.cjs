@@ -132,7 +132,7 @@ const pause = milliseconds => new Promise(resolve => setTimeout(resolve, millise
     await a.page.getByRole('switch', linked).uncheck();
     await a.page.getByLabel('Tutor voice', { exact: true }).selectOption('halo');
     await a.page.getByLabel('Words and examples', { exact: true }).selectOption('sillage');
-    await a.page.getByLabel('French situations', { exact: true }).selectOption('brise');
+    await a.page.getByLabel('Situation dialogues', { exact: true }).selectOption('brise');
     await a.page.getByLabel('Read aloud', { exact: true }).selectOption('slow');
     await a.page.getByRole('switch', linked).check();
     const expected = { theme: 'system', difficulty: { grammar: 2, vocabulary: 3 }, sentenceTense: 'past-perfect', helpEnabled: false, untimedHelp: true,
@@ -160,7 +160,7 @@ const pause = milliseconds => new Promise(resolve => setTimeout(resolve, millise
     assert.equal(await b.page.getByRole('switch', linked).isChecked(), true);
     await b.page.getByRole('switch', linked).uncheck();
     assert.equal(await b.page.getByLabel('Words and examples', { exact: true }).inputValue(), 'sillage');
-    assert.equal(await b.page.getByLabel('French situations', { exact: true }).inputValue(), 'brise');
+    assert.equal(await b.page.getByLabel('Situation dialogues', { exact: true }).inputValue(), 'brise');
     expected.oneVoice = false;
     await settled(b.context, b.page, expected);
     await b.page.getByRole('button', { name: 'Appearance', exact: true }).click();

@@ -1,5 +1,5 @@
 import { alignGraphemes } from '../../assessment/spelling';
-import type { LearningLanguage, SentenceEntry, WrittenTranslationReview } from '../../contracts';
+import { contentLanguage, type LearningLanguage, type SentenceEntry, type WrittenTranslationReview } from '../../contracts';
 
 /** UTF-16 code units, matching the native input maxLength attribute. */
 export const MAX_WRITTEN_TRANSLATION_LENGTH = 1000;
@@ -54,9 +54,9 @@ function normalize(text: string, language: LearningLanguage) {
   while (units[0]?.value === ' ') units.shift();
   while (units.at(-1)?.value === ' ' || /^[.!?]$/u.test(units.at(-1)?.value ?? '')) units.pop();
 
-  // French elisions are grammatical forms, not English auxiliary contractions.
+  // Expand auxiliary contractions only for English.
   // Keep accents significant while normalizing Unicode and typographic apostrophes.
-  if (language === 'fr') return { graphemes, units };
+  if (language !== 'en') return { graphemes, units };
   const expanded: Unit[] = [];
   for (let start = 0; start < units.length;) {
     if (!/^[a-z']$/u.test(units[start]!.value)) { expanded.push(units[start++]!); continue; }
@@ -84,7 +84,7 @@ function latinKey(text: string, language: LearningLanguage): string {
   let end = key.length;
   while (end && ' .!?'.includes(key[end - 1]!)) end--;
   key = key.slice(0, end);
-  if (language === 'fr' || (!key.includes("'") && !key.includes('cannot'))) return key;
+  if (language !== 'en' || (!key.includes("'") && !key.includes('cannot'))) return key;
   return key.replace(/[a-z']+/gu, word => Object.hasOwn(contractions, word) ? contractions[word]! : word);
 }
 
@@ -135,7 +135,7 @@ export function reviewedFeedbackSegments(result: WrittenComparisonResult, review
 /** Practice only needs the authored match. Detailed comparisons also locate the nearest reference. */
 export function compareWrittenTranslation(
   text: string, alternatives: SentenceEntry['alternatives'],
-  language: LearningLanguage = alternatives.some(item => item.tense.startsWith('fr-')) ? 'fr' : 'en',
+  language: LearningLanguage = contentLanguage(alternatives[0]?.tense ?? ''),
   detail: 'alignment' | 'verdict' = 'alignment',
 ): WrittenComparisonResult {
   if (!text) return { submittedText: text, segments: [], status: 'empty' };
@@ -156,9 +156,10 @@ export function compareWrittenTranslation(
       const target = splitGraphemes(key);
       if (target.length !== segmented.units.length || !segmented.units.every((unit, i) => unit.value === target[i])) continue;
     }
-    // In a direct, subject-first French question, punctuation alone can
-    // distinguish the question from an otherwise identical assertion.
-    if (language === 'fr' && /^(?:tu|vous)\s.+\?$/iu.test(alternative.text.trim()) && !text.trimEnd().endsWith('?')) {
+    // A yes/no question can have the same word order as an assertion.
+    const needsQuestionMark = language === 'pt' ? alternative.text.trimEnd().endsWith('?')
+      : language === 'fr' && /^(?:tu|vous)\s.+\?$/iu.test(alternative.text.trim());
+    if (needsQuestionMark && !text.trimEnd().endsWith('?')) {
       return { submittedText: text, segments, status: 'different', closestAlternative: alternative, missingQuestionMark: true };
     }
     return { submittedText: text, segments, status: 'matched', matchedAlternative: alternative };

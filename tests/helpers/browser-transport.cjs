@@ -52,7 +52,7 @@ async function installBrowserTransport(context, origin, options = {}) {
         case '/api/learning/verb-levels': {
           assert.equal(request.headers()['x-learning-account'], 'browser-fixture-student');
           if (!body) {
-            result = { totals: { en: 25, fr: require('../../content/fr/verbs.json').verbs.length }, items: [...verbLevels.values()] };
+            result = { totals: { en: 25, fr: require('../../content/fr/verbs.json').verbs.length, pt: require('../../content/pt/verbs.json').verbs.length }, items: [...verbLevels.values()] };
           } else {
             const { verbId, level, expectedRevision } = body;
             if ((verbLevels.get(verbId)?.revision ?? 0) !== expectedRevision) {

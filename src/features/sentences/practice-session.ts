@@ -1,13 +1,15 @@
+import { copyFor } from '../../ui/course-copy';
 import { createSentenceWrittenPractice } from './written-practice';
 import { snapshotIdentity, snapshotObject, type WrittenPracticePort, type WrittenPracticeSnapshot } from '../progress/written-snapshot';
-import type { Tense } from '../../contracts';
+import {
+  isCurrentAttempt, isQuiet, sameExercise, type Tense, type ProgressSink, type Difficulty, type ExerciseContext,
+  type LearnerInput, type Obligation, type LearningLanguage, type SentenceEntry, type SentenceTenseSelection,
+  type VoiceAdapter, type VoiceEvent, type VoiceState,
+} from '../../contracts';
 import { createAssessmentProgress } from '../progress/assessment-progress';
-import type { ProgressSink } from '../../contracts';
 import { createAssessmentController, type AssessmentClock, type AssessmentController, type AssessmentSnapshot, type InteractionPatch } from '../../assessment';
 import { guardTranslationHint, guardTranslationFeedback } from '../../assessment/coaching-policy';
 export { TRANSLATION_HINTS, guardTranslationHint } from '../../assessment/coaching-policy';
-import { isCurrentAttempt, isQuiet, sameExercise, type Difficulty, type ExerciseContext, type LearnerInput, type Obligation,
-  type LearningLanguage, type SentenceEntry, type SentenceTenseSelection, type VoiceAdapter, type VoiceEvent, type VoiceState } from '../../contracts';
 
 export function matchingSentences(difficulty: Difficulty, sentences: readonly SentenceEntry[], tense: SentenceTenseSelection = 'all'): readonly SentenceEntry[] {
   return sentences.filter(sentence => sentence.difficulty.grammar === difficulty.grammar
@@ -88,7 +90,7 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
   const voice = options.voice;
   const language = options.language ?? options.sentences[0]?.language ?? 'en';
   const sentences = options.sentences;
-  const localize = (english: string, french: string) => language === 'fr' ? french : english;
+  const localize = copyFor(language);
   const random = options.random ?? Math.random;
   let requestedDifficulty = { ...options.difficulty };
   let requestedTense = options.tense ?? 'all';
@@ -157,7 +159,7 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
   }
   function startNext(): boolean {
     if (disposed || options.canWrite?.() === false) return false;
-    if (!nextPool.length) { notice = localize('No authored prompt matches the selected difficulty and tense. Change either in Preferences.', 'Aucune phrase ne correspond au niveau et au temps choisis. Modifie ta sélection dans les préférences.'); publish(); return false; }
+    if (!nextPool.length) { notice = localize('No authored prompt matches the selected difficulty and tense. Change either in Preferences.', 'Aucune phrase ne correspond au niveau et au temps choisis. Modifie ta sélection dans les préférences.', 'Nenhuma frase corresponde a essa dificuldade e tempo verbal. Altere uma das opções nas preferências.'); publish(); return false; }
     const current = controller.getSnapshot().context;
     const sentence = pick(nextPool, current.mode === 'sentence' ? current.sentence.id : undefined, random);
     voice.interrupt();
@@ -180,9 +182,9 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
   }
   function reportFailure(identity: ExerciseContext) {
     if (!current(identity) || options.canWrite?.() === false) return;
-    notice = localize('The voice request failed. Previously accepted work is preserved; retry when connected.', 'La demande vocale a échoué. Tes réponses validées sont conservées. Réessaie une fois la connexion rétablie.');
+    notice = localize('The voice request failed. Previously accepted work is preserved; retry when connected.', 'La demande vocale a échoué. Tes réponses validées sont conservées. Réessaie une fois la connexion rétablie.', 'A solicitação de voz falhou. Suas respostas aceitas foram mantidas. Tente novamente quando a conexão voltar.');
     controller.handleVoiceEvent({ type: 'error', eventId: `sentence-error-${++sequence}`, sessionId: options.sessionId,
-      code: 'provider', retryable: true, message: localize('Voice is unavailable. Please reconnect and try again.', 'Le service vocal est indisponible. Reconnecte-toi et réessaie.') });
+      code: 'provider', retryable: true, message: localize('Voice is unavailable. Please reconnect and try again.', 'Le service vocal est indisponible. Reconnecte-toi et réessaie.', 'Voz indisponível. Reconecte e tente novamente.') });
   }
   function submit(input: LearnerInput, identity: ExerciseContext) {
     const failed = () => {
@@ -206,10 +208,10 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
     if (!attempts.length) return;
     hintOrigin = 'none'; coachText = '';
     if (!usable(turn)) {
-      notice = localize('The audio was unclear. Please repeat; this is not a learner error.', 'Je n’ai pas bien entendu. Répète ta réponse. Cela ne compte pas comme une erreur.');
+      notice = localize('The audio was unclear. Please repeat; this is not a learner error.', 'Je n’ai pas bien entendu. Répète ta réponse. Cela ne compte pas comme une erreur.', 'O áudio não ficou claro. Repita, por favor. Isso não conta como erro.');
       controller.applyBatch({ ...identity, eventId: `unclear-${++sequence}`, results: attempts.map(ref => ({ ref,
         status: 'uncertain', source: { kind: 'audio', utteranceId, audioAvailable: false },
-        feedback: localize('The audio needs clarification. Please repeat your response.', 'Le son n’était pas clair. Répète ta réponse.') })) });
+        feedback: localize('The audio needs clarification. Please repeat your response.', 'Le son n’était pas clair. Répète ta réponse.', 'Não entendi bem o áudio. Repita sua resposta.') })) });
       return;
     }
     notice = '';
@@ -234,7 +236,7 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
           submit({ ...context, inputId: `conversation-${++sequence}`, kind: 'utterance',
             text: latest.text, utteranceId: latest.utteranceId, attempts: [] }, context);
         } else {
-          notice = localize('Please give a fresh response for this stage.', 'Donne une nouvelle réponse pour cette étape.');
+          notice = localize('Please give a fresh response for this stage.', 'Donne une nouvelle réponse pour cette étape.', 'Dê uma nova resposta para esta etapa.');
         }
         break;
       }
@@ -277,7 +279,7 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
       if (!event.sentenceScope?.eligible || event.sentenceScope.capturedStage !== before.sentenceStage) {
         // A delayed question can still reach the root without any grading refs.
         if (!event.sentenceScope) options.claimUtterance?.(event.utteranceId);
-        notice = localize('This speech began before the current learning stage. Please give a fresh response for this stage.', 'Tu as commencé à parler avant le début de cette étape. Répète ta réponse.');
+        notice = localize('This speech began before the current learning stage. Please give a fresh response for this stage.', 'Tu as commencé à parler avant le début de cette étape. Répète ta réponse.', 'Você começou a falar antes desta etapa. Responda de novo, por favor.');
         publish(); return;
       }
       if (!readyForResponse()) return;
@@ -304,7 +306,7 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
         ? guardTranslationHint(event.hint.text, event.hint.level) : { text: event.hint.text, fallback: false };
       if (controller.applyHint({ ...event.hint, text: guarded.text })) {
         hintOrigin = guarded.fallback ? 'authored-fallback' : event.hint.source;
-        if (guarded.fallback) notice = localize('A reviewed meaning-focused prompt is shown because the generated hint could not be safely displayed.', 'L’indice proposé n’a pas pu être affiché. Voici un indice vérifié sur le sens de la phrase.');
+        if (guarded.fallback) notice = localize('A reviewed meaning-focused prompt is shown because the generated hint could not be safely displayed.', 'L’indice proposé n’a pas pu être affiché. Voici un indice vérifié sur le sens de la phrase.', 'A dica gerada não pôde ser exibida com segurança. Mostramos uma dica do curso sobre o sentido da frase.');
         if (guarded.fallback) queueMicrotask(() => {
           if (current(before) && controller.getSnapshot().hint?.requestId === event.hint.requestId) voice.cancelPendingHints?.();
         });
@@ -316,9 +318,9 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
       // No raw pre-acceptance corrective text can bypass the hint envelope via feedback.
       const results = event.batch.results.map(result => ({ ...result,
         feedback: before.sentenceStage === 'translation'
-          ? result.status === 'accepted' ? localize('Oral translation accepted. Now explain your actual construction.', 'Traduction orale validée. Explique maintenant la construction que tu as utilisée.')
-            : result.status === 'uncertain' ? localize('The audio needs clarification. Please repeat without penalty.', 'Je n’ai pas bien entendu. Tu peux répéter sans pénalité.')
-              : localize('Review the Spanish context and try again, or ask for a gradual hint.', 'Relis la phrase en espagnol et réessaie, ou demande un indice.')
+          ? result.status === 'accepted' ? localize('Oral translation accepted. Now explain your actual construction.', 'Traduction orale validée. Explique maintenant la construction que tu as utilisée.', 'Tradução oral aceita. Agora explique a construção que você usou.')
+            : result.status === 'uncertain' ? localize('The audio needs clarification. Please repeat without penalty.', 'Je n’ai pas bien entendu. Tu peux répéter sans pénalité.', 'O áudio não ficou claro. Pode repetir sem perder pontos.')
+              : localize('Review the Spanish context and try again, or ask for a gradual hint.', 'Relis la phrase en espagnol et réessaie, ou demande un indice.', 'Releia o contexto em espanhol e tente novamente ou peça uma dica.')
           : result.feedback,
       }));
       controller.handleVoiceEvent({ ...event, batch: { ...event.batch, results } });
@@ -334,7 +336,7 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
       controller.handleVoiceEvent(event); publish(); return;
     }
     if (event.type === 'microphone') muted = event.muted;
-    controller.handleVoiceEvent(event.type === 'error' ? { ...event, message: localize('Voice is unavailable. Your accepted work is preserved.', 'Le service vocal est indisponible. Tes réponses validées sont conservées.') } : event);
+    controller.handleVoiceEvent(event.type === 'error' ? { ...event, message: localize('Voice is unavailable. Your accepted work is preserved.', 'Le service vocal est indisponible. Tes réponses validées sont conservées.', 'A voz está indisponível. Suas respostas aceitas foram mantidas.') } : event);
     publish();
   }
   const unsubscribeVoice = voice.subscribe(receive);
@@ -375,7 +377,7 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
     askQuestion(text) {
       if (disposed || !text.trim()) return;
       if (controller.getSnapshot().interaction.connection !== 'ready') {
-        notice = localize('Connect the conversation before asking a question.', 'Démarre un appel avant de poser ta question.'); publish(); return;
+        notice = localize('Connect the conversation before asking a question.', 'Démarre un appel avant de poser ta question.', 'Inicie uma chamada antes de fazer uma pergunta.'); publish(); return;
       }
       const identity = controller.getSnapshot().context;
       controller.setInteraction({ questionPending: true });
@@ -402,7 +404,7 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
       if (disposed || options.canWrite?.() === false) return;
       if (queue.length) clearQueue();
       awaitingTranscript = undefined;
-      notice = localize('Say your revised translation. Its explanation will be assessed again.', 'Dis ta nouvelle traduction. Ton explication sera réévaluée.'); lastResponse = '';
+      notice = localize('Say your revised translation. Its explanation will be assessed again.', 'Dis ta nouvelle traduction. Ton explication sera réévaluée.', 'Diga sua nova tradução. A explicação será avaliada novamente.'); lastResponse = '';
       // Allocate real controller refs before translation reset removes dependent evidence.
       for (const obligation of ['tense', 'structure', 'meaning-fit'] as const) {
         if (controller.getSnapshot().evidence[obligation]) controller.invalidate(obligation);
@@ -414,7 +416,7 @@ export function createSentenceSession(options: SentenceSessionOptions): Sentence
       const snapshot = controller.getSnapshot();
       if (snapshot.completed) return isQuiet(snapshot.interaction) && startNext();
       if (controller.manualContinue()) return true;
-      notice = localize('Finish all four requirements and close any question or helper before continuing.', 'Termine les quatre étapes et ferme les questions et les aides avant de continuer.'); publish(); return false;
+      notice = localize('Finish all four requirements and close any question or helper before continuing.', 'Termine les quatre étapes et ferme les questions et les aides avant de continuer.', 'Conclua os quatro requisitos e feche as perguntas e ajudas antes de continuar.'); publish(); return false;
     },
     skip() {
       // Explicit navigation works offline or paused and never reports completion.

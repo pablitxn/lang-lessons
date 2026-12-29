@@ -17,7 +17,7 @@ export function isSafeCoachText(text: string, context: ExerciseContext): boolean
   const normalized = ` ${clean(text)} `;
   if (context.mode === 'sentence' && context.stage === 'translation') {
     if (guardTranslationFeedback(text).fallback) return false;
-    if (contextLanguage(context) === 'fr' && !TRANSLATION_HINTS.some(hint => clean(hint) === clean(text))) return false;
+    if (contextLanguage(context) !== 'en' && !TRANSLATION_HINTS.some(hint => clean(hint) === clean(text))) return false;
     if (/\b(present|presente|perfect|perfecto|continuous|continuo|progressive|progresivo|simple|auxiliary|auxiliar|participle|participio)\b/i.test(normalized)) return false;
     if (context.sentence.alternatives.some(alternative => {
       const words = clean(alternative.text).split(' ');

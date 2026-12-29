@@ -76,7 +76,7 @@ export function createDailyProgressRepository(pool: Pool, grouping?: DailyGroupi
         const written = events.rows.map(row => {
           const event = parsePracticeEvent(row.event_payload);
           if (!event || event.source !== 'typed') throw new RepositoryError('invalid-input');
-          return { event, ...(row.language === 'fr' ? { language: row.language } : {}), receivedAt: row.received_at.toISOString(), committedRevision: row.committed_revision, timeZone: row.time_zone };
+          return { event, ...(row.language !== 'en' ? { language: row.language } : {}), receivedAt: row.received_at.toISOString(), committedRevision: row.committed_revision, timeZone: row.time_zone };
         });
         const sessions = await client.query<{ id: string; mode: LessonMode; language: LearningLanguage; started_at: Date | null; closed_at: Date | null; state: FeedbackState | null; text: string | null; provenance_version: string | null }>(
           windowCte + `SELECT s.id,s.mode,s.language,s.started_at,s.closed_at,j.state,c.text,c.provenance_version FROM learning_sessions s
@@ -84,7 +84,7 @@ export function createDailyProgressRepository(pool: Pool, grouping?: DailyGroupi
            WHERE s.user_id=$1 AND EXISTS (SELECT 1 FROM windows w WHERE (s.started_at < w."end" AND (s.status='open' OR s.closed_at >= w.start))
              OR EXISTS (SELECT 1 FROM learning_events e WHERE e.session_id=s.id AND e.received_at >= w.start AND e.received_at < w."end"))
            AND s.id>$3 ORDER BY s.id LIMIT $4`, [studentId, windows, sessionAfter, limit + 1]);
-        const sessionViews: DailySession[] = sessions.rows.map(row => ({ sessionId: row.id, mode: row.mode, ...(row.language === 'fr' ? { language: row.language } : {}),
+        const sessionViews: DailySession[] = sessions.rows.map(row => ({ sessionId: row.id, mode: row.mode, ...(row.language !== 'en' ? { language: row.language } : {}),
           startedAt: row.started_at?.toISOString() ?? null, closedAt: row.closed_at?.toISOString() ?? null,
           feedback: disclosure?.allowStudentFeedback ? row.state ?? 'not-requested' : null,
           comment: disclosure?.allowStudentFeedback && row.state === 'succeeded' && row.text !== null && row.provenance_version !== null

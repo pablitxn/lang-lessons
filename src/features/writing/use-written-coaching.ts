@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { copyFor } from '../../ui/course-copy';
 import { MAX_WRITTEN_COACHING_LENGTH, parseWrittenCoachingFeedback, type ExerciseIdentity, type LearningLanguage, type WrittenCoachingFeedback } from '../../contracts';
 
 type WritingState = { status: 'idle' } | { status: 'pending'; draft: string }
@@ -6,16 +7,10 @@ type WritingState = { status: 'idle' } | { status: 'pending'; draft: string }
   | { status: 'error'; message: string };
 
 function messageFor(status: number, language: LearningLanguage) {
-  const french = language === 'fr';
-  if (status === 429) return french
-    ? 'Patiente un instant avant de demander une autre correction.'
-    : 'Esperá un momento antes de pedir otra corrección.';
-  if (status === 401 || status === 403) return french
-    ? 'Cet exercice n’est plus actif. Rouvre-le pour continuer.'
-    : 'La práctica ya no está disponible en esta sesión. Volvé a abrir el ejercicio para continuar.';
-  return french
-    ? 'Impossible de corriger la phrase. Ton texte est conservé. Tu peux réessayer.'
-    : 'No se pudo corregir la frase. Tu texto sigue acá; podés volver a intentarlo.';
+  const text = copyFor(language);
+  if (status === 429) return text('Esperá un momento antes de pedir otra corrección.', 'Patiente un instant avant de demander une autre correction.', 'Aguarde um momento antes de pedir outra correção.');
+  if (status === 401 || status === 403) return text('La práctica ya no está disponible en esta sesión. Volvé a abrir el ejercicio para continuar.', 'Cet exercice n’est plus actif. Rouvre-le pour continuer.', 'Este exercício não está mais ativo. Abra novamente para continuar.');
+  return text('No se pudo corregir la frase. Tu texto sigue acá; podés volver a intentarlo.', 'Impossible de corriger la phrase. Ton texte est conservé. Tu peux réessayer.', 'Não foi possível corrigir a frase. Seu texto foi preservado. Você pode tentar novamente.');
 }
 
 /** One explicit request per draft. Changing the draft invalidates even uncancellable responses. */

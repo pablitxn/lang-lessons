@@ -1,0 +1,996 @@
+{
+  "source": "content/en-wp-03/asset-ledger.json",
+  "mappedOn": "2026-12-29",
+  "mappings": {
+    "pt-estar": {
+      "assets": [
+        "pexels-375801",
+        "pexels-16586441",
+        "pexels-1882246"
+      ],
+      "context_es": "Imaginá que alguien te llama y te pregunta por tu ubicación en este instante. La respuesta empieza por el verbo que indica dónde te encontrás.",
+      "tooltip_pt": "Onde você se encontra neste momento? Pense na localização, em vez da sua identidade."
+    },
+    "pt-ter": {
+      "assets": [
+        "pexels-1753470",
+        "pexels-4385074",
+        "pexels-30568071"
+      ],
+      "context_es": "La manzana es de la persona de la foto. Pensá en la posesión, antes de que dé el primer mordisco.",
+      "tooltip_pt": "A quem pertence o que aparece na foto? Pense em posse."
+    },
+    "pt-ir": {
+      "assets": [
+        "pexels-10287718",
+        "pexels-4871792",
+        "pexels-4871811"
+      ],
+      "context_es": "Imaginá que salís de acá con destino a otro lugar. Buscá el verbo de movimiento opuesto a venir.",
+      "tooltip_pt": "Imagine o caminho daqui até lá, na direção oposta a quem fala."
+    },
+    "pt-fazer": {
+      "assets": [
+        "pexels-5905850",
+        "pexels-5303500",
+        "pexels-20435652"
+      ],
+      "context_es": "En la mesa hay una tarea pendiente. ¿Qué verbo pondrías antes de «la tarea» para hablar de llevarla a cabo?",
+      "tooltip_pt": "Qual é o verbo que acompanha “a lição de casa”?"
+    },
+    "pt-dizer": {
+      "assets": [
+        "pexels-5905850",
+        "pexels-5303500",
+        "pexels-20435652"
+      ],
+      "context_es": "Imaginá que la persona ya resolvió el ejercicio. Buscá el verbo que introduce las palabras exactas de su respuesta.",
+      "tooltip_pt": "Imagine que alguém descobriu a resposta. Qual verbo introduz as palavras exatas dessa pessoa?"
+    },
+    "pt-poder": {
+      "assets": [
+        "pexels-3822450",
+        "pexels-4534679",
+        "pexels-6668783"
+      ],
+      "context_es": "Imaginá que ya tenés la capacidad física de realizar el movimiento. La foto ilustra el ejercicio, sin indicar si a vos te resulta fácil.",
+      "tooltip_pt": "Esse movimento está ao seu alcance? Pense na capacidade."
+    },
+    "pt-querer": {
+      "assets": [
+        "pexels-6347547",
+        "pexels-8084471",
+        "pexels-9475666"
+      ],
+      "context_es": "En el momento de elegir, imaginá un deseo fuerte de llevarte algo a casa. Pensá en la voluntad de tenerlo.",
+      "tooltip_pt": "Imagine algo que dá muita vontade de levar para casa."
+    },
+    "pt-dever": {
+      "assets": [
+        "pexels-5303500",
+        "pexels-5905850",
+        "pexels-20435652"
+      ],
+      "context_es": "Imaginá que entregar esta tarea es obligatorio. Buscá un verbo que también se usa para hablar de una deuda.",
+      "tooltip_pt": "A tarefa é obrigatória. Pense num verbo que também indica uma dívida."
+    },
+    "pt-saber": {
+      "assets": [
+        "pexels-20435652",
+        "pexels-5905850",
+        "pexels-5303500"
+      ],
+      "context_es": "La solución a la tarea ya está en tu memoria. Buscá el verbo de conocimiento que se usa con una respuesta o un dato.",
+      "tooltip_pt": "A resposta já está na sua memória. Qual verbo indica esse conhecimento?"
+    },
+    "pt-ver": {
+      "assets": [
+        "pexels-16586441",
+        "pexels-375801",
+        "pexels-1882246"
+      ],
+      "context_es": "La escena llega a tus ojos sin ningún esfuerzo consciente. Pensá en el sentido de la vista, aunque no hayas dirigido la mirada.",
+      "tooltip_pt": "A imagem chega aos seus olhos mesmo sem atenção. Pense no sentido da visão."
+    },
+    "pt-vir": {
+      "assets": [
+        "pexels-4871792",
+        "pexels-4871811",
+        "pexels-10287718"
+      ],
+      "context_es": "Alguien va en dirección a donde vos te encontrás. Imaginá que lo llamás para que se acerque hasta acá.",
+      "tooltip_pt": "Imagine que alguém se aproxima de você. Pense no trajeto até aqui."
+    },
+    "pt-segurar": {
+      "assets": [
+        "pexels-8191083",
+        "pexels-7594369",
+        "pexels-7328484"
+      ],
+      "context_es": "En la mesa de juego hay pequeñas fichas. Imaginá mantener una pieza entre los dedos para que no caiga.",
+      "tooltip_pt": "Pense em manter uma ficha na mão sem deixá-la cair."
+    },
+    "pt-pegar": {
+      "assets": [
+        "pexels-9475666",
+        "pexels-6347547",
+        "pexels-8084471"
+      ],
+      "context_es": "La persona ya eligió un objeto. Pensá en el instante en que lo agarra con la mano, antes de llevárselo.",
+      "tooltip_pt": "Imagine o instante em que a mão agarra o objeto escolhido."
+    },
+    "pt-por": {
+      "assets": [
+        "pexels-7269700",
+        "pexels-7269687",
+        "pexels-32325652"
+      ],
+      "context_es": "Imaginá una pieza lista para colocar en su lugar. Buscá el verbo portugués de tres letras equivalente a poner.",
+      "tooltip_pt": "Imagine deixar uma peça no alto da torre. Procure um verbo de três letras."
+    },
+    "pt-ler": {
+      "assets": [
+        "pexels-5303500",
+        "pexels-20435652",
+        "pexels-5905850"
+      ],
+      "context_es": "Imaginá una consigna en la hoja. Pensá en la acción de entender lo que dicen las palabras impresas.",
+      "tooltip_pt": "Imagine descobrir o que está escrito na página."
+    },
+    "pt-escrever": {
+      "assets": [
+        "pexels-5303500",
+        "pexels-5905850",
+        "pexels-10474364"
+      ],
+      "context_es": "El papel está listo. Imaginá trazar una palabra letra por letra, con un lápiz o una lapicera.",
+      "tooltip_pt": "Imagine as letras surgindo no papel, uma após a outra."
+    },
+    "pt-beber": {
+      "assets": [
+        "pexels-30622044",
+        "pexels-4188697",
+        "pexels-3675620"
+      ],
+      "context_es": "Imaginá un vaso de agua con hielo y un trago para calmar la sed. Buscá el verbo que se opone a comer.",
+      "tooltip_pt": "Pense em matar a sede com um gole. Qual verbo de cinco letras tem duas letras b?"
+    },
+    "pt-abrir": {
+      "assets": [
+        "pexels-5303500",
+        "pexels-20435652",
+        "pexels-10474364"
+      ],
+      "context_es": "Pensá en el movimiento que te permite acceder a la primera página de un cuaderno cerrado.",
+      "tooltip_pt": "Pense no movimento contrário ao de fechar um caderno."
+    },
+    "pt-oferecer": {
+      "assets": [
+        "pexels-6720588",
+        "pexels-16934236",
+        "pexels-15761595"
+      ],
+      "context_es": "Imaginá que le proponés a otra persona llevarse algo y que esa persona puede aceptar o rechazar la propuesta.",
+      "tooltip_pt": "Imagine que você propõe algo a alguém, que pode aceitar ou recusar."
+    },
+    "pt-correr": {
+      "assets": [
+        "pexels-4871792",
+        "pexels-4871811",
+        "pexels-8454950"
+      ],
+      "context_es": "Imaginá que el movimiento empieza a ganar velocidad. Ahora los dos pies se despegan del suelo entre pasos.",
+      "tooltip_pt": "Imagine a velocidade dos pés numa prova de atletismo."
+    },
+    "pt-partir": {
+      "assets": [
+        "pexels-12585940",
+        "pexels-8454950",
+        "pexels-12659357"
+      ],
+      "context_es": "La carrera aún no empezó. Pensá en el momento de dejar atrás la línea de salida al oír la señal.",
+      "tooltip_pt": "Ao ouvir o sinal, os atletas deixam a linha de largada. Pense no verbo da mesma família de “partida”."
+    },
+    "pt-sair": {
+      "assets": [
+        "pexels-1882246",
+        "pexels-375801",
+        "pexels-16586441"
+      ],
+      "context_es": "Imaginá el movimiento anterior a esta escena al aire libre, cuando pasás de adentro de tu casa al exterior.",
+      "tooltip_pt": "Antes de estar ao ar livre, qual foi o movimento para deixar a casa?"
+    },
+    "pt-dormir": {
+      "assets": [
+        "pexels-9787922",
+        "pexels-8406467",
+        "pexels-8261184"
+      ],
+      "context_es": "Pensá en el descanso con los ojos cerrados. La cama es la pista, y la acción ocurre habitualmente de noche.",
+      "tooltip_pt": "Pense no descanso que acontece de olhos fechados à noite."
+    },
+    "pt-receber": {
+      "assets": [
+        "pexels-15761595",
+        "pexels-16934236",
+        "pexels-30622044"
+      ],
+      "context_es": "Imaginá que sos el cliente que está por quedarse con lo que otra persona le está entregando. Pensá en esa parte del intercambio.",
+      "tooltip_pt": "Pense em quem fica com o que outra pessoa entrega."
+    },
+    "pt-conhecer": {
+      "assets": [
+        "pexels-4871811",
+        "pexels-4871792",
+        "pexels-10287718"
+      ],
+      "context_es": "Imaginá que ya te presentaron a la persona de la foto. Podés contar quién es porque ya forma parte de tu vida.",
+      "tooltip_pt": "Imagine que a pessoa da foto já faz parte da sua vida."
+    },
+    "pt-aprender": {
+      "assets": [
+        "pexels-4815342",
+        "pexels-12453596",
+        "pexels-32325652"
+      ],
+      "context_es": "Al principio te sale mal. Con la práctica, incorporás una habilidad nueva. Pensá en lo que hace quien toma la clase.",
+      "tooltip_pt": "Imagine que você ainda não sabe como fazer isso. O que acontece com a prática?"
+    },
+    "pt-entender": {
+      "assets": [
+        "pexels-5303500",
+        "pexels-6991806",
+        "pexels-7269687"
+      ],
+      "context_es": "Imaginá que alguien te explica paso a paso qué ocurrió y de pronto todo cobra sentido. Buscá el sinónimo de comprender que empieza con e.",
+      "tooltip_pt": "Depois da explicação, tudo faz sentido. Pense num sinônimo de compreender que começa com a letra e."
+    },
+    "pt-responder": {
+      "assets": [
+        "pexels-20435652",
+        "pexels-5905850",
+        "pexels-30698541"
+      ],
+      "context_es": "Imaginá una pregunta sobre la actividad que estás haciendo. Buscá el verbo que expresa contestar esa pregunta.",
+      "tooltip_pt": "Imagine o que vem depois de ouvir uma pergunta."
+    },
+    "pt-esperar": {
+      "assets": [
+        "pexels-12659357",
+        "pexels-1882246",
+        "pexels-8475148"
+      ],
+      "context_es": "Tu turno todavía no llegó. Imaginá el intervalo que va desde ahora hasta el momento en que te toca actuar.",
+      "tooltip_pt": "Imagine que ainda não chegou a sua vez. O que você faz até lá?"
+    },
+    "pt-ouvir": {
+      "assets": [
+        "pexels-149931",
+        "pexels-6623942",
+        "pexels-375801"
+      ],
+      "context_es": "Imaginá que un ruido llega a tus oídos por sorpresa. Pensá en la percepción involuntaria de ese sonido.",
+      "tooltip_pt": "Pense no som que chega até você sem precisar prestar atenção."
+    },
+    "pt-seguir": {
+      "assets": [
+        "pexels-7418089",
+        "pexels-7495765",
+        "pexels-6668783"
+      ],
+      "context_es": "Imaginá una línea marcada o una serie de indicaciones. Pensá en la acción de respetar ese recorrido paso a paso.",
+      "tooltip_pt": "Imagine manter o rumo indicado por uma linha ou por uma instrução."
+    },
+    "pt-viver": {
+      "assets": [
+        "pexels-16586441",
+        "pexels-10287718",
+        "pexels-8406467"
+      ],
+      "context_es": "Imaginá pasar en este lugar una etapa entera de tu vida, desde la mañana hasta la noche. Buscá el verbo opuesto a morir.",
+      "tooltip_pt": "Imagine passar muitos anos nesse lugar. Pense no contrário de morrer."
+    },
+    "pt-acreditar": {
+      "assets": [
+        "pexels-2055229",
+        "pexels-17859261",
+        "pexels-12585940"
+      ],
+      "context_es": "Alguien te cuenta una historia increíble sobre esta escena. Imaginá que confiás en esa persona y das el relato por cierto.",
+      "tooltip_pt": "Imagine que alguém conta uma história incrível e você aceita que ela é verdade."
+    },
+    "pt-sentir": {
+      "assets": [
+        "pexels-6720588",
+        "pexels-1301856",
+        "pexels-30622044"
+      ],
+      "context_es": "Imaginá el olor de la tierra, las flores o la comida. Buscá el verbo que expresa percibir un aroma o una sensación.",
+      "tooltip_pt": "Imagine o aroma que chega ao nariz. Pense na percepção desse cheiro."
+    },
+    "pt-voltar": {
+      "assets": [
+        "pexels-4871792",
+        "pexels-6527909",
+        "pexels-10287718"
+      ],
+      "context_es": "Imaginá que el paseo termina y que hacés el camino de regreso al punto de partida.",
+      "tooltip_pt": "Imagine o caminho de regresso ao ponto de partida."
+    },
+    "pt-virar": {
+      "assets": [
+        "pexels-34927438",
+        "pexels-3675620",
+        "pexels-4188697"
+      ],
+      "context_es": "Imaginá un objeto que cambia de estado y se convierte en otra cosa, como el hielo en agua. Buscá el verbo que también significa girar.",
+      "tooltip_pt": "Algo se transforma em outra coisa. O mesmo verbo pode indicar uma mudança de direção."
+    },
+    "pt-devolver": {
+      "assets": [
+        "pexels-8084471",
+        "pexels-10474364",
+        "pexels-6962261"
+      ],
+      "context_es": "Imaginá que el objeto que tenés es prestado. Ya terminaste de usarlo y se lo das a su dueño otra vez.",
+      "tooltip_pt": "Imagine que o objeto é emprestado e precisa voltar para o dono."
+    },
+    "pt-vender": {
+      "assets": [
+        "pexels-6720588",
+        "pexels-8422732",
+        "pexels-8475148"
+      ],
+      "context_es": "En este intercambio, pensá en quien entrega el producto y cobra. El cliente realiza la acción opuesta.",
+      "tooltip_pt": "Na loja, pense em quem recebe o pagamento, e não no cliente."
+    },
+    "pt-servir": {
+      "assets": [
+        "pexels-15761595",
+        "pexels-30622044",
+        "pexels-16934236"
+      ],
+      "context_es": "Imaginá que trabajás en un restaurante. Buscá el verbo que indica atender la mesa con comida o bebida.",
+      "tooltip_pt": "Imagine o trabalho de quem leva o pedido até a mesa. Qual verbo combina com “o almoço” e “uma bebida”?"
+    },
+    "pt-perder": {
+      "assets": [
+        "pexels-6962261",
+        "pexels-6664208",
+        "pexels-7594301"
+      ],
+      "context_es": "En esta partida imaginaria ganó la otra persona. ¿Qué resultado te tocó a vos?",
+      "tooltip_pt": "Se a vitória foi do adversário, o que aconteceu com você?"
+    },
+    "pt-gostar": {
+      "assets": [
+        "pexels-6347547",
+        "pexels-30371453",
+        "pexels-12453596"
+      ],
+      "context_es": "Imaginá que te agrada esta actividad o este objeto. Buscá el verbo portugués de preferencia que se combina con la preposición de.",
+      "tooltip_pt": "Qual verbo vem antes de “de” para expressar uma preferência?"
+    },
+    "pt-valer": {
+      "assets": [
+        "pexels-4916532",
+        "pexels-12350015",
+        "pexels-18816215"
+      ],
+      "context_es": "Pensá en el valor en dinero del producto. Es el verbo que también aparece en la expresión portuguesa equivalente a «merecer la pena».",
+      "tooltip_pt": "Quanto representa esse produto em dinheiro? Pense no verbo que também combina com “a pena”."
+    },
+    "pt-construir": {
+      "assets": [
+        "pexels-7269687",
+        "pexels-7269700",
+        "pexels-32325652"
+      ],
+      "context_es": "Imaginá una torre que va tomando forma con cada bloque. Buscá el verbo que también describe lo que se hace al levantar una casa.",
+      "tooltip_pt": "Bloco por bloco, uma torre ganha forma. Procure um verbo que começa com con-."
+    },
+    "pt-bater": {
+      "assets": [
+        "pexels-8430620",
+        "pexels-4815342",
+        "pexels-7966383"
+      ],
+      "context_es": "Imaginá un bol con huevos. Pensá en el movimiento rápido que mezcla las claras con las yemas.",
+      "tooltip_pt": "Pense nos movimentos rápidos que misturam a clara e a gema."
+    },
+    "pt-morder": {
+      "assets": [
+        "pexels-1753470",
+        "pexels-4385074",
+        "pexels-30568071"
+      ],
+      "context_es": "Pensá en el primer gesto con los dientes para separar un trozo de la fruta.",
+      "tooltip_pt": "Pense no instante em que os dentes entram na fruta."
+    },
+    "pt-derreter": {
+      "assets": [
+        "pexels-3675620",
+        "pexels-34927438",
+        "pexels-4188697"
+      ],
+      "context_es": "Hace calor y el hielo empieza a convertirse en agua. Buscá el verbo que usarías también para un helado al sol.",
+      "tooltip_pt": "Com o calor, o gelo se transforma em água. Qual é o processo?"
+    },
+    "pt-apagar": {
+      "assets": [
+        "pexels-6623942",
+        "pexels-12393076",
+        "pexels-37052635"
+      ],
+      "context_es": "Imaginá que la noche termina y querés que la llama deje de arder. ¿Qué acción es la opuesta a encender?",
+      "tooltip_pt": "No fim da noite, pense no contrário de acender a chama."
+    },
+    "pt-cobrir": {
+      "assets": [
+        "pexels-9787922",
+        "pexels-1301856",
+        "pexels-36644699"
+      ],
+      "context_es": "Pensá en extender una capa sobre algo para protegerlo. Puede ser una manta, tierra o una tela.",
+      "tooltip_pt": "Imagine uma camada de proteção por cima do que aparece na cena."
+    },
+    "pt-alcancar": {
+      "assets": [
+        "pexels-6528048",
+        "pexels-3822450",
+        "pexels-13800932"
+      ],
+      "context_es": "Imaginá que solo te falta estirar un poco más el brazo para llegar hasta tu objetivo. Buscá el verbo que expresa que por fin llegás.",
+      "tooltip_pt": "Imagine o esforço para chegar até um alvo que parece distante."
+    },
+    "pt-retomar": {
+      "assets": [
+        "pexels-30698541",
+        "pexels-15665033",
+        "pexels-8454950"
+      ],
+      "context_es": "Hiciste una pausa a la mitad de una actividad. Pensá en el momento de continuar justo desde donde la habías dejado.",
+      "tooltip_pt": "Imagine continuar uma atividade depois de uma pausa."
+    },
+    "pt-falar": {
+      "assets": [
+        "pexels-4815342",
+        "pexels-5905850",
+        "pexels-8084471"
+      ],
+      "context_es": "Imaginá una conversación en voz alta. Buscá el verbo que usarías para contar qué idiomas dominás.",
+      "tooltip_pt": "Imagine uma conversa em voz alta. Qual verbo se usa para contar quais idiomas você domina?"
+    },
+    "pt-amar": {
+      "assets": [
+        "pexels-4871792",
+        "pexels-1753470",
+        "pexels-30698541"
+      ],
+      "context_es": "Imaginá que sentís algo muy intenso por una persona o una actividad. Buscá un verbo que exprese más que el simple gusto.",
+      "tooltip_pt": "Imagine um sentimento de carinho muito forte, mais intenso do que gostar."
+    },
+    "pt-comer": {
+      "assets": [
+        "pexels-30568071",
+        "pexels-15761595",
+        "pexels-4385074"
+      ],
+      "context_es": "Pensá en la acción de consumir un alimento, desde el primer bocado hasta el último.",
+      "tooltip_pt": "Pense no lanche inteiro, da primeira à última mordida."
+    },
+    "pt-comprar": {
+      "assets": [
+        "pexels-8422732",
+        "pexels-9475666",
+        "pexels-12350015"
+      ],
+      "context_es": "En esta tienda imaginaria, sos el cliente. Pensá en la acción de quedarte con un producto a cambio de dinero.",
+      "tooltip_pt": "O cliente escolhe um produto, paga e leva para casa. O que ele faz?"
+    },
+    "pt-procurar": {
+      "assets": [
+        "pexels-6347547",
+        "pexels-4916532",
+        "pexels-8993775"
+      ],
+      "context_es": "Sabés qué querés, pero todavía no lo encontraste. Pensá en lo que hacés para dar con eso.",
+      "tooltip_pt": "Imagine que você ainda não encontrou o que deseja. O que faz para achar?"
+    },
+    "pt-encontrar": {
+      "assets": [
+        "pexels-1301856",
+        "pexels-9475666",
+        "pexels-8084471"
+      ],
+      "context_es": "Llevás un rato buscando algo y por fin aparece. Pensá en el resultado de esa búsqueda exitosa.",
+      "tooltip_pt": "Imagine o momento em que a busca dá certo e o objeto aparece."
+    },
+    "pt-pedir": {
+      "assets": [
+        "pexels-18816215",
+        "pexels-6991814",
+        "pexels-30622044"
+      ],
+      "context_es": "Imaginá que te falta algo y necesitás que otra persona te lo dé. Buscá el verbo que se usa al solicitar un favor.",
+      "tooltip_pt": "Imagine uma solicitação de ajuda, de informação ou de um produto."
+    },
+    "pt-dar": {
+      "assets": [
+        "pexels-6720588",
+        "pexels-6962261",
+        "pexels-32325652"
+      ],
+      "context_es": "Imaginá que algo que tenés va a pasar a manos de otra persona como regalo. Pensá en la acción opuesta a recibir.",
+      "tooltip_pt": "Pense em quem entrega algo para outra pessoa ficar com aquilo."
+    },
+    "pt-olhar": {
+      "assets": [
+        "pexels-6347547",
+        "pexels-16586441",
+        "pexels-13800932"
+      ],
+      "context_es": "Algo te llama la atención. Pensá en el gesto de dirigir los ojos deliberadamente hacia ese punto.",
+      "tooltip_pt": "Pense no gesto de dirigir os olhos para um ponto escolhido."
+    },
+    "pt-escutar": {
+      "assets": [
+        "pexels-15761595",
+        "pexels-375801",
+        "pexels-4815342"
+      ],
+      "context_es": "Imaginá que alguien te está hablando. Prestás atención a cada palabra para entender el mensaje.",
+      "tooltip_pt": "Imagine prestar atenção a uma canção ou às palavras de alguém."
+    },
+    "pt-brincar": {
+      "assets": [
+        "pexels-32325652",
+        "pexels-6528048",
+        "pexels-6962261"
+      ],
+      "context_es": "Imaginá una actividad infantil por pura diversión, sin reglas ni ganadores. Buscá el verbo que se usa cuando los chicos juegan con juguetes.",
+      "tooltip_pt": "Imagine uma atividade divertida, sem obrigação de competir ou vencer."
+    },
+    "pt-trabalhar": {
+      "assets": [
+        "pexels-15665033",
+        "pexels-30622044",
+        "pexels-8422732"
+      ],
+      "context_es": "Imaginá que la actividad de la foto es tu oficio y que te pagan por realizarla. Pensá en lo que hacés durante tu jornada laboral.",
+      "tooltip_pt": "Imagine que a tarefa da foto é a profissão de alguém."
+    },
+    "pt-estudar": {
+      "assets": [
+        "pexels-5303500",
+        "pexels-5905850",
+        "pexels-20435652"
+      ],
+      "context_es": "Imaginá que se acerca un examen. Tenés libros y apuntes a mano para prepararte.",
+      "tooltip_pt": "Imagine a preparação para uma prova com livros e cadernos."
+    },
+    "pt-caminhar": {
+      "assets": [
+        "pexels-1882246",
+        "pexels-375801",
+        "pexels-4871811"
+      ],
+      "context_es": "Imaginá un paseo a pie, sin correr. Buscá el verbo portugués de ocho letras relacionado con la palabra caminhada.",
+      "tooltip_pt": "Imagine um passeio a pé, sem correr. Procure um verbo de oito letras da mesma família de “caminhada”."
+    },
+    "pt-levar": {
+      "assets": [
+        "pexels-6347547",
+        "pexels-16934236",
+        "pexels-8084471"
+      ],
+      "context_es": "Imaginá que salís de acá con el objeto y lo transportás hasta otro lugar. Buscá el opuesto de traer.",
+      "tooltip_pt": "Imagine transportar o objeto daqui para outro lugar, na direção oposta a trazer."
+    },
+    "pt-trazer": {
+      "assets": [
+        "pexels-15761595",
+        "pexels-16934236",
+        "pexels-30622044"
+      ],
+      "context_es": "Imaginá que la persona viene hacia vos con lo que le encargaste. Pensá en el verbo que indica transportar algo hasta acá.",
+      "tooltip_pt": "Imagine alguém vindo até você com o seu pedido. Qual verbo indica esse transporte até aqui?"
+    },
+    "pt-preparar": {
+      "assets": [
+        "pexels-7966383",
+        "pexels-7495765",
+        "pexels-4815342"
+      ],
+      "context_es": "Imaginá todos los pasos necesarios para dejar una comida lista para servir. Buscá el verbo que resume ese trabajo previo.",
+      "tooltip_pt": "Imagine reunir tudo o que uma receita exige antes de servir."
+    },
+    "pt-cortar": {
+      "assets": [
+        "pexels-7418089",
+        "pexels-7495765",
+        "pexels-7695189"
+      ],
+      "context_es": "Pensá en cómo se usa el filo de una herramienta para dividir algo en partes o acortarlo.",
+      "tooltip_pt": "Pense no que se faz com uma lâmina para dividir ou encurtar algo."
+    },
+    "pt-desenhar": {
+      "assets": [
+        "pexels-12453596",
+        "pexels-10474364",
+        "pexels-30698541"
+      ],
+      "context_es": "Imaginá que querés representar una imagen con lápiz y papel. Pensá en los trazos que le dan forma a la figura.",
+      "tooltip_pt": "Pense na criação de uma imagem com lápis e papel."
+    },
+    "pt-comecar": {
+      "assets": [
+        "pexels-12659357",
+        "pexels-10474364",
+        "pexels-7966383"
+      ],
+      "context_es": "Imaginá el primer instante de la actividad. Buscá el verbo opuesto a terminar.",
+      "tooltip_pt": "Pense no primeiro instante da atividade, antes de todo o resto."
+    },
+    "pt-fechar": {
+      "assets": [
+        "pexels-8261184",
+        "pexels-20435652",
+        "pexels-4916532"
+      ],
+      "context_es": "Imaginá el final del día. Buscá la acción opuesta a abrir, ya sea los ojos, un libro o un negocio.",
+      "tooltip_pt": "Imagine a ação contrária à de abrir os olhos, um livro ou uma loja."
+    },
+    "pt-chegar": {
+      "assets": [
+        "pexels-10287718",
+        "pexels-4871811",
+        "pexels-15761595"
+      ],
+      "context_es": "El recorrido termina justo acá. Pensá en la acción de alcanzar el destino después de un viaje.",
+      "tooltip_pt": "O caminho terminou. Pense no instante de alcançar o destino."
+    },
+    "pt-ficar": {
+      "assets": [
+        "pexels-1882246",
+        "pexels-8406467",
+        "pexels-16586441"
+      ],
+      "context_es": "Todos se van y vos decidís permanecer en el lugar un rato más. ¿Qué verbo expresa esa decisión?",
+      "tooltip_pt": "Imagine que chegou a hora de sair, mas você decide permanecer ali."
+    },
+    "pt-chamar": {
+      "assets": [
+        "pexels-4871792",
+        "pexels-6527909",
+        "pexels-8475148"
+      ],
+      "context_es": "Imaginá que decís en voz alta el nombre de alguien para que te preste atención.",
+      "tooltip_pt": "Imagine dizer o nome de alguém em voz alta para atrair sua atenção."
+    },
+    "pt-enviar": {
+      "assets": [
+        "pexels-10474364",
+        "pexels-6720588",
+        "pexels-30698541"
+      ],
+      "context_es": "Querés compartir una imagen con una persona que está lejos. Pensá en la acción del remitente al mandarla por teléfono.",
+      "tooltip_pt": "Imagine que a imagem precisa chegar pelo celular a alguém que está longe."
+    },
+    "pt-escolher": {
+      "assets": [
+        "pexels-8084471",
+        "pexels-9475666",
+        "pexels-18816215"
+      ],
+      "context_es": "Tenés varias opciones delante y solo podés llevarte una. Buscá el verbo que expresa la decisión entre esas posibilidades.",
+      "tooltip_pt": "Há várias opções, mas só uma vai para casa. O que você precisa fazer?"
+    },
+    "pt-terminar": {
+      "assets": [
+        "pexels-5303500",
+        "pexels-1753470",
+        "pexels-12453596"
+      ],
+      "context_es": "Imaginá que completás el último paso y ya no queda nada pendiente. Buscá el verbo opuesto a empezar.",
+      "tooltip_pt": "Imagine a última etapa da tarefa. Não falta mais nada."
+    },
+    "pt-conseguir": {
+      "assets": [
+        "pexels-6528048",
+        "pexels-5905850",
+        "pexels-9775981"
+      ],
+      "context_es": "Después de varios intentos, por fin te sale bien. Buscá el verbo seguido de infinitivo que expresa lograr algo.",
+      "tooltip_pt": "Depois de várias tentativas, finalmente deu certo. Qual verbo indica esse sucesso?"
+    },
+    "pt-encher": {
+      "assets": [
+        "pexels-4188697",
+        "pexels-1301856",
+        "pexels-5303500"
+      ],
+      "context_es": "Imaginá que querés ocupar todo el espacio disponible, hasta el borde de un recipiente o el final de una hoja. Buscá lo opuesto a vaciar.",
+      "tooltip_pt": "Imagine ocupar todo o espaço disponível num recipiente ou numa página. Qual é o contrário de esvaziar?"
+    },
+    "pt-crescer": {
+      "assets": [
+        "pexels-4871792",
+        "pexels-7269700",
+        "pexels-8993775"
+      ],
+      "context_es": "Imaginá cómo aumentaría de tamaño con el tiempo un chico, una torre o una planta sembrada en esta tierra.",
+      "tooltip_pt": "Imagine que o tamanho aumenta um pouco a cada ano."
+    },
+    "pt-pensar": {
+      "assets": [
+        "pexels-1882246",
+        "pexels-8191083",
+        "pexels-16586441"
+      ],
+      "context_es": "Imaginá que te tomás unos minutos en silencio para reflexionar antes de decidir.",
+      "tooltip_pt": "Imagine alguns minutos em silêncio para refletir antes de decidir."
+    },
+    "pt-corar": {
+      "assets": [
+        "pexels-18816215",
+        "pexels-4385074",
+        "pexels-30698541"
+      ],
+      "context_es": "Fijate en el rojo de la foto. Imaginá que a alguien se le ponen las mejillas de ese color por vergüenza.",
+      "tooltip_pt": "Imagine essa cor vermelha no rosto de alguém que sente vergonha."
+    },
+    "pt-alimentar": {
+      "assets": [
+        "pexels-6527909",
+        "pexels-30568071",
+        "pexels-7495765"
+      ],
+      "context_es": "Imaginá que te toca darle de comer a quien tiene hambre. Buscá el verbo que resume el cuidado de darle comida.",
+      "tooltip_pt": "Imagine oferecer comida a quem está com fome."
+    },
+    "pt-montar": {
+      "assets": [
+        "pexels-7269687",
+        "pexels-7269700",
+        "pexels-32325652"
+      ],
+      "context_es": "Pensá en encajar piezas para armar un juguete. Buscá el verbo de seis letras que describe esa acción.",
+      "tooltip_pt": "Pense em encaixar as peças de um brinquedo. Qual verbo de seis letras indica essa ação?"
+    },
+    "pt-aplaudir": {
+      "assets": [
+        "pexels-12585940",
+        "pexels-6528048",
+        "pexels-13800932"
+      ],
+      "context_es": "Imaginá que el público celebra una buena jugada o una carrera juntando las palmas de las manos una y otra vez.",
+      "tooltip_pt": "Imagine juntar as mãos várias vezes para celebrar o desempenho."
+    },
+    "pt-dirigir": {
+      "assets": [
+        "pexels-10287718",
+        "pexels-1882246",
+        "pexels-16586441"
+      ],
+      "context_es": "Imaginá que llegaste hasta este lugar en auto y que estabas al volante. Buscá el verbo para la acción de conducir.",
+      "tooltip_pt": "Imagine a pessoa ao volante de um carro, a caminho desse lugar."
+    },
+    "pt-rir": {
+      "assets": [
+        "pexels-4871792",
+        "pexels-4815342",
+        "pexels-4871811"
+      ],
+      "context_es": "Imaginá que alguien cuenta un chiste y te sale una carcajada. ¿Qué verbo describe esa reacción?",
+      "tooltip_pt": "Imagine uma gargalhada depois de algo muito engraçado."
+    },
+    "pt-sorrir": {
+      "assets": [
+        "pexels-4815342",
+        "pexels-4871792",
+        "pexels-6720588"
+      ],
+      "context_es": "Imaginá que expresás alegría con los labios, sin llegar a soltar una carcajada.",
+      "tooltip_pt": "Pense na alegria que aparece nos lábios, mesmo sem som."
+    },
+    "pt-percorrer": {
+      "assets": [
+        "pexels-1882246",
+        "pexels-12659357",
+        "pexels-16586441"
+      ],
+      "context_es": "Imaginá que hacés el trayecto completo, de punta a punta. ¿Qué verbo expresa cubrir toda esa distancia?",
+      "tooltip_pt": "Imagine fazer o trajeto inteiro, do início ao fim."
+    },
+    "pt-reunir": {
+      "assets": [
+        "pexels-4871811",
+        "pexels-15761595",
+        "pexels-5905850"
+      ],
+      "context_es": "Imaginá que convocás a varias personas en un mismo lugar para una actividad en grupo.",
+      "tooltip_pt": "Imagine juntar várias pessoas no mesmo lugar para uma atividade em grupo."
+    },
+    "pt-ensinar": {
+      "assets": [
+        "pexels-4815342",
+        "pexels-10474364",
+        "pexels-6668783"
+      ],
+      "context_es": "Imaginá que dominás esta técnica y se la explicás a alguien que recién empieza. Pensá en lo que hace quien da la clase.",
+      "tooltip_pt": "Imagine explicar a técnica a alguém que ainda está aprendendo."
+    },
+    "pt-reconhecer": {
+      "assets": [
+        "pexels-4871792",
+        "pexels-12453596",
+        "pexels-12350015"
+      ],
+      "context_es": "Imaginá que apenas ves a alguien o algo, sabés de quién o de qué se trata porque ya lo viste antes.",
+      "tooltip_pt": "Imagine identificar de imediato algo que você já viu antes."
+    },
+    "pt-descobrir": {
+      "assets": [
+        "pexels-1301856",
+        "pexels-16586441",
+        "pexels-12350015"
+      ],
+      "context_es": "Imaginá que de pronto sale a la luz algo que nadie sabía que existía. Buscá el verbo que describe ese hallazgo.",
+      "tooltip_pt": "Imagine que de repente aparece algo que ninguém sabia que existia."
+    },
+    "pt-sofrer": {
+      "assets": [
+        "pexels-6823416",
+        "pexels-6823512",
+        "pexels-6823505"
+      ],
+      "context_es": "Imaginá una molestia que dura un rato después de un pinchazo. Pensá en el verbo que expresa padecer un dolor.",
+      "tooltip_pt": "Imagine o incômodo que pode vir depois de uma picada. Qual verbo indica passar por uma experiência dolorosa?"
+    },
+    "pt-temer": {
+      "assets": [
+        "pexels-17859261",
+        "pexels-35015537",
+        "pexels-7269687"
+      ],
+      "context_es": "Imaginá que algo frágil está a punto de romperse y eso te da miedo. Buscá un solo verbo que exprese ese sentimiento.",
+      "tooltip_pt": "Imagine o medo de que algo frágil se quebre. Qual verbo resume esse sentimento?"
+    },
+    "pt-permitir": {
+      "assets": [
+        "pexels-32325652",
+        "pexels-4916532",
+        "pexels-1882246"
+      ],
+      "context_es": "Imaginá que alguien necesita tu autorización para hacer una actividad y le das el visto bueno. Buscá el opuesto de prohibir.",
+      "tooltip_pt": "Imagine dar autorização para alguém realizar uma atividade."
+    },
+    "pt-prometer": {
+      "assets": [
+        "pexels-5905850",
+        "pexels-6527909",
+        "pexels-6720588"
+      ],
+      "context_es": "Imaginá que le das tu palabra a alguien de que mañana vas a ayudarlo. ¿Qué verbo expresa ese compromiso?",
+      "tooltip_pt": "Imagine dar sua palavra de que vai ajudar amanhã."
+    },
+    "pt-surpreender": {
+      "assets": [
+        "pexels-36644699",
+        "pexels-6720588",
+        "pexels-6528048"
+      ],
+      "context_es": "Imaginá que ocurre algo totalmente inesperado. Buscá el verbo que describe el efecto que eso produce en otra persona.",
+      "tooltip_pt": "Imagine o efeito de um acontecimento que ninguém esperava."
+    },
+    "pt-mostrar": {
+      "assets": [
+        "pexels-8084471",
+        "pexels-12453596",
+        "pexels-7269687"
+      ],
+      "context_es": "Imaginá que levantás el objeto para que otra persona pueda verlo bien. Pensá en la acción de ponerlo a la vista.",
+      "tooltip_pt": "Imagine que você levanta o objeto para outra pessoa poder vê-lo."
+    },
+    "pt-pagar": {
+      "assets": [
+        "pexels-8475148",
+        "pexels-6720588",
+        "pexels-8422732"
+      ],
+      "context_es": "Ya elegiste el producto y llegaste a la caja. Pensá en lo que hacés con el dinero o la tarjeta antes de irte.",
+      "tooltip_pt": "O produto já foi escolhido. O que falta fazer no caixa?"
+    },
+    "pt-ser": {
+      "assets": [
+        "pexels-375801",
+        "pexels-16586441",
+        "pexels-1882246"
+      ],
+      "context_es": "Imaginá una presentación. Buscá el verbo que te permite indicar tu profesión o tu lugar de origen.",
+      "tooltip_pt": "Imagine apresentar a profissão ou a origem dessa pessoa. Qual verbo liga o sujeito a essa identidade?"
+    },
+    "pt-morar": {
+      "assets": [
+        "pexels-16586441",
+        "pexels-10287718",
+        "pexels-8406467"
+      ],
+      "context_es": "Imaginá que tu casa queda cerca de este lugar. Buscá el verbo que usás para indicar dónde tenés tu residencia.",
+      "tooltip_pt": "Imagine que sua casa fica ali perto. Como você indica onde tem residência?"
+    },
+    "pt-colocar": {
+      "assets": [
+        "pexels-7269700",
+        "pexels-7269687",
+        "pexels-32325652"
+      ],
+      "context_es": "Imaginá una pieza lista para poner en su lugar. Buscá el sinónimo portugués de pôr que tiene siete letras.",
+      "tooltip_pt": "Imagine pôr uma peça em seu lugar. Procure um sinônimo de sete letras."
+    },
+    "pt-perguntar": {
+      "assets": [
+        "pexels-4916532",
+        "pexels-12350015",
+        "pexels-18816215"
+      ],
+      "context_es": "Antes de comprar tenés una duda sobre el precio. Pensá en la acción de quien busca una respuesta hablando con el vendedor.",
+      "tooltip_pt": "O preço não ficou claro. O que você faz para tirar essa dúvida com quem vende?"
+    },
+    "pt-jogar": {
+      "assets": [
+        "pexels-6962261",
+        "pexels-6664208",
+        "pexels-7594301"
+      ],
+      "context_es": "Imaginá una partida con reglas en la que se compite para ganar. Pensá en la acción de quienes participan.",
+      "tooltip_pt": "Imagine uma partida com regras, adversários e pontos. O que os participantes fazem?"
+    },
+    "pt-usar": {
+      "assets": [
+        "pexels-6347547",
+        "pexels-16934236",
+        "pexels-8084471"
+      ],
+      "context_es": "Pensá en lo que hacés con un objeto cuando te sirve para una tarea. Buscá el sinónimo de utilizar que tiene cuatro letras.",
+      "tooltip_pt": "Pense no que você faz com um objeto quando ele serve para uma tarefa."
+    },
+    "pt-andar": {
+      "assets": [
+        "pexels-1882246",
+        "pexels-375801",
+        "pexels-4871811"
+      ],
+      "context_es": "Imaginá que vas a pie. Buscá un sinónimo de caminhar de cinco letras.",
+      "tooltip_pt": "Pense no deslocamento a pé. Procure um sinônimo de caminhar com cinco letras."
+    },
+    "pt-precisar": {
+      "assets": [
+        "pexels-5303500",
+        "pexels-5905850",
+        "pexels-20435652"
+      ],
+      "context_es": "Imaginá que te falta una explicación para poder completar la tarea. Buscá el verbo portugués que indica una necesidad.",
+      "tooltip_pt": "Imagine que falta uma explicação para concluir a tarefa. Qual verbo indica uma necessidade?"
+    },
+    "pt-ajudar": {
+      "assets": [
+        "pexels-4815342",
+        "pexels-10474364",
+        "pexels-6668783"
+      ],
+      "context_es": "Imaginá que le das una mano a alguien que todavía está aprendiendo. Pensá en la acción de quien le ofrece apoyo.",
+      "tooltip_pt": "Imagine dar uma mão a alguém que está aprendendo. Qual é a ação de quem oferece apoio?"
+    },
+    "pt-tomar": {
+      "assets": [
+        "pexels-30622044",
+        "pexels-4188697",
+        "pexels-3675620"
+      ],
+      "context_es": "Imaginá una bebida en el desayuno. Buscá el sinónimo de beber que en portugués también se usa con banho.",
+      "tooltip_pt": "Imagine um café da manhã. Procure um sinônimo de beber que também combina com “banho”."
+    }
+  }
+}

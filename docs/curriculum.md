@@ -3,7 +3,8 @@
 ## Present, past and future practice
 
 The current Spanish-based sentence bank contains 231 English prompts across 13
-constructions and 162 French prompts across nine constructions. Every construction
+constructions, 162 French prompts across nine and [396 Brazilian Portuguese
+prompts](../content/pt/README.md) across 13. Every construction
 has at least two distinct prompts for each of the nine grammar/vocabulary pairs. Levels measure
 relative task/vocabulary complexity within a construction, not CEFR proficiency;
 a level-one future perfect task still introduces a compound construction.
@@ -20,6 +21,13 @@ visible in the Spanish prompt. Accepted examples remain open-set rubric guidance
 the filter does not force its label on a different valid construction. Written
 recognition uses the actual matched alternative. Future time reference alone does
 not turn an English present-continuous arrangement into a future-continuous form.
+
+Portuguese retains every French source prompt with the same grammar and
+vocabulary levels. It adds 18 prompts per construction, including four
+additional constructions. The written selector accepts each alternative's
+own tense. Server sessions use the `2026-12-29-portuguese` migration.
+
+## English and French expansion (2026-10-24)
 
 The integration owner extends the shared tense inventory and guides, including
 non-revealing verb guides, and adds a Future group to written recognition. Existing

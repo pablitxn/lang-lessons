@@ -1,5 +1,6 @@
-import type { LearningLanguage } from '../../contracts';
 import { useId, type ReactNode } from 'react';
+import { languageTags, type LearningLanguage } from '../../contracts';
+import { copyFor } from '../../ui/course-copy';
 import { PictureInfo } from './PictureInfo';
 import { ListenButton } from '../../ui/ReadAloud';
 import { useCueNavigation } from './use-cue-navigation';
@@ -16,14 +17,14 @@ export function WordCue({ base, information, navigation, onHoldChange, language 
   const { frameProps } = useCueNavigation<HTMLDivElement>();
 
   return <div className="ll-cue verbs-word-cue" {...frameProps}>
-    <p className="ll-kicker">{language === 'fr' ? 'Infinitif' : 'Base form'}</p>
+    <p className="ll-kicker">{copyFor(language)('Base form', 'Infinitif', 'Infinitivo')}</p>
     <div className="verbs-base-line">
-      <p className="ll-base" lang={language} data-long={base.length > 8}>{base}</p>
+      <p className="ll-base" lang={languageTags[language]} data-long={base.length > 8}>{base}</p>
       <ListenButton text={base} language={language} />
     </div>
     {navigation}
     <div className="verbs-word-information">
-      <PictureInfo language={language} label={language === 'fr' ? 'Informations sur le verbe' : 'Verb information'} text={information} holdId={`${id}-info`} onHoldChange={onHoldChange} />
+      <PictureInfo language={language} label={copyFor(language)('Verb information', 'Informations sur le verbe', 'Informações sobre o verbo')} text={information} holdId={`${id}-info`} onHoldChange={onHoldChange} />
     </div>
   </div>;
 }

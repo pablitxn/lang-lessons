@@ -32,6 +32,6 @@ export function exactKeys(value: unknown, keys: readonly string[]): asserts valu
 /** Legacy requests and records are English; unsupported languages never silently fall back. */
 export function learningLanguage(value: unknown): import('../../src/contracts/curriculum').LearningLanguage {
   if (value === undefined || value === 'en') return 'en';
-  if (value === 'fr') return 'fr';
+  if (value === 'fr' || value === 'pt') return value;
   throw new RepositoryError('invalid-input');
 }

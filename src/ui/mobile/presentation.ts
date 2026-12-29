@@ -1,5 +1,7 @@
-import { isCurrentAttempt, requiredObligations, sameExercise } from '../../contracts';
-import type { AttemptRef, EvidenceLedger, EvidenceResult, EvidenceStatus, ExerciseIdentity, LessonMode, LearningLanguage, Obligation } from '../../contracts';
+import {
+  isCurrentAttempt, requiredObligations, sameExercise, type AttemptRef, type EvidenceLedger, type EvidenceResult,
+  type EvidenceStatus, type ExerciseIdentity, type LessonMode, type LearningLanguage, type Obligation,
+} from '../../contracts';
 
 /** Presentation filtering supplements the controller; it does not accept evidence. */
 export function currentSpellingResult(attempt: AttemptRef | undefined, result: EvidenceResult | undefined, value: string): EvidenceResult | undefined {
@@ -39,25 +41,33 @@ export const OBLIGATION_TEXT: Readonly<Record<Obligation, string>> = {
 };
 
 // Keep authored and provider feedback intact. Only translate built-in assessment messages.
-const frenchFeedback = new Map([
-  ['Correct form.', 'Forme correcte.'],
-  ['Check the highlighted letters and missing-letter markers.', 'Vérifie les lettres surlignées et les marques signalant les lettres manquantes.'],
-  ['Enter a short spelling attempt before checking this field.', 'Saisis une réponse courte avant de vérifier ce champ.'],
-  ['Spelling guidance is unavailable.', 'L’aide à l’orthographe est indisponible.'],
-  ['This response needs valid audio evidence or a fresh typed spelling attempt.', 'Répète ta réponse à voix haute ou saisis-la à nouveau.'],
-  ['Voice is unavailable. Please retry when connected.', 'Les appels sont indisponibles. Réessaie une fois la connexion rétablie.'],
+const feedbackMessages = new Map<string, [string, string]>([
+  ['Correct form.', ['Forme correcte.', 'Forma correta.']],
+  ['Check the highlighted letters and missing-letter markers.', ['Vérifie les lettres surlignées et les marques signalant les lettres manquantes.', 'Confira as letras destacadas e as marcas de letras que faltam.']],
+  ['Enter a short spelling attempt before checking this field.', ['Saisis une réponse courte avant de vérifier ce champ.', 'Digite uma resposta curta antes de verificar este campo.']],
+  ['Spelling guidance is unavailable.', ['L’aide à l’orthographe est indisponible.', 'A ajuda de ortografia está indisponível.']],
+  ['This response needs valid audio evidence or a fresh typed spelling attempt.', ['Répète ta réponse à voix haute ou saisis-la à nouveau.', 'Repita sua resposta em voz alta ou digite novamente.']],
+  ['Voice is unavailable. Please retry when connected.', ['Les appels sont indisponibles. Réessaie une fois la connexion rétablie.', 'As chamadas estão indisponíveis. Tente de novo quando a conexão voltar.']],
 ]);
 
 export function practiceFeedback(language: LearningLanguage, message: string) {
-  return language === 'fr' ? frenchFeedback.get(message) ?? message : message;
+  const pair = feedbackMessages.get(message);
+  return pair && language !== 'en' ? pair[language === 'fr' ? 0 : 1] : message;
 }
 
 export function progressItems(mode: LessonMode, identity: ExerciseIdentity, ledger: EvidenceLedger, language: LearningLanguage = 'en') {
+  const portuguese: Partial<Record<Obligation, string>> = {
+    meaning: 'Significado em espanhol', 'spelling:infinitive': 'Escrita do infinitivo', 'spelling:present': 'Escrita do presente com “eu”',
+    'spelling:participle': 'Escrita do particípio', 'pronunciation:infinitive': 'Pronúncia do infinitivo',
+    'pronunciation:present': 'Pronúncia do presente com “eu”', 'pronunciation:participle': 'Pronúncia do particípio',
+    'sentence:infinitive': 'Frase com o infinitivo', 'sentence:present': 'Frase no presente', 'sentence:participle': 'Frase com o particípio',
+    translation: 'Tradução oral', tense: 'Identificar o tempo verbal', structure: 'Explicar a estrutura', 'meaning-fit': 'Sentido e uso',
+  };
   const french: Partial<Record<Obligation, string>> = { meaning: 'Sens en espagnol', 'spelling:participle': 'Orthographe du participe passé', 'pronunciation:participle': 'Prononciation du participe passé', 'sentence:participle': 'Phrase avec le participe passé', translation: 'Traduction orale', tense: 'Identifier le temps', structure: 'Expliquer la structure', 'meaning-fit': 'Sens et emploi' };
   return requiredObligations(mode, language).map(obligation => {
     const record = ledger[obligation];
     const status = record && record.ref.obligation === obligation && sameExercise(identity, record.ref) ? record.status : 'not-attempted';
-    const label = language === 'fr' ? french[obligation] ?? OBLIGATION_TEXT[obligation] : OBLIGATION_TEXT[obligation];
+    const label = language === 'pt' ? portuguese[obligation] ?? OBLIGATION_TEXT[obligation] : language === 'fr' ? french[obligation] ?? OBLIGATION_TEXT[obligation] : OBLIGATION_TEXT[obligation];
     const feedback = status !== 'not-attempted' && record?.feedback ? practiceFeedback(language, record.feedback) : undefined;
     return { obligation, label, status, feedback };
   });

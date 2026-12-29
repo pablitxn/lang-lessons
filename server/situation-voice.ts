@@ -1,4 +1,5 @@
 import WebSocket from 'ws';
+import { languageNames } from '../src/contracts';
 import type { SituationLine } from '../src/content/situation-lines';
 import type { ReadingLine } from './reading-lines';
 import { LIVE_MODEL, type TutorVoice } from '../src/foundation/live-model';
@@ -24,6 +25,24 @@ export function spokenFrench(text: string) {
     .replace(/€/g, ' euros').replace(/\d+/g, n => numbers[n] ?? n).replace(/\s+/g, ' ').trim();
 }
 
+// Portuguese scripts use words. Normalize numeric renderings in the returned transcript too.
+const brazilianNumbers: Record<string, string> = {
+  2: 'dois', 3: 'três', 4: 'quatro', 5: 'cinco', 6: 'seis', 15: 'quinze', 18: 'dezoito', 30: 'trinta',
+  42: 'quarenta e dois', 45: 'quarenta e cinco', 48: 'quarenta e oito', 50: 'cinquenta', 2035: 'dois mil e trinta e cinco',
+};
+export function spokenPortuguese(text: string) {
+  return text.replace(/R\$\s*(\d+)(?:,00)?/gu, '$1 reais')
+    .replace(/\b(1[4-8]|0?[2-6])\s*(?:h(?:\s*(00|15|30|45|50))?|:(00|15|30|45|50))\b/gu,
+      (_, hour: string, hMinutes: string | undefined, colonMinutes: string | undefined) => {
+        // Every numeric appointment in these scenes is in the afternoon.
+        const h = String(Number(hour) % 12);
+        const minutes = hMinutes ?? colonMinutes;
+        const suffix = !minutes || minutes === '00' ? '' : ' e ' + (minutes === '30' ? 'meia' : minutes);
+        return (h === '2' ? 'duas' : h) + suffix;
+      })
+    .replace(/\d+/gu, n => brazilianNumbers[n] ?? n);
+}
+
 const englishNumbers: Record<string, string> = {
   '12th c.': 'twelfth century', '14th c.': 'fourteenth century', '16th c.': 'sixteenth century',
   25: 'twenty-five', '$30': 'thirty dollars', '$50': 'fifty dollars', 2020: 'twenty twenty',
@@ -44,17 +63,25 @@ function scriptSession(voice: TutorVoice, instructions: string, text: string) {
 }
 
 export function situationSession(line: SituationLine, selected?: TutorVoice) {
+  if (line.language === 'pt') {
+    const voice = line.scene === 'boulangerie' || line.scene === 'telephone' ? 'tempo' : 'bossa';
+    const role = line.scene === 'gare' ? 'a ticket agent at a train station' : roles[line.scene][1];
+    return scriptSession(selected ?? voice,
+      'You are ' + role + '. Speak natural Brazilian Portuguese at a clear, relaxed conversational pace.', spokenPortuguese(line.text));
+  }
   const [voice, role] = roles[line.scene];
   return scriptSession(selected ?? voice,
     `You are ${role}. Speak natural French from France at a clear, relaxed conversational pace.`, spokenFrench(line.text));
 }
 
+const spokenFor = { en: spokenEnglish, fr: spokenFrench, pt: spokenPortuguese };
+
 export function readingSession(line: ReadingLine, voice: TutorVoice, speed: 'normal' | 'slow') {
-  const french = line.language === 'fr';
+  const language = languageNames[line.language];
   const pace = speed === 'slow' ? 'slowly, at three quarters of your usual pace, with natural pauses' : 'at a natural pace';
   return scriptSession(voice,
-    `You are a ${french ? 'French' : 'English'} pronunciation model. Speak only in ${french ? 'French' : 'English'}, clearly and ${pace}. Even if the text is a single word, say just that word, without an introduction, translation or explanation.`,
-    french ? spokenFrench(line.text) : spokenEnglish(line.text));
+    `You are a ${language} pronunciation model. Speak only in ${language}, clearly and ${pace}. Even if the text is a single word, say just that word, without an introduction, translation or explanation.`,
+    spokenFor[line.language](line.text));
 }
 
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -79,7 +106,7 @@ export function streamLessonSpeech(request: LessonSpeech,
     signal.throwIfAborted();
     const session = request.speed ? readingSession(request.line, request.voice, request.speed)
       : situationSession(request.line, request.voice);
-    const spoken = request.speed && request.line.language === 'en' ? spokenEnglish : spokenFrench;
+    const spoken = spokenFor[request.line.language];
     const normalize = (text: string) => spoken(text).normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
     const expected = normalize(request.line.text);
     const duration = request.speed && request.line.text.length > 150 ? 32 : 20;

@@ -2,12 +2,12 @@ import { decodePhoto, PROFILE_PHOTO_MAX_BYTES } from './profile-photo';
 import initialPortraits from './avatar-hashes.json';
 
 export const backgrounds = [
-  { color: '#ffb893', en: 'Peach', fr: 'Pêche' },
-  { color: '#ffe199', en: 'Honey', fr: 'Miel' },
-  { color: '#c3e6cb', en: 'Mint', fr: 'Menthe' },
-  { color: '#afd9f6', en: 'Sky', fr: 'Bleu ciel' },
-  { color: '#e2c6fa', en: 'Lilac', fr: 'Lilas' },
-  { color: '#f1e4ce', en: 'Sand', fr: 'Sable' },
+  { color: '#ffb893', en: 'Peach', fr: 'Pêche', pt: 'Pêssego' },
+  { color: '#ffe199', en: 'Honey', fr: 'Miel', pt: 'Mel' },
+  { color: '#c3e6cb', en: 'Mint', fr: 'Menthe', pt: 'Menta' },
+  { color: '#afd9f6', en: 'Sky', fr: 'Bleu ciel', pt: 'Azul-celeste' },
+  { color: '#e2c6fa', en: 'Lilac', fr: 'Lilas', pt: 'Lilás' },
+  { color: '#f1e4ce', en: 'Sand', fr: 'Sable', pt: 'Areia' },
 ] as const;
 export const collections = [
   { name: 'Micah', faces: ['Alex', 'June', 'Robin', 'Ada', 'Noa', 'Zoe', 'Max', 'Rio'] },

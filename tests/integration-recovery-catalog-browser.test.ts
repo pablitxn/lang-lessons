@@ -12,7 +12,7 @@ test('recovery catalog retains local candidates when server discovery fails and 
     try {
       for (let i = 0; i < 100 && !output.includes('Local:'); i++) await new Promise(resolve => setTimeout(resolve, 50));
       assert.match(output, /Local:/);
-      browser = await chromium.launch({ executablePath: '/usr/bin/chromium', headless: true,
+      browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium', headless: true,
         env: { ...process.env, XDG_CONFIG_HOME: '/tmp/root-recovery-config', XDG_CACHE_HOME: '/tmp/root-recovery-cache' } });
       const page = await browser.newPage(); const errors: string[] = [];
       page.on('pageerror', (error: Error) => errors.push(error.message));

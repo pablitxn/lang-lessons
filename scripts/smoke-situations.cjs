@@ -326,7 +326,8 @@ async function run(browser, origin) {
   } finally { await context.close(); }
 }
 
-(async () => {
+module.exports = { installSpeech };
+if (require.main === module) (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium', headless: true });
   try {
     for (const port of process.argv.length > 2 ? process.argv.slice(2) : ['5174']) {

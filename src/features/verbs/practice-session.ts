@@ -1,11 +1,14 @@
+import { copyFor } from '../../ui/course-copy';
 import { snapshotIdentity, snapshotId, snapshotObject, type VerbWrittenSnapshot, type WrittenPracticeSnapshot } from '../progress/written-snapshot';
-import type { EvidenceLedger } from '../../contracts';
+import {
+  getVerbForms, hasValidEvidenceSource, isCurrentAttempt, sameExercise, type EvidenceLedger, type ProgressSink,
+  type ExerciseContext, type ExerciseIdentity, type LearnerInput, type Obligation, type VerbEntry,
+  type PracticeVerbForm, type LearningLanguage, type VerbMode, type VoiceAdapter, type VoiceEvent,
+} from '../../contracts';
 import { createAssessmentProgress } from '../progress/assessment-progress';
-import type { ProgressSink } from '../../contracts';
 import { assessSpelling, createAssessmentController, type AssessmentClock, type AssessmentController, type AssessmentSnapshot } from '../../assessment';
 import { findPhoto } from '../../content/verb-photo';
 import type { VerbPracticeData } from './load-practice';
-import { getVerbForms, hasValidEvidenceSource, isCurrentAttempt, sameExercise, type ExerciseContext, type ExerciseIdentity, type LearnerInput, type Obligation, type VerbEntry, type PracticeVerbForm, type LearningLanguage, type VerbMode, type VoiceAdapter, type VoiceEvent } from '../../contracts';
 
 export interface VerbSessionSnapshot {
   assessment: AssessmentSnapshot;
@@ -79,6 +82,7 @@ export function preparePictureOpening(practice: VerbSessionOptions['practice'], 
 export function createVerbSession(options: VerbSessionOptions) {
   const { voice, mode, sessionId } = options;
   const language = options.language ?? 'en';
+  const copy = copyFor(language);
   const { verbs, photos: languagePhotos } = options.practice;
   if (!verbs.length || (verbs[0]!.language ?? 'en') !== language) throw new Error('Verb curriculum language mismatch.');
   const forms = getVerbForms(verbs[0]!);
@@ -101,9 +105,9 @@ export function createVerbSession(options: VerbSessionOptions) {
   let drafts: VerbSessionSnapshot['drafts'] = emptyDrafts();
   let draftRevisions = emptyRevisions();
   let submittedRevisions: Partial<Record<PracticeVerbForm, number>> = {};
-  let coachText = language === 'fr' ? 'Donne le sens en espagnol. Prononce l’infinitif, le présent avec « je » et le participe passé. Invente une phrase pour chaque forme.' : 'Say the meaning in Spanish, pronounce all three forms, and make one original sentence for each. Any order works.';
+  let coachText = copy('Say the meaning in Spanish, pronounce all three forms, and make one original sentence for each. Any order works.', 'Donne le sens en espagnol. Prononce l’infinitif, le présent avec « je » et le participe passé. Invente une phrase pour chaque forme.', 'Diga o significado em espanhol. Pronuncie o infinitivo, o presente com “eu” e o particípio. Invente uma frase com cada forma.');
   let clarification = '';
-  const unclearAudio = language === 'fr' ? 'Je n’ai pas bien entendu. Répète quand tu veux.' : "I didn't catch that clearly. Please say it again when you are ready.";
+  const unclearAudio = copy("I didn't catch that clearly. Please say it again when you are ready.", 'Je n’ai pas bien entendu. Répète quand tu veux.', 'Não ouvi bem. Repita quando quiser.');
   let lastUtterance = '';
   let awaitingTranscript: string | undefined;
   let question = '';
@@ -179,7 +183,7 @@ export function createVerbSession(options: VerbSessionOptions) {
     draftRevisions = emptyRevisions(); submittedRevisions = {};
     hintTargetKey = ''; hintLevel = 1; lastUtterance = ''; awaitingTranscript = undefined; clarification = '';
     pendingHintId = ''; pendingQuestionId = ''; question = '';
-    coachText = language === 'fr' ? 'Continue à parler naturellement et pose tes questions quand tu veux.' : 'Keep speaking naturally, and ask questions whenever you need.';
+    coachText = copy('Keep speaking naturally, and ask questions whenever you need.', 'Continue à parler naturellement et pose tes questions quand tu veux.', 'Continue falando naturalmente e pergunte sempre que quiser.');
     // Prime the progress observer with fresh local refs without submitting
     // earlier answers again. Oral/provider work never crosses visits.
     restoring = true;
@@ -317,7 +321,7 @@ export function createVerbSession(options: VerbSessionOptions) {
     if (disposed || !sameExercise(controller.getSnapshot(), identity) || !stillRelevant()) return;
     clearQueue();
     controller.handleVoiceEvent({ type: 'error', eventId: `submit-error-${++sequence}`, sessionId,
-      code: 'connection', retryable: true, message: language === 'fr' ? 'Impossible de traiter ta réponse. Tes réponses validées sont conservées. Reconnecte-toi et réessaie.' : 'This response could not be processed. Your accepted work is safe. Reconnect, then try again.' });
+      code: 'connection', retryable: true, message: copy('This response could not be processed. Your accepted work is safe. Reconnect, then try again.', 'Impossible de traiter ta réponse. Tes réponses validées sont conservées. Reconnecte-toi et réessaie.', 'Não foi possível processar sua resposta. Suas respostas validadas foram preservadas. Conecte novamente e tente de novo.') });
   }
   function submit(input: LearnerInput) {
     const stillRelevant = () => {
@@ -357,7 +361,7 @@ export function createVerbSession(options: VerbSessionOptions) {
           inputId: `oral-${++sequence}`, kind: 'utterance', text: utterance.text, utteranceId: utterance.utteranceId, attempts: refs });
       }
     } else if (utterance.uncertain) {
-      coachText = language === 'fr' ? 'Je n’ai pas bien entendu. Peux-tu préciser ta réponse avant de continuer ?' : "I didn't catch that clearly. Please clarify before we move on.";
+      coachText = copy("I didn't catch that clearly. Please clarify before we move on.", 'Je n’ai pas bien entendu. Peux-tu préciser ta réponse avant de continuer ?', 'Não ouvi bem. Pode esclarecer sua resposta antes de continuar?');
       clarification = coachText;
       controller.setInteraction({ questionPending: true });
     } else {
@@ -390,8 +394,8 @@ export function createVerbSession(options: VerbSessionOptions) {
       }
       return;
     }
-    controller.handleVoiceEvent(event.type === 'error' && language === 'fr'
-      ? { ...event, message: 'Le service vocal est indisponible. Tes réponses validées sont conservées.' }
+    controller.handleVoiceEvent(event.type === 'error' && language !== 'en'
+      ? { ...event, message: language === 'pt' ? 'O serviço de voz está indisponível. Suas respostas validadas foram preservadas.' : 'Le service vocal est indisponible. Tes réponses validées sont conservées.' }
       : event);
     if (event.type === 'microphone') { muted = event.muted; publish(); }
     if (event.type === 'intent' && event.intent === 'question-resolved') {
@@ -419,7 +423,7 @@ export function createVerbSession(options: VerbSessionOptions) {
     if (!oralTargets().length) return; // Root retains natural conversation after the checklist.
     const claimUtterance = options.claimUtterance;
     if (voice.mode !== 'mock' && !claimUtterance) {
-      coachText = language === 'fr' ? 'L’évaluation orale est indisponible pour cette séance. Tes réponses sont conservées.' : 'Live verb assessment is unavailable in this session. Your current work is safe.';
+      coachText = copy('Live verb assessment is unavailable in this session. Your current work is safe.', 'L’évaluation orale est indisponible pour cette séance. Tes réponses sont conservées.', 'A avaliação oral está indisponível nesta sessão. Suas respostas foram preservadas.');
       publish(); return;
     }
     claimUtterance?.(event.utteranceId);
@@ -491,7 +495,7 @@ export function createVerbSession(options: VerbSessionOptions) {
     ask(text: string) {
       if (disposed || !text.trim()) return;
       if (controller.getSnapshot().interaction.connection !== 'ready') {
-        clarification = language === 'fr' ? 'Démarre un appel avant de poser ta question.' : 'Connect the conversation before asking a question.';
+        clarification = copy('Connect the conversation before asking a question.', 'Démarre un appel avant de poser ta question.', 'Inicie uma chamada antes de fazer sua pergunta.');
         publish(); return;
       }
       question = text.trim(); pendingHintId = ''; clarification = '';

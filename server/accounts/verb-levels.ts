@@ -1,12 +1,13 @@
 import type { Pool, PoolClient } from 'pg';
 import { VERB_IDS } from '../../src/contracts';
+import { PORTUGUESE_VERBS } from '../../src/content/verbs-pt';
 import { FRENCH_VERBS } from '../../src/content/verbs-fr';
 import { isVerbLevel, type VerbRating, type VerbRatings } from '../../src/foundation/verb-levels';
 import { exactKeys, requireId, requireRevision, RepositoryError, transaction } from '../data/database';
 import { authorize, type AccessPolicy, type AuthenticatedIdentity } from './authorization';
 
-const inventory = new Set<string>([...VERB_IDS, ...FRENCH_VERBS.map(verb => verb.id)]);
-const totals = { en: VERB_IDS.length, fr: FRENCH_VERBS.length };
+const inventory = new Set<string>([...VERB_IDS, ...FRENCH_VERBS.map(verb => verb.id), ...PORTUGUESE_VERBS.map(verb => verb.id)]);
+const totals = { en: VERB_IDS.length, fr: FRENCH_VERBS.length, pt: PORTUGUESE_VERBS.length };
 const columns = 'verb_id AS "verbId", level, revision';
 
 export function createVerbLevelsRepository(pool: Pool, policy: AccessPolicy) {

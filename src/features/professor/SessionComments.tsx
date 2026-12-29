@@ -1,4 +1,4 @@
-import type { FeedbackState, LessonMode } from '../../contracts';
+import { languageNames, type FeedbackState, type LessonMode } from '../../contracts';
 import { Icon } from '../../ui/Icon';
 import type { StudentSessionView } from './ProfessorStudents';
 
@@ -24,11 +24,11 @@ export function SessionComments({ sessions }: { sessions: readonly Session[] }) 
   return <div className="teacher-sessions">{sessions.map(session => {
     const { sessionId, feedback, comment, mode } = session;
     const verified = feedback === 'succeeded' && comment?.sessionId === sessionId;
-    const language = session.language === 'fr' ? 'French' : 'English';
+    const language = languageNames[session.language ?? 'en'];
     return <article key={sessionId} aria-label={`Session ${sessionId}`}>
       <details>
         <summary>
-          <span className="session-icon" data-tone={session.language === 'fr' ? 2 : 0}>
+          <span className="session-icon" data-tone={session.language === 'pt' ? 1 : session.language === 'fr' ? 2 : 0}>
             <svg aria-hidden="true" width="25" height="25" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round">
               <path d="M10 4.5h8a7 7 0 0 1 7 7V14a7 7 0 0 1-7 7h-6l-6.5 4 1.1-5A7 7 0 0 1 3 14v-2.5a7 7 0 0 1 7-7Z" />
               <path d="M9 13h.1m4.9 0h.1m4.9 0h.1" strokeWidth="2.7" strokeLinecap="round" />

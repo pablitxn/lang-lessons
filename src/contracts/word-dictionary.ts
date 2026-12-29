@@ -1,4 +1,4 @@
-import type { ExerciseIdentity, LearningLanguage } from './curriculum';
+import { isLearningLanguage, type ExerciseIdentity, type LearningLanguage } from './curriculum';
 import type { DictionaryEntry, DictionarySource } from './dictionary';
 
 export interface WordDictionaryRequest { identity: ExerciseIdentity; sentenceId: string; word: string }
@@ -19,7 +19,7 @@ function sourced(value: unknown, limit: number) { return record(value) && text(v
 
 /** Validate remote dictionary data before rendering text or source links. */
 export function parseWordDictionaryResponse(value: unknown): WordDictionaryResponse | null {
-  if (!record(value) || !text(value.word, 80) || !['en', 'fr'].includes(value.language as string)
+  if (!record(value) || !text(value.word, 80) || !isLearningLanguage(value.language)
     || value.definitionLanguage !== 'en') return null;
   if (value.status === 'not-found' && value.entry === null) return value as unknown as WordDictionaryResponse;
   const entry = value.entry;

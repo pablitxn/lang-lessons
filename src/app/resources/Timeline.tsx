@@ -25,6 +25,19 @@ const diagrams: Record<Tense, Diagram> = {
   'future-continuous': { duration: [56, 94], reference: 75, label: 'Medianoche', at: 75 },
   'future-perfect': { points: [64], link: [64, 84], reference: 84, label: 'Mediodía', at: 84 },
   'future-perfect-continuous': { duration: [26, 81], reference: 81, label: 'Dos horas', at: 54 },
+  'pt-presente': { points: [8, 22, 36, 50, 64, 78, 92], label: 'Todo sábado', at: 50 },
+  'pt-progressivo': { duration: [28, 73], label: 'Em andamento', at: 50 },
+  'pt-perfeito': { points: [27], label: 'O balão estourou', at: 27 },
+  'pt-imperfeito': { points: [7, 16, 25, 34, 43], label: 'Aos domingos', at: 25 },
+  'pt-recente': { points: [43], label: 'Quebrou agora', at: 43 },
+  'pt-mais-que-perfeito': { points: [13], link: [13, 36], reference: 36, label: 'Ligação', at: 36 },
+  'pt-futuro-proximo': { points: [67], link: [50, 67], reference: 50, label: 'Largada', at: 67 },
+  'pt-futuro': { points: [76], link: [50, 76], reference: 50, label: 'Em instantes', at: 76 },
+  'pt-futuro-composto': { points: [66], link: [66, 85], reference: 85, label: 'Meio-dia', at: 85 },
+  'pt-condicional': { label: 'Compra possível', at: 72 },
+  'pt-subjuntivo-presente': { reference: 50, label: 'Desejo', at: 50 },
+  'pt-subjuntivo-imperfeito': { label: 'Hipótese', at: 72 },
+  'pt-subjuntivo-futuro': { reference: 68, link: [68, 87], points: [87], label: 'Fim da tarefa', at: 68 },
   'fr-present': { duration: [12, 50], label: 'Une heure', at: 31 },
   'fr-passe-compose': { points: [27], label: 'Le ballon éclate', at: 27 },
   'fr-imparfait': { points: [6, 15, 24, 33, 42], label: 'Chaque dimanche', at: 24 },
@@ -38,7 +51,8 @@ const diagrams: Record<Tense, Diagram> = {
 
 export function Timeline({ tense, caption }: { tense: Tense; caption: string }) {
   const { points, duration, reference, link, label, at } = diagrams[tense];
-  const hypothetical = tense === 'fr-conditionnel-present';
+  const hypothetical = ['fr-conditionnel-present', 'pt-condicional', 'pt-subjuntivo-presente', 'pt-subjuntivo-imperfeito'].includes(tense);
+  const pt = tense.startsWith('pt-');
   const fr = tense.startsWith('fr-');
   return <figure className="resource-time">
     <div aria-hidden="true">
@@ -58,7 +72,7 @@ export function Timeline({ tense, caption }: { tense: Tense; caption: string }) 
         </svg>
         <IconTip />
       </div>
-      <div className="resource-scale"><span>{fr ? 'Passé' : 'Pasado'}</span><strong>{fr ? 'Maintenant' : 'Ahora'}</strong><span>{fr ? 'Futur' : 'Futuro'}</span></div>
+      <div className="resource-scale"><span>{pt ? 'Passado' : fr ? 'Passé' : 'Pasado'}</span><strong>{pt ? 'Agora' : fr ? 'Maintenant' : 'Ahora'}</strong><span>{fr ? 'Futur' : 'Futuro'}</span></div>
     </div>
     <figcaption lang="es">{caption}</figcaption>
   </figure>;

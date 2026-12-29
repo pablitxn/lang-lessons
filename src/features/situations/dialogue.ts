@@ -1,6 +1,8 @@
+import { portugueseOutcome, portugueseWritingNote } from './portuguese-dialogue';
+import { situationCourses } from '../../content/situation-course';
 import type { SceneProgress } from '../progress/written-snapshot';
-import { situationIds, type FollowUpId } from '../../content/situation-choices';
-import { scenes, followUps, type Turn } from '../../content/situation-scenes';
+import { situationIds, type SituationLanguage, type FollowUpId } from '../../content/situation-choices';
+import type { Turn } from '../../content/situation-scenes';
 
 const numbers: Record<string, string> = {
   deux: '2', cinq: '5', six: '6', quatorze: '14', quinze: '15', seize: '16',
@@ -19,7 +21,8 @@ export function normalizeReply(input: string) {
 }
 
 /** Short, local notes for unambiguous written forms. Never apply them to speech. */
-export function writingNote(reply: string): string | undefined {
+export function writingNote(reply: string, language: SituationLanguage = 'fr'): string | undefined {
+  if (language === 'pt') return portugueseWritingNote(reply);
   const words = normalizeReply(reply);
   if (/\bquel heure\b/.test(words)) return 'On écrit « à quelle heure ? ». Le mot heure est féminin.';
   if (/\bje prend\b/.test(words)) return 'Avec je, prends se termine par un s. Par exemple, « je prends le direct ».';
@@ -31,7 +34,8 @@ export function writingNote(reply: string): string | undefined {
   return undefined;
 }
 
-export function turnFor({ id, answers, followUp }: SceneProgress): Turn | undefined {
+export function turnFor({ id, answers, followUp }: SceneProgress, language: SituationLanguage = 'fr'): Turn | undefined {
+  const { scenes, followUps } = situationCourses[language];
   const turn = scenes[id].turns[answers.length];
   if (!turn || !followUp) return turn;
   const { line, hint, prompt, example } = followUps[followUp];
@@ -39,8 +43,8 @@ export function turnFor({ id, answers, followUp }: SceneProgress): Turn | undefi
   return { ...turn, line, hint, prompt, choices: [{ ...turn.choices[0]!, example }] };
 }
 
-export function lineFor(progress: SceneProgress) {
-  const line = turnFor(progress)?.line ?? scenes[progress.id].closing;
+export function lineFor(progress: SceneProgress, language: SituationLanguage = 'fr') {
+  const line = turnFor(progress, language)?.line ?? situationCourses[language].scenes[progress.id].closing;
   return typeof line === 'function' ? line(progress.answers) : line;
 }
 
@@ -74,11 +78,12 @@ function identify(turn: Turn, words: string): Outcome {
   return question ? { kind: 'clarify', question } : { kind: 'retry', prompt: turn.prompt };
 }
 
-export function respond(progress: SceneProgress, input: string): Outcome | null {
+export function respond(progress: SceneProgress, input: string, language: SituationLanguage = 'fr'): Outcome | null {
   const step = progress.answers.length;
-  const turn = turnFor(progress);
+  const turn = turnFor(progress, language);
   if (!turn || !input.trim()) return null;
 
+  if (language === 'pt') return portugueseOutcome(progress, turn, input);
   const words = normalizeReply(input);
   const retry: Outcome = { kind: 'retry', prompt: turn.prompt };
   const { id, followUp } = progress;

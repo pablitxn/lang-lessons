@@ -23,14 +23,15 @@ pronunciation guides and coaching. Switching back restores the English interface
 | Drafts, photos and progress | Canonical account + mode + language sessions; existing IndexedDB scope retained |
 | Professor views and feedback | Language attribution on sessions/results and Spanish French feedback |
 
-## French-only role play
+## French role play
 
 The fourth French tab, [Situations](../content/fr/situations/README.md), is
 guided conversational practice. The shared English inventory stays at three
 lessons. The router waits for the account language before following a direct
-link. The application client, request handlers and database require French
-for this mode. The `2026-12-26-french-situations` migration replaces the mode
-constraint without rewriting earlier sessions.
+link. The `2026-12-26-french-situations` migration introduced the mode for
+French. The `2026-12-29-portuguese` migration extends it to [Brazilian
+Portuguese](../content/pt/README.md). Each course keeps its own session,
+dialogue, spoken lines and saved state.
 
 The lesson shares authenticated entry, draft flushing, account-scoped recovery
 and the main navigation guard. Local authored choices track the scene and step.

@@ -29,10 +29,10 @@ hovered, when keyboard-focused, or after a touch reveals the photo controls.
 The expand control follows the same visibility behavior. Keyboard navigation
 retains focus on the corresponding arrow, or Next at the beginning of history.
 
-Both verb modes shuffle the full course inventory of 25 English or 100 French
-verbs without repetition within a round or immediately across its boundary.
+Both verb modes shuffle the full course inventory of 25 English, 100 French
+or [110 Brazilian Portuguese](../content/pt/README.md) verbs without repetition within a round or immediately across its boundary.
 Picture mode keeps a separate shuffled photo bag per verb. Three rounds cover
-each verb's three photographs. The French course can use one photograph for
+each verb's three photographs. The French and Portuguese courses can reuse a photograph for
 different verbs, each with its own contextual clue.
 Photo bags may have different sizes without changing the verb rotation.
 Navigation retains each item's exact photograph, partial drafts and checked
