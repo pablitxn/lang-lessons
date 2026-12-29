@@ -1,4 +1,4 @@
-import { replyLimit } from '../../content/situation-choices';
+import { replyLimit, type SituationLanguage } from '../../content/situation-choices';
 
 // The Web Speech API is optional and still prefixed on some browsers.
 interface Dictation {
@@ -27,15 +27,24 @@ interface CaptureEvents {
   ready(): void;
   fail(message: string): void;
 }
-const denied = 'Accès au micro refusé. Autorise le micro dans ton navigateur ou réponds par écrit.';
-const unavailable = 'Micro indisponible. Vérifie ton appareil ou réponds par écrit.';
-const noSpeech = 'Je n’ai rien entendu. Rapproche-toi du micro et réessaie.';
-const timeout = 'Le micro n’a pas démarré. Vérifie les autorisations et réessaie.';
+const portuguese = {
+  denied: 'Acesso ao microfone negado. Permita o uso do microfone no navegador ou responda por escrito.',
+  unavailable: 'Microfone indisponível. Confira o dispositivo ou responda por escrito.',
+  noSpeech: 'Não ouvi nada. Aproxime-se do microfone e tente novamente.',
+  timeout: 'O microfone não iniciou. Confira as permissões e tente de novo.',
+};
+const french = {
+  denied: 'Accès au micro refusé. Autorise le micro dans ton navigateur ou réponds par écrit.',
+  unavailable: 'Micro indisponible. Vérifie ton appareil ou réponds par écrit.',
+  noSpeech: 'Je n’ai rien entendu. Rapproche-toi du micro et réessaie.',
+  timeout: 'Le micro n’a pas démarré. Vérifie les autorisations et réessaie.',
+};
 const maxTime = 30_000;
 
 export function dictate(Engine: DictationConstructor, events: CaptureEvents & {
   interim(text: string): void; received(text: string): void;
-}): Capture {
+}, language: SituationLanguage = 'fr'): Capture {
+  const { denied, unavailable, noSpeech, timeout } = language === 'pt' ? portuguese : french;
   const recognition = new Engine();
   let active = true;
   let timer = window.setTimeout(() => fail(timeout), maxTime);
@@ -52,7 +61,7 @@ export function dictate(Engine: DictationConstructor, events: CaptureEvents & {
     timer = window.setTimeout(() => fail(noSpeech), 3500);
     try { recognition.stop(); } catch { fail(noSpeech); }
   }
-  recognition.lang = 'fr-FR';
+  recognition.lang = language === 'pt' ? 'pt-BR' : 'fr-FR';
   recognition.continuous = false;
   recognition.interimResults = true;
   recognition.onstart = () => {
@@ -67,7 +76,7 @@ export function dictate(Engine: DictationConstructor, events: CaptureEvents & {
     const raw = result?.[0]?.transcript;
     if (typeof raw !== 'string' || !raw.trim()) return;
     const text = raw.trim();
-    if (text.length > replyLimit) return fail('La réponse est trop longue. Essaie une phrase plus courte.');
+    if (text.length > replyLimit) return fail(language === 'pt' ? 'A resposta é longa demais. Tente uma frase mais curta.' : 'La réponse est trop longue. Essaie une phrase plus courte.');
     if (result?.isFinal !== true) { events.interim(text); return; }
     cleanup();
     events.received(text);
@@ -75,6 +84,7 @@ export function dictate(Engine: DictationConstructor, events: CaptureEvents & {
   recognition.onerror = event => {
     const reason = event.error;
     fail(reason === 'not-allowed' ? denied : reason === 'audio-capture' ? unavailable : reason === 'no-speech' ? noSpeech
+      : language === 'pt' ? 'Ditado indisponível. Grave a resposta neste dispositivo ou responda por escrito.'
       : 'La dictée est indisponible. Tu peux t’enregistrer sur cet appareil ou écrire ta réponse.');
   };
   recognition.onend = () => fail(noSpeech);
@@ -83,7 +93,8 @@ export function dictate(Engine: DictationConstructor, events: CaptureEvents & {
 }
 
 /** A local alternative to dictation. A late permission grant still owns tracks to release. */
-export function recordReply(events: CaptureEvents & { received(blob: Blob): void }): Capture {
+export function recordReply(events: CaptureEvents & { received(blob: Blob): void }, language: SituationLanguage = 'fr'): Capture {
+  const { denied, unavailable, noSpeech, timeout } = language === 'pt' ? portuguese : french;
   let stream: MediaStream | undefined;
   let recorder: MediaRecorder | undefined;
   let active = true;

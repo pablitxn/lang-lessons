@@ -4,10 +4,14 @@ import { EventEmitter, once } from 'node:events';
 import type WebSocket from 'ws';
 import type { BrokerAuthority } from '../server/broker/authority';
 import { createRealtimeServer, readBrokerConfig } from '../server/realtime';
-import { readingSession, situationSession, spokenFrench, streamLessonSpeech, type LessonSpeech } from '../server/situation-voice';
+import { readingSession, situationSession, spokenFrench, spokenPortuguese, streamLessonSpeech, type LessonSpeech } from '../server/situation-voice';
 import { readingLines } from '../server/reading-lines';
 import { readingId, voiceSamples } from '../src/foundation/reading-lines';
 import { TUTOR_VOICES } from '../src/foundation/live-model';
+import { PORTUGUESE_VERBS } from '../src/content/verbs-pt';
+import { PORTUGUESE_VERB_PHOTOS } from '../src/content/verb-photos-pt';
+import { PORTUGUESE_SENTENCES } from '../src/content/sentences-pt';
+import { portugueseHints } from '../src/content/translation-hints-pt';
 import { FRENCH_VERB_PHOTOS } from '../src/content/verb-photos-fr';
 import { promptHints } from '../src/content/translation-hints-fr';
 import { situationLines } from '../src/content/situation-lines';
@@ -40,9 +44,10 @@ function live() {
 }
 
 test('French dialogue uses Live 1.2 with an authored spoken form for each price, time and room', () => {
-  assert.equal(situationLines.size, 34);
+  const frenchLines = [...situationLines.values()].filter(line => line.language === 'fr');
+  assert.equal(frenchLines.length, 34);
   assert.equal(spokenFrench('4,80 € à 17 h 30'), 'quatre euros quatre-vingts à dix-sept heures trente');
-  for (const item of situationLines.values()) {
+  for (const item of frenchLines) {
     const config = situationSession(item);
     assert.equal(config.store, false);
     assert.equal(config.model, 'gpt-live-1.2');
@@ -88,13 +93,13 @@ test('a caption arriving before speech does not send the long silent prelude to 
 
 test('each built-in voice keeps the selected course language, pace and exact script in a listen-only session', () => {
   for (const voice of TUTOR_VOICES) {
-    for (const language of ['en', 'fr'] as const) {
+    for (const language of ['en', 'fr', 'pt'] as const) {
       const text = voiceSamples[language];
       const session = readingSession({ text, language }, voice, 'slow');
       assert.equal(session.audio.output.voice, voice);
       assert.equal(session.store, false);
       assert.equal(session.speech_eagerness, 'high');
-      assert.match(session.instructions, language === 'fr' ? /only in French/ : /only in English/);
+      assert.match(session.instructions, language === 'pt' ? /only in Brazilian Portuguese/ : language === 'fr' ? /only in French/ : /only in English/);
       assert.match(session.instructions, /three quarters/);
       assert.ok(session.input[0]!.content[0]!.text.endsWith(text));
     }
@@ -165,8 +170,8 @@ async function broker(t: TestContext, speak: (request: LessonSpeech) => Promise<
     async authorizeReading(actor: { userId: string }) {
       if (!canRead || actor.userId !== 'learner') throw Error('Not authorized');
     },
-    async authorizeSituationSpeech(actor: { userId: string }, id: string) {
-      if (actor.userId !== 'learner' || id !== 'active') throw Error('Not authorized');
+    async authorizeSituationSpeech(actor: { userId: string }, id: string, language: string) {
+      if (actor.userId !== 'learner' || id !== (language === 'pt' ? 'pt-active' : 'active')) throw Error('Not authorized');
     },
   } as unknown as BrokerAuthority;
   const server = createRealtimeServer(config, async () => assert.fail('Unexpected call'), undefined, undefined,
@@ -256,4 +261,40 @@ test('one learner cannot stack voice requests and a disconnected browser release
   assert.equal(retry.status, 502);
   assert.doesNotMatch(await retry.text(), /Private|fixture/);
   assert.equal(calls, 2);
+});
+
+test('Portuguese prices, schedule and course text are authorized by course ID and voiced as Brazilian Portuguese', async () => {
+  const lines = [...situationLines].filter(([, item]) => item.language === 'pt');
+  assert.equal(lines.length, 36);
+  assert.equal(spokenPortuguese('Até 2035'), 'Até dois mil e trinta e cinco');
+  assert.equal(spokenPortuguese('R$ 48,00 às 5h30'), 'quarenta e oito reais às cinco e meia');
+  assert.equal(spokenPortuguese('Sai às 15:45 e chega às 17h50.'), 'Sai às três e quarenta e cinco e chega às cinco e cinquenta.');
+  assert.equal(spokenPortuguese('Às 14h, 17 h 30 ou 18:30?'), 'Às duas, cinco e meia ou seis e meia?');
+  for (const [id, item] of lines) {
+    assert.ok(id.startsWith('pt-'));
+    const session = situationSession(item);
+    assert.equal(session.store, false);
+    assert.match(session.instructions, /Brazilian Portuguese/);
+    assert.equal(session.audio.output.voice, ['boulangerie', 'telephone'].includes(item.scene) ? 'tempo' : 'bossa');
+    assert.ok(session.input[0]!.content[0]!.text.endsWith(item.text));
+  }
+  for (const text of ['estar', 'pôr', 'tô', 'a gente', voiceSamples.pt,
+    ...PORTUGUESE_VERBS.flatMap(verb => verb.tenseExamples!.map(item => item.text)),
+    ...PORTUGUESE_VERB_PHOTOS.map(item => item.tooltip_pt), ...[...portugueseHints.values()].map(item => item.hint),
+    ...PORTUGUESE_SENTENCES.flatMap(sentence => sentence.alternatives.map(item => item.text))]) {
+    assert.equal(readingLines.get(await readingId('pt', text))?.language, 'pt', text);
+  }
+  assert.equal(readingLines.has(await readingId('pt', 'Rascunho particular do aluno.')), false);
+});
+
+test('broker cannot play a Portuguese line against a French conversation or accept a client language override', async t => {
+  const requests: LessonSpeech[] = [];
+  const post = await broker(t, async request => { requests.push(request); request.write(speech); });
+  const practice = { sessionId: 'pt-active', lineId: 'pt-gare-1' };
+  assert.equal((await post({ ...practice, sessionId: 'active' })).status, 403);
+  assert.equal((await post({ ...practice, lineId: 'gare-1' })).status, 403);
+  assert.equal((await post({ ...practice, language: 'pt' })).status, 400);
+  assert.equal(requests.length, 0);
+  assert.equal((await post(practice)).status, 200);
+  assert.deepEqual(requests[0]?.line, situationLines.get('pt-gare-1'));
 });

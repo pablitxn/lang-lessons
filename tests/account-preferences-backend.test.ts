@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Pool } from 'pg';
-import { DEFAULT_SETTINGS } from '../src/contracts';
+import { DEFAULT_SETTINGS, PORTUGUESE_TENSES } from '../src/contracts';
 import { TUTOR_VOICES } from '../src/foundation/live-model';
 import { createLearnerPreferencesRepository, validateLearnerPreferences } from '../server/accounts/preferences';
 import { createLearningHttpHandler, type LearningHttpServices } from '../server/learning-http';
@@ -210,6 +210,22 @@ test('French preferences survive repository recreation and legacy account snapsh
     assert.deepEqual(await createLearnerPreferencesRepository(f.pool).read(identity), { settings, revision: 2 });
     await assert.rejects(f.repository.update(identity, { settings: DEFAULT_SETTINGS, expectedRevision: 1 }), /conflict/);
     assert.equal((await f.repository.read(identity)).settings?.learningLanguage, 'fr');
+  } finally { await f.cleanup(); }
+});
+
+test('all Portuguese filters and the conversation preference survive PostgreSQL reads across revisions', isolated, async () => {
+  const f = await fixture();
+  const identity = { userId: 'student' };
+  try {
+    for (const [expectedRevision, sentenceTense] of PORTUGUESE_TENSES.entries()) {
+      const settings = { ...DEFAULT_SETTINGS, learningLanguage: 'pt', preferredMode: 'situations', sentenceTense };
+      await f.repository.update(identity, { settings, expectedRevision });
+      assert.deepEqual(await createLearnerPreferencesRepository(f.pool).read(identity), { settings, revision: expectedRevision + 1 });
+    }
+    const before = await f.repository.read(identity);
+    const invalid = { ...before.settings, learningLanguage: 'pt-BR' };
+    assert.throws(() => f.repository.update(identity, { settings: invalid, expectedRevision: before.revision }), /invalid-input/);
+    assert.deepEqual(await f.repository.read(identity), before);
   } finally { await f.cleanup(); }
 });
 

@@ -3,7 +3,7 @@ import { useDictionarySources } from './dictionary-credits';
 
 export function DictionaryCredits({ language }: { language: LearningLanguage }) {
   const sources = useDictionarySources(language);
-  if (!sources.length) return null;
+  if (language === 'pt' || !sources.length) return null;
   const title = language === 'fr' ? 'Entrées consultées' : 'Consulted dictionary entries';
   return <section aria-label={title}>
     <h4>{title}</h4>

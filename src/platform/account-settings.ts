@@ -23,7 +23,7 @@ function merge(base: AppSettings, local: AppSettings, fields: Iterable<Field>): 
     if (field === 'grammar' || field === 'vocabulary') next.difficulty[field] = local.difficulty[field];
     else Object.assign(next, { [field]: local[field] });
   }
-  // A concurrent language change can meet a pending French-only lesson choice.
+  // A concurrent language change can meet a pending role-play choice.
   if (next.learningLanguage === 'en' && next.preferredMode === 'situations') {
     next.preferredMode = base.learningLanguage === 'en' ? base.preferredMode : DEFAULT_SETTINGS.preferredMode;
   }

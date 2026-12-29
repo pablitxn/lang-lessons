@@ -1,3 +1,4 @@
+import { library as portuguese } from '../src/content/resources/pt';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -8,7 +9,7 @@ import { library as french } from '../src/content/resources/fr';
 import { findResources } from '../src/content/resources/library';
 import { verbsForLanguage } from '../src/content/verbs';
 
-for (const library of [english, french]) {
+for (const library of [english, french, portuguese]) {
   const { language, resources, byId } = library;
   test(`${language} marks target-language fragments only in explanatory prose`, () => {
     for (const entry of resources) {

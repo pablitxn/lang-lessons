@@ -1,7 +1,8 @@
-import type { SentenceEntry, Tense, TranslationAlternative } from '../contracts';
+import { portugueseTenses } from './portuguese-tenses';
+import type { ENGLISH_TENSES, PortugueseTense, SentenceEntry, Tense, TranslationAlternative } from '../contracts';
 import { englishContext } from './sentence-data';
 
-type EnglishTense = Exclude<Tense, `fr-${string}`>;
+type EnglishTense = (typeof ENGLISH_TENSES)[number];
 
 export interface SentenceExplanationDetails {
   /** Construction fragments use the same authored rules as the full explanation. */
@@ -13,7 +14,7 @@ export interface SentenceExplanationDetails {
   text: string;
 }
 
-const formulas: Readonly<Record<Tense, readonly string[]>> = {
+const formulas: Readonly<Record<Exclude<Tense, PortugueseTense>, readonly string[]>> = {
   'present-simple': ['verbo conjugado'],
   'present-continuous': ['am/is/are', 'verbo en -ing'],
   'present-perfect': ['have/has', 'participio'],
@@ -105,8 +106,15 @@ const alternativeContexts: Readonly<Record<string, Partial<Record<EnglishTense, 
 export function getSentenceExplanationDetails(sentence: SentenceEntry, alternative: TranslationAlternative): SentenceExplanationDetails | undefined {
   const matched = sentence.alternatives.find(item => item.text === alternative.text && item.tense === alternative.tense);
   if (!matched) return undefined;
+  if (sentence.language === 'pt') {
+    const guide = portugueseTenses[matched.tense as PortugueseTense];
+    if (!guide) return undefined;
+    const ongoing = matched.tense === 'pt-imperfeito' && /\best(?:ava|avas|ávamos|avam)\s+\p{L}+ndo\b/iu.test(matched.text);
+    const formula = ongoing ? ['estar en imperfecto', 'gerundio'] : guide.formula;
+    return { formula, context: paragraphs(matched.explanation), notes: [], text: matched.explanation };
+  }
   if (sentence.language === 'fr') return {
-    formula: formulas[matched.tense], context: paragraphs(matched.explanation), notes: [], text: matched.explanation,
+    formula: formulas[matched.tense as keyof typeof formulas], context: paragraphs(matched.explanation), notes: [], text: matched.explanation,
   };
 
   const reference = englishContext(sentence.id);
@@ -117,7 +125,7 @@ export function getSentenceExplanationDetails(sentence: SentenceEntry, alternati
   if (sentence.id === 'sentence-since-2020') {
     const continuous = matched.tense === 'present-perfect-continuous';
     return {
-      formula: formulas[matched.tense],
+      formula: formulas[matched.tense as EnglishTense],
       structure: continuous ? 'Destaca cuánto tiempo llevamos viviendo aquí.' : 'Presenta una situación que empezó antes y continúa ahora.',
       context: [continuous
         ? 'Since 2020 marca el inicio y seguimos viviendo aquí; no implica que la residencia sea temporal o esté terminando.'
@@ -141,7 +149,7 @@ export function getSentenceExplanationDetails(sentence: SentenceEntry, alternati
   }
   const context = alternativeContexts[sentence.id]?.[matched.tense as EnglishTense] ?? reference.context_es;
   return {
-    formula: formulas[matched.tense], structure: structureSummaries[matched.tense as EnglishTense],
+    formula: formulas[matched.tense as EnglishTense], structure: structureSummaries[matched.tense as EnglishTense],
     context: paragraphs(context), notes, text: [structure, context, ...notes].join(' '),
   };
 }

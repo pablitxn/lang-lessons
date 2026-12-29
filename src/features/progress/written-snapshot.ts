@@ -13,7 +13,7 @@ export interface SceneProgress {
   id: SituationId; answers: readonly string[]; draft: string; followUp?: FollowUpId; completedBefore?: true;
 }
 export interface SituationsSnapshot {
-  schemaVersion: 1; kind: 'situations'; userId: string; identity: ExerciseIdentity;
+  schemaVersion: 1; kind: 'situations'; language?: 'pt'; userId: string; identity: ExerciseIdentity;
   current: SituationId; scenes: readonly SceneProgress[];
 }
 export type WrittenPracticeSnapshot = SentenceWrittenSnapshot | VerbWrittenSnapshot | SituationsSnapshot;

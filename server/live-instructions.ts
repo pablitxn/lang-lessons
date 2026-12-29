@@ -2,8 +2,10 @@ import type { LearningLanguage } from '../src/contracts';
 
 /** Keep the answer key and any private assessment context out of the spoken session. */
 export function liveInstructions(language: LearningLanguage): string {
-  const subject = language === 'fr' ? 'francés' : 'inglés';
-  const sound = language === 'fr'
+  const subject = { en: 'inglés', fr: 'francés', pt: 'portugués de Brasil' }[language];
+  const sound = language === 'pt'
+    ? 'Usá portugués brasileño natural. Para aclarar sonidos, demostrá con audio las vocales nasales, la sílaba tónica o las vocales finales según el caso. Respetá los acentos regionales. En los verbos practicá infinitivo, presente con eu y participio.'
+    : language === 'fr'
     ? 'En francés, distinguí el sonido final de -er y -é del de una e muda.'
     : 'En inglés, prestá atención al sonido final y a la sílaba acentuada.';
   return `Sos profe de ${subject}. Estás al lado de alguien que practica y ves el mismo ejercicio.

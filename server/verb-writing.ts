@@ -1,7 +1,9 @@
+import {
+  languageNames, MAX_VERB_SENTENCE_LENGTH, getVerbForms, getFormGuidance, type ExerciseIdentity,
+  type LearningLanguage, type VerbWritingFeedback, type VerbWritingRequest,
+} from '../src/contracts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ALL_VERBS } from '../src/content';
-import { MAX_VERB_SENTENCE_LENGTH,
-  getVerbForms, getFormGuidance, type ExerciseIdentity, type LearningLanguage, type VerbWritingFeedback, type VerbWritingRequest } from '../src/contracts';
 import { writtenCoachingInstructions, WRITTEN_COACHING_RESPONSE_FORMAT, parseWrittenCoachingResult } from './written-coaching-prompt';
 
 export interface VerbWritingConfig { apiKey: string; model: string; allowedOrigins: readonly string[] }
@@ -12,7 +14,6 @@ const MAX_CONCURRENT = 2;
 const REQUESTS_PER_MINUTE = 12;
 const verbs = new Map<string, typeof ALL_VERBS[number]>(ALL_VERBS.map(verb => [verb.id, verb]));
 const unavailable = 'No pudimos corregir la frase. Intentá de nuevo.';
-const instructions = writtenCoachingInstructions('verb-example');
 
 class RequestFailure extends Error { constructor(readonly status: number) { super('Verb writing request failed.'); } }
 function record(value: unknown): value is Record<string, unknown> {
@@ -137,10 +138,10 @@ export function createVerbWritingHandler(config: VerbWritingConfig, fetcher: typ
       recent.push(Date.now());
       const upstream = await fetcher('https://api.openai.com/v1/responses', {
         method: 'POST', headers: { Authorization: `Bearer ${config.apiKey}`, 'Content-Type': 'application/json' }, signal: controller.signal,
-        body: JSON.stringify({ model: config.model, reasoning: { effort: 'none' }, store: false, max_output_tokens: 700, instructions,
+        body: JSON.stringify({ model: config.model, reasoning: { effort: 'none' }, store: false, max_output_tokens: 700, instructions: writtenCoachingInstructions('verb-example', language),
           input: [{ role: 'user', content: [{ type: 'input_text', text: JSON.stringify({
-            targetLanguage: language === 'fr' ? 'French' : 'English', baseLanguage: 'Spanish',
-            currentVerb: verb.language === 'fr' ? verb.lemma : verb.id,
+            targetLanguage: languageNames[language], baseLanguage: 'Spanish',
+            currentVerb: 'lemma' in verb ? verb.lemma : verb.id,
             forms: Object.fromEntries(getVerbForms(verb).map(form => [form, getFormGuidance(verb, form)?.accepted ?? []])),
             learnerDraft: body.draft,
           }) }] }],

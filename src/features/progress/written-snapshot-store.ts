@@ -1,5 +1,5 @@
 import { situationChoices, situationIds, replyLimit, followUpSteps, type SituationId, type FollowUpId } from '../../content/situation-choices';
-import { TENSES, FRENCH_VERB_FORMS, VERB_FORMS } from '../../contracts';
+import { TENSES, contentLanguage, verbFormsForLanguage } from '../../contracts';
 import { parsePracticeEvent } from '../../foundation/progress-batch';
 import { validateProgressScope, type ProgressScope } from './pending-progress-store';
 import { snapshotIdentity, snapshotId, snapshotObject, type WrittenPracticeSnapshot } from './written-snapshot';
@@ -13,7 +13,10 @@ export function parseWrittenSnapshot(scope: ProgressScope, value: unknown): Writ
   validateProgressScope(scope);
   if (!snapshotObject(value) || value.schemaVersion !== 1 || value.userId !== scope.userId || !snapshotIdentity(value.identity, scope.sessionId)) return null;
   if (value.kind === 'situations') {
-    if (!exact(value, ['schemaVersion', 'kind', 'userId', 'identity', 'current', 'scenes'])
+    // Existing snapshots without a language tag are French.
+    const keys = ['schemaVersion', 'kind', 'userId', 'identity', 'current', 'scenes'];
+    if (value.language === 'pt') keys.push('language');
+    if (!exact(value, keys)
       || !Array.isArray(value.scenes) || value.scenes.length !== situationIds.length
       || !situationIds.includes(value.current as SituationId)) return null;
     const seen = new Set();
@@ -38,7 +41,9 @@ export function parseWrittenSnapshot(scope: ProgressScope, value: unknown): Writ
   } else if (value.kind === 'sentence') {
     if (!exact(value, ['schemaVersion','kind','userId','identity','sentenceId','draft','finalized','selectedTense','events'])
       || !snapshotId(value.sentenceId) || !text(value.draft) || typeof value.finalized !== 'boolean'
-      || value.selectedTense !== null && !TENSES.includes(value.selectedTense as typeof TENSES[number])
+      || value.selectedTense !== null && (typeof value.selectedTense !== 'string'
+        || !TENSES.includes(value.selectedTense as typeof TENSES[number])
+        || contentLanguage(value.selectedTense) !== contentLanguage(value.sentenceId))
       || !Array.isArray(value.events) || value.events.length > 10000) return null;
     for (const input of value.events) {
       const event = parsePracticeEvent(input);
@@ -48,12 +53,12 @@ export function parseWrittenSnapshot(scope: ProgressScope, value: unknown): Writ
   } else if (value.kind === 'verb-image' || value.kind === 'verb-visible') {
     if (!exact(value, ['schemaVersion','kind','userId','identity','verbId','photoSrc','drafts','records'])
       || !snapshotId(value.verbId) || typeof value.photoSrc !== 'string' || value.photoSrc.length > 2048
-      || !snapshotObject(value.drafts) || !exact(value.drafts, (typeof value.verbId === 'string' && value.verbId.startsWith('fr-') ? FRENCH_VERB_FORMS : VERB_FORMS)) || !Object.values(value.drafts).every(text)
+      || !snapshotObject(value.drafts) || !exact(value.drafts, verbFormsForLanguage(contentLanguage(value.verbId))) || !Object.values(value.drafts).every(text)
       || !Array.isArray(value.records) || value.records.length > 3) return null;
     const forms = new Set();
     for (const record of value.records) {
       if (!snapshotObject(record) || !exact(record, ['form','revision','attemptId','finalized'])
-        || !(typeof value.verbId === 'string' && value.verbId.startsWith('fr-') ? FRENCH_VERB_FORMS : VERB_FORMS).some(form => form === record.form) || forms.has(record.form)
+        || !verbFormsForLanguage(contentLanguage(value.verbId)).some(form => form === record.form) || forms.has(record.form)
         || !Number.isSafeInteger(record.revision) || (record.revision as number) < 1 || !snapshotId(record.attemptId) || typeof record.finalized !== 'boolean') return null;
       forms.add(record.form);
     }

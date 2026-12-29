@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
-import type { ExerciseIdentity, SentenceEntry, Tense } from '../../contracts';
+import { languageTags, type ExerciseIdentity, type SentenceEntry, type Tense } from '../../contracts';
+import { copyFor } from '../../ui/course-copy';
 import type { WrittenTranslationReview } from '../../contracts/written-translation-review';
 import { getTenseGuide } from '../../content/tense-guide';
 import { SpokenText } from '../../ui/ReadAloud';
@@ -20,12 +21,12 @@ export function ReviewedTranslationPractice({ sentence, identity, draft, review,
   const tense = getTenseGuide(language).find(item => item.tense === review.tense);
   return <div className="sentences-reviewed-practice">
     <WrittenTense language={language} focusAction={tenseFocus(sentence.id)} expected={review.tense} onResultChange={result => { setSelectedTense(result.selected); onTenseResult(result); }} />
-    {selectedTense === review.tense && <section className="sentences-explanation" aria-labelledby={id} lang={language === 'fr' ? 'fr' : 'es'}>
+    {selectedTense === review.tense && <section className="sentences-explanation" aria-labelledby={id} lang={language === 'en' ? 'es' : languageTags[language]}>
       <header className="sentences-explanation-heading">
-        <h2 id={id}>{language === 'fr' ? 'Grammaire de la phrase' : 'La gramática de esta frase'}</h2>
-        {tense && <span className="sentences-explanation-tense" lang={language}>{tense.label}</span>}
+        <h2 id={id}>{copyFor(language)('La gramática de esta frase', 'Grammaire de la phrase', 'Gramática da frase')}</h2>
+        {tense && <span className="sentences-explanation-tense" lang={languageTags[language]}>{tense.label}</span>}
       </header>
-      <blockquote className="sentences-explanation-example" lang={language}><SpokenText localOnly language={language} text={draft} /></blockquote>
+      <blockquote className="sentences-explanation-example" lang={languageTags[language]}><SpokenText localOnly language={language} text={draft} /></blockquote>
       <div className="sentences-explanation-details">
         <div className="sentences-explanation-context" style={{ gridColumn: '1 / -1' }}><p lang="es">{review.grammar}</p></div>
       </div>

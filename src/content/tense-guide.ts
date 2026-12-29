@@ -1,3 +1,5 @@
+import { PORTUGUESE_TENSE_GUIDE, portugueseTenses } from './portuguese-tenses';
+export { PORTUGUESE_TENSE_GUIDE };
 import type { Tense, LearningLanguage } from '../contracts';
 
 /** Full structures shown after a sentence translation is accepted. */
@@ -47,9 +49,10 @@ export const FRENCH_TENSE_GUIDE: readonly { tense: Tense; label: string; guidanc
   { tense: 'fr-plus-que-parfait', label: 'Plus-que-parfait', guidance: 'Avoir o être en imperfecto + participio pasado: elle était partie — ella había salido. El hecho es anterior a otro punto pasado. Mantiene las reglas de concordancia del participio según el auxiliar y los complementos.' },
   { tense: 'fr-futur-anterieur', label: 'Futur antérieur', guidance: 'Avoir o être en futuro simple + participio pasado: elle sera partie — ella habrá salido. Expresa un hecho terminado antes de un punto futuro; también puede expresar una suposición sobre el pasado. En quand / dès que, marca anterioridad respecto de otra acción futura.' },
 ];
-export function getTenseGuide(language: LearningLanguage = 'en') { return language === 'fr' ? FRENCH_TENSE_GUIDE : TENSE_GUIDE; }
+export function getTenseGuide(language: LearningLanguage = 'en') { return { en: TENSE_GUIDE, fr: FRENCH_TENSE_GUIDE, pt: PORTUGUESE_TENSE_GUIDE }[language]; }
 /** Verb-reference guidance does not reveal the current exercise’s requested forms. */
 export function getVerbTenseGuide(language: LearningLanguage = 'en') {
+  if (language === 'pt') return PORTUGUESE_TENSE_GUIDE.map(item => ({ ...item, guidance: portugueseTenses[item.tense].practice }));
   return language === 'fr' ? FRENCH_TENSE_GUIDE.map(item => ({ ...item,
     guidance: item.tense === 'fr-passe-compose'
       ? 'Auxiliar adecuado en presente + participio pasado; revisa la concordancia con el sujeto o con un objeto directo anterior según el auxiliar.'

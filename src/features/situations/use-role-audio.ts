@@ -1,3 +1,4 @@
+import type { SituationLanguage } from '../../content/situation-choices';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createSituationPlayer } from './live-speech';
 import { useSituationVoice } from '../../ui/ReadAloud';
@@ -8,10 +9,11 @@ type Input = 'dictate' | 'record';
 type Phase = 'writing' | 'choose' | 'waiting' | 'listening' | 'review';
 type Sound = 'partner' | 'learner';
 
-export function useRoleAudio(sessionId: string, paused: boolean, onTranscript: (text: string) => void) {
+export function useRoleAudio(sessionId: string, language: SituationLanguage, paused: boolean, onTranscript: (text: string) => void) {
   const sounds = useInterfaceSounds();
   const voice = useSituationVoice();
-  const [partner] = useState(createSituationPlayer);
+  const pt = language === 'pt';
+  const [partner] = useState(() => createSituationPlayer(language));
   const [preparing, setPreparing] = useState(false);
   const [phase, setPhase] = useState<Phase>('writing');
   const [method, setMethod] = useState<Input>();
@@ -75,7 +77,7 @@ export function useRoleAudio(sessionId: string, paused: boolean, onTranscript: (
     const failure = () => {
       if (player.current !== audio) return;
       silence();
-      setError('Impossible de lire cet enregistrement. Réessaie dans un instant.');
+      setError(pt ? 'Não foi possível reproduzir a gravação. Tente de novo em instantes.' : 'Impossible de lire cet enregistrement. Réessaie dans un instant.');
     };
     audio.onended = () => { if (player.current === audio) silence(); };
     audio.onerror = failure;
@@ -93,7 +95,7 @@ export function useRoleAudio(sessionId: string, paused: boolean, onTranscript: (
     void partner.play(sessionId, line, voice, controller.signal, () => {
       if (live.current === controller) setPreparing(false);
     }).catch(() => {
-      if (live.current === controller) setError('La voix en direct est indisponible. Réessaie ou continue par écrit.');
+      if (live.current === controller) setError(pt ? 'Voz ao vivo indisponível. Tente de novo ou continue por escrito.' : 'La voix en direct est indisponible. Réessaie ou continue par écrit.');
     }).finally(() => {
       if (live.current === controller) silence();
     });
@@ -119,15 +121,15 @@ export function useRoleAudio(sessionId: string, paused: boolean, onTranscript: (
           setPhase('writing');
           setInterim('');
           onTranscript(text);
-        } });
+        } }, language);
       } else if (input === 'record' && canRecord()) {
         active.current = recordReply({ ready, fail, received(blob) {
           active.current = null;
           clip.current = URL.createObjectURL(blob);
           setPhase('review');
-        } });
-      } else fail('Ce mode vocal n’est pas disponible dans ce navigateur.');
-    } catch { fail('Le micro ne répond pas. Réessaie ou réponds par écrit.'); }
+        } }, language);
+      } else fail(pt ? 'Este modo de voz está indisponível no navegador.' : 'Ce mode vocal n’est pas disponible dans ce navigateur.');
+    } catch { fail(pt ? 'O microfone não responde. Tente novamente ou responda por escrito.' : 'Le micro ne répond pas. Réessaie ou réponds par écrit.'); }
   }
   return {
     phase, method, capturing, playing, preparing, error, interim,

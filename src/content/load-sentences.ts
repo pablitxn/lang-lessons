@@ -2,6 +2,7 @@ import type { LearningLanguage, SentenceEntry } from '../contracts';
 
 // Separate import sites keep Vite's production module preloads language-specific.
 const loaders = {
+  pt: async () => (await import('./sentences-pt')).PORTUGUESE_SENTENCES,
   en: async () => (await import('./sentences-en')).SENTENCES,
   fr: async () => (await import('./sentences-fr')).FRENCH_SENTENCES,
 };

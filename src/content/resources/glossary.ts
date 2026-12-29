@@ -1,4 +1,3 @@
-import type { LearningLanguage } from '../../contracts';
 import type { Term } from './types';
 
 export const glossary = {
@@ -230,4 +229,4 @@ export const glossary = {
       related: ['fr-futur-anterieur', 'fr-futur-simple'],
     },
   ],
-} satisfies Record<LearningLanguage, Term[]>;
+} satisfies Record<'en' | 'fr', Term[]>;

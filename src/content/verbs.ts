@@ -1,5 +1,7 @@
-/** Synchronous curriculum API for consumers that need both languages. */
-import type { VerbEntry, EnglishVerbEntry, EnglishVerbId, LearningLanguage, VerbId } from '../contracts';
+/** Synchronous curriculum API for consumers that need all languages. */
+import { contentLanguage, type VerbEntry, type EnglishVerbEntry, type EnglishVerbId, type LearningLanguage, type VerbId } from '../contracts';
+import { PORTUGUESE_VERBS } from './verbs-pt';
+import { PORTUGUESE_VERB_PHOTOS } from './verb-photos-pt';
 import { VERBS } from './verbs-en';
 import { FRENCH_VERBS } from './verbs-fr';
 import { VERB_PHOTOS } from './verb-photos-en';
@@ -7,17 +9,17 @@ import { FRENCH_VERB_PHOTOS } from './verb-photos-fr';
 import { findPhoto, pictureInformation } from './verb-photo';
 
 export { VERB_CUE_BRIEFS } from './verbs-en';
-export { VERBS, FRENCH_VERBS, VERB_PHOTOS, FRENCH_VERB_PHOTOS };
-export const ALL_VERBS: readonly VerbEntry[] = [...VERBS, ...FRENCH_VERBS];
-export function verbsForLanguage(language: LearningLanguage = 'en'): readonly VerbEntry[] { return language === 'fr' ? FRENCH_VERBS : VERBS; }
-export function photosForLanguage(language: LearningLanguage = 'en') { return language === 'fr' ? FRENCH_VERB_PHOTOS : VERB_PHOTOS; }
+export { VERBS, FRENCH_VERBS, PORTUGUESE_VERBS, VERB_PHOTOS, FRENCH_VERB_PHOTOS, PORTUGUESE_VERB_PHOTOS };
+export const ALL_VERBS: readonly VerbEntry[] = [...VERBS, ...FRENCH_VERBS, ...PORTUGUESE_VERBS];
+export function verbsForLanguage(language: LearningLanguage = 'en'): readonly VerbEntry[] { return { en: VERBS, fr: FRENCH_VERBS, pt: PORTUGUESE_VERBS }[language]; }
+export function photosForLanguage(language: LearningLanguage = 'en') { return { en: VERB_PHOTOS, fr: FRENCH_VERB_PHOTOS, pt: PORTUGUESE_VERB_PHOTOS }[language]; }
 
 export function photosForVerb(id: VerbId) {
-  return photosForLanguage(id.startsWith('fr-') ? 'fr' : 'en').filter(photo => photo.verbId === id);
+  return photosForLanguage(contentLanguage(id)).filter(photo => photo.verbId === id);
 }
 
 export function findVerbPhoto(id: VerbId, src: string) {
-  return findPhoto(photosForLanguage(id.startsWith('fr-') ? 'fr' : 'en'), id, src);
+  return findPhoto(photosForLanguage(contentLanguage(id)), id, src);
 }
 
 export function verbPictureInformation(verb: VerbEntry): string {

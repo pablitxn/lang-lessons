@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { portugueseGuidance } from '../../content/translation-hints-pt';
 import { parseWrittenTranslationReview, type ExerciseIdentity, type LearningLanguage, type WrittenTranslationReview } from '../../contracts';
 import { translationGuidance } from '../../content/translation-hints-fr';
 import type { WrittenComparisonResult } from './written-comparison';
@@ -7,6 +8,16 @@ export interface WrittenHintState { key: string; status: 'loading' | 'ready' | '
 
 /** Only fixed messages are displayed; provider and broker error text stays untrusted. */
 export function sentenceHintFailureMessage(status: number, reason?: unknown, language: LearningLanguage = 'en'): string {
+  if (language === 'pt') {
+    if (status === 401 || status === 403) return 'Este exercício não está mais ativo. Abra a lição de novo para pedir uma dica.';
+    if (status === 429) return 'Muitos pedidos de dicas. Aguarde um minuto e tente novamente.';
+    if (status === 408 || status === 504) return 'O tempo de resposta se esgotou. Tente novamente.';
+    if (status === 503 && reason === 'not-configured') return 'O serviço de dicas precisa ser configurado. Avise a administração.';
+    if (status === 502 && reason === 'invalid-response') return 'Não foi possível gerar uma dica válida. Tente novamente.';
+    if ([400, 405, 413, 415].includes(status)) return 'Não foi possível pedir uma dica para este texto. Confira a frase e tente de novo.';
+    if (status === 0) return 'Não foi possível acessar as dicas. Confira a conexão e tente de novo.';
+    return 'O serviço de dicas está indisponível. Tente de novo em instantes.';
+  }
   if (language === 'fr') {
     if (status === 401 || status === 403) return 'Cet exercice n’est plus actif. Rouvre la leçon pour demander un indice.';
     if (status === 429) return 'Trop de demandes d’indices. Attends une minute et réessaie.';
@@ -120,7 +131,7 @@ export function useWrittenHint(sentenceId: string | undefined, result: WrittenCo
 }
 
 export function acceptedTranslationHint(language: LearningLanguage) {
-  return language === 'fr' ? translationGuidance.accepted
+  return language === 'pt' ? portugueseGuidance.accepted : language === 'fr' ? translationGuidance.accepted
     : 'Tu traducción es válida. Ahora podés identificar su tiempo verbal.';
 }
 

@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import { SOUND_FIELDS } from '../../src/contracts';
+import { SOUND_FIELDS, isLearningLanguage } from '../../src/contracts';
 import { VOICE_FIELDS, type AppSettings } from '../../src/foundation/voice-preferences';
 import { parseSettings } from '../../src/platform/settings-store';
 import { authorize, denyUnresolvedGrants, type AccessPolicy, type AuthenticatedIdentity } from './authorization';
@@ -15,7 +15,7 @@ export function validateLearnerPreferences(value: unknown): AppSettings {
     for (const key of ['learningLanguage', ...preservableFields]) if (Object.hasOwn(value, key)) fields.push(key);
   }
   exactKeys(value, fields);
-  if (Object.hasOwn(value, 'learningLanguage') && value.learningLanguage !== 'en' && value.learningLanguage !== 'fr') throw new RepositoryError('invalid-input');
+  if (Object.hasOwn(value, 'learningLanguage') && !isLearningLanguage(value.learningLanguage)) throw new RepositoryError('invalid-input');
   exactKeys(value.difficulty, ['grammar', 'vocabulary']);
   if (value.theme === undefined || value.untimedHelp === undefined || value.sentenceTense === undefined || typeof value.preferredMode !== 'string') throw new RepositoryError('invalid-input');
   const settings = parseSettings(value);

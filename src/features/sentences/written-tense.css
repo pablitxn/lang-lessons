@@ -19,7 +19,7 @@
 .sentences-tense[data-status="incorrect"] .sentences-tense-trigger { border-color: var(--error, #b42318); }
 .sentences-tense-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.sentences-tense-menu[data-language="fr"] { grid-template-columns: minmax(0, 1fr); }
+.sentences-tense-menu:is([data-language="fr"], [data-language="pt"]) { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 450px) {
   .sentences-tense-menu[data-language="en"] { gap: 3px; padding: 5px; }
   .sentences-tense-menu[data-language="en"] :is(.sentences-tense-heading, .sentences-tense-option) { padding-inline: 5px; font-size: .8125rem; }

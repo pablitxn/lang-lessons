@@ -10,7 +10,7 @@ test('held network does not block durable progress/usage appends and reload repl
  try {
   for(let i=0;i<100&&!log.includes('Local:');i++) await new Promise(r=>setTimeout(r,50));
   assert.match(log,/Local:/);
-  browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,env:{...process.env,XDG_CONFIG_HOME:'/tmp/p5-f5-config',XDG_CACHE_HOME:'/tmp/p5-f5-cache'}});
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium',headless:true,env:{...process.env,XDG_CONFIG_HOME:'/tmp/p5-f5-config',XDG_CACHE_HOME:'/tmp/p5-f5-cache'}});
   const page=await browser.newPage();
   await page.addInitScript('globalThis.__name = value => value');
   await page.route('**/api/**', (r:any)=>r.fulfill({json:{accountsEnabled:false}}));

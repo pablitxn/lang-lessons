@@ -11,6 +11,21 @@ branches and published receipts remain unchanged. This task owns only
 
 ### Current written practice
 
+#### Brazilian Portuguese corrections and dictionary (2026-12-29)
+
+`Frases` includes all the original Spanish prompts of the French course.
+[Portuguese answers and hints](../content/pt/README.md#sentence-practice)
+add Brazilian alternatives, including different constructions for the
+same meaning. **Verificar** and Enter check the draft. Local assistance
+addresses accents, contractions, verb agreement, gerunds and transfers from
+Spanish. The passage editor selects the original span. Only a complete
+match or the separate written review flow can settle a translation.
+
+**Dicionário** groups known expressions and opens the entry for a specific
+word occurrence. The Portuguese glossary stays local. The selected answer
+determines the tense, formula and explanation. A learner can use *queria*
+or *gostaria de* for a polite request and study the form actually used.
+
 #### French corrections and sentence dictionary (2026-12-27)
 
 In Phrases, **Vérifier** checks the current draft. Enter and the existing

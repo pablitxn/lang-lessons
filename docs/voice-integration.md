@@ -156,11 +156,15 @@ including the photo hints, and rejects unknown IDs and extra properties.
 It requires practice access and checks for outstanding calls. This lets
 students listen from preferences and the library without starting a lesson.
 
-### French Situations
+### French and Brazilian Portuguese conversations
 
 `POST /api/realtime/situation-speech` accepts a session ID, one authored
 line ID and an optional voice. The broker verifies student access to the
-active French Situations session and checks for outstanding calls.
+active conversation session and checks for outstanding calls. Portuguese
+line IDs use the `pt-` prefix. The server verifies that the line belongs to
+the session language before requesting audio. Brazilian dictation and
+device reading use `pt-BR`. If a local Brazilian voice is unavailable,
+device reading reports that state and keeps learner text on the device.
 
 ### Playback and replay
 

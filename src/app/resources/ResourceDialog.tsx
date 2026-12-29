@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { copyFor } from '../../ui/course-copy';
 import type { VerbFilter } from '../../foundation/verb-levels';
-import type { LearningLanguage } from '../../contracts';
+import { languageTags, type LearningLanguage } from '../../contracts';
 import { Icon } from '../../ui/Icon';
 import { useInterfaceSounds } from '../../ui/interface-sounds-context';
 import { LoadingStatus } from '../../ui/LoadingStatus';
@@ -10,7 +11,8 @@ import './dialog.css';
 async function loadReader(language: LearningLanguage) {
   const [{ Reader }, { library }] = await Promise.all([
     import('./Reader'),
-    language === 'fr' ? import('../../content/resources/fr') : import('../../content/resources/en'),
+    language === 'pt' ? import('../../content/resources/pt')
+      : language === 'fr' ? import('../../content/resources/fr') : import('../../content/resources/en'),
   ]);
   return { Reader, library };
 }
@@ -36,13 +38,13 @@ function Book({ language, filter, close }: { language: LearningLanguage; filter:
     return () => { active = false; };
   }, [language, attempt]);
   if (book && book !== 'error') return <book.Reader library={book.library} initialFilter={filter} />;
-  const fr = language === 'fr';
-  return <div className="resource-loading" lang={fr ? 'fr' : 'es'}>
+  const label = copyFor(language);
+  return <div className="resource-loading" lang={language === 'en' ? 'es' : languageTags[language]}>
     {book === 'error' ? <>
-      <p role="alert">{fr ? 'Impossible de charger les ressources.' : 'No se pudieron cargar los recursos.'}</p>
-      <button className="ll-button" onClick={() => { setBook(undefined); setAttempt(attempt + 1); }}>{fr ? 'Réessayer' : 'Reintentar'}</button>
-    </> : <LoadingStatus>{fr ? 'Chargement des ressources…' : 'Cargando recursos…'}</LoadingStatus>}
-    <button className="ll-button" onClick={close}>{fr ? 'Fermer' : 'Cerrar'}</button>
+      <p role="alert">{label('No se pudieron cargar los recursos.', 'Impossible de charger les ressources.', 'Não foi possível carregar os recursos.')}</p>
+      <button className="ll-button" onClick={() => { setBook(undefined); setAttempt(attempt + 1); }}>{label('Reintentar', 'Réessayer', 'Tentar novamente')}</button>
+    </> : <LoadingStatus>{label('Cargando recursos…', 'Chargement des ressources…', 'Carregando recursos…')}</LoadingStatus>}
+    <button className="ll-button" onClick={close}>{label('Cerrar', 'Fermer', 'Fechar')}</button>
   </div>;
 }
 
@@ -53,7 +55,7 @@ export function ResourceDialog({ language, filter, onClose }: {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
-  const title = language === 'fr' ? 'Ressources' : 'Resources';
+  const title = copyFor(language)('Resources', 'Ressources', 'Recursos');
   useEffect(() => {
     if (filter && !dialog.current?.open) {
       dialog.current?.showModal();

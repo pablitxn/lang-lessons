@@ -318,3 +318,22 @@ test('the total deadline settles a stalled authorization without dispatching pro
   assert.equal(status, 504); assert.equal(outgoing.writableEnded, true); assert.equal(calls, 0);
   release(); await Promise.resolve(); assert.equal(calls, 0);
 });
+
+test('Portuguese rewriting accepts an original topic and keeps the model separate from translation grading', async t => {
+  let authorized = false;
+  const app = await server(t, async (_url, init) => {
+    assert.ok(authorized);
+    const request = JSON.parse(String(init?.body));
+    const data = JSON.parse(request.input[0].content[0].text);
+    assert.equal(data.targetLanguage, 'Brazilian Portuguese');
+    assert.equal(data.optionalInspiration, 'Estoy en casa.');
+    assert.equal(data.referenceAlternatives, undefined);
+    assert.match(request.instructions, /a gente/);
+    assert.equal(data.learnerDraft, 'A gente vamos nadar.');
+    return Response.json(envelope({ status: 'needs-revision', correctedSentence: 'A gente vai nadar.',
+      explanation: 'Con a gente usá el singular vai.' }));
+  }, config, async (_identity, language) => { assert.equal(language, 'pt'); authorized = true; });
+  const response = await app.post({ ...body, sentenceId: 'pt-sentence-presente-g1-v1-1', draft: 'A gente vamos nadar.' });
+  assert.equal(response.status, 200);
+  assert.ok(authorized);
+});

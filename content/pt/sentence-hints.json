@@ -1,0 +1,1359 @@
+{
+  "pt-sentence-presente-g1-v1-1": {
+    "hint": "Pense na sua localização agora."
+  },
+  "pt-sentence-presente-g1-v1-2": {
+    "hint": "Imagine o que mata a sede."
+  },
+  "pt-sentence-presente-g1-v2-1": {
+    "hint": "Pense na distância entre sua casa e o trem."
+  },
+  "pt-sentence-presente-g1-v2-2": {
+    "hint": "É um hábito de transporte."
+  },
+  "pt-sentence-presente-g1-v3-1": {
+    "hint": "Pense no documento que a cientista precisa conferir."
+  },
+  "pt-sentence-presente-g1-v3-2": {
+    "hint": "Pense nas despesas que já fazem parte do preço."
+  },
+  "pt-sentence-presente-g2-v1-1": {
+    "hint": "Quem sente a preferência? Pense na bebida."
+  },
+  "pt-sentence-presente-g2-v1-2": {
+    "hint": "Pense naquilo que falta para fazer outra tarefa."
+  },
+  "pt-sentence-presente-g2-v2-1": {
+    "hint": "Pergunte pelo local de trabalho de outra pessoa."
+  },
+  "pt-sentence-presente-g2-v2-2": {
+    "hint": "É um costume depois que escurece."
+  },
+  "pt-sentence-presente-g2-v3-1": {
+    "hint": "Pense nas condições de um acordo."
+  },
+  "pt-sentence-presente-g2-v3-2": {
+    "hint": "Ainda falta identificar a causa de um problema."
+  },
+  "pt-sentence-presente-g3-v1-1": {
+    "hint": "Imagine o que você costuma fazer nos dias frios."
+  },
+  "pt-sentence-presente-g3-v1-2": {
+    "hint": "Uma pessoa conta um hábito de leitura."
+  },
+  "pt-sentence-presente-g3-v2-1": {
+    "hint": "A atividade começou antes e continua agora.",
+    "focus": "trabajar aquí"
+  },
+  "pt-sentence-presente-g3-v2-2": {
+    "hint": "É uma decisão habitual nos dias de chuva."
+  },
+  "pt-sentence-presente-g3-v3-1": {
+    "hint": "Pense no serviço que acompanha uma venda."
+  },
+  "pt-sentence-presente-g3-v3-2": {
+    "hint": "Contraste o pouco tempo disponível com o resultado do trabalho.",
+    "focus": "mantener la calidad"
+  },
+  "pt-sentence-progressivo-g1-v1-1": {
+    "hint": "Imagine uma atividade em andamento, com um livro nas mãos."
+  },
+  "pt-sentence-progressivo-g1-v1-2": {
+    "hint": "Pense em alguém que ainda não acordou."
+  },
+  "pt-sentence-progressivo-g1-v2-1": {
+    "hint": "O veículo ainda não chegou."
+  },
+  "pt-sentence-progressivo-g1-v2-2": {
+    "hint": "Imagine a cozinha pouco antes da refeição da noite."
+  },
+  "pt-sentence-progressivo-g1-v3-1": {
+    "hint": "O exame dos custos ainda não terminou."
+  },
+  "pt-sentence-progressivo-g1-v3-2": {
+    "hint": "Pense na profissional e no exame que ela tem em mãos."
+  },
+  "pt-sentence-progressivo-g2-v1-1": {
+    "hint": "Pergunte pela atividade de quem está de fones."
+  },
+  "pt-sentence-progressivo-g2-v1-2": {
+    "hint": "A pessoa nega uma atividade que poderia estar acontecendo."
+  },
+  "pt-sentence-progressivo-g2-v2-1": {
+    "hint": "Falta saber o motivo da pressa."
+  },
+  "pt-sentence-progressivo-g2-v2-2": {
+    "hint": "Negue que o imóvel esteja à venda neste momento."
+  },
+  "pt-sentence-progressivo-g2-v3-1": {
+    "hint": "Pergunte se o acordo está sendo seguido."
+  },
+  "pt-sentence-progressivo-g2-v3-2": {
+    "hint": "Imagine uma falha na entrada de informações."
+  },
+  "pt-sentence-progressivo-g3-v1-1": {
+    "hint": "Duas pessoas fazem coisas diferentes ao mesmo tempo.",
+    "focus": "estar escribiendo"
+  },
+  "pt-sentence-progressivo-g3-v1-2": {
+    "hint": "Pense na nova rotina que o tempo livre permite.",
+    "focus": "estar estudiando"
+  },
+  "pt-sentence-progressivo-g3-v2-1": {
+    "hint": "Um grupo da vizinhança se aproxima aos poucos.",
+    "focus": "estar llegando"
+  },
+  "pt-sentence-progressivo-g3-v2-2": {
+    "hint": "Uma perda de ontem explica a atividade de agora.",
+    "focus": "estar buscando"
+  },
+  "pt-sentence-progressivo-g3-v3-1": {
+    "hint": "A chuva não interrompeu o serviço.",
+    "focus": "estar reparando el puente"
+  },
+  "pt-sentence-progressivo-g3-v3-2": {
+    "hint": "Um documento incompleto exige atenção da equipe agora.",
+    "focus": "estar revisando"
+  },
+  "pt-sentence-perfeito-g1-v1-1": {
+    "hint": "A compra aconteceu no dia anterior."
+  },
+  "pt-sentence-perfeito-g1-v1-2": {
+    "hint": "A porta já não está fechada."
+  },
+  "pt-sentence-perfeito-g1-v2-1": {
+    "hint": "A viagem aconteceu ontem e não havia outro trem depois."
+  },
+  "pt-sentence-perfeito-g1-v2-2": {
+    "hint": "Pense no que chegou nas mãos dos vizinhos."
+  },
+  "pt-sentence-perfeito-g1-v3-1": {
+    "hint": "O valor caiu em um mês específico."
+  },
+  "pt-sentence-perfeito-g1-v3-2": {
+    "hint": "Uma equipe encontrou um problema antes desconhecido."
+  },
+  "pt-sentence-perfeito-g2-v1-1": {
+    "hint": "Pergunte por uma sessão do dia anterior."
+  },
+  "pt-sentence-perfeito-g2-v1-2": {
+    "hint": "A atividade da escola ficou por fazer."
+  },
+  "pt-sentence-perfeito-g2-v2-1": {
+    "hint": "Pergunte pelo horário de partida."
+  },
+  "pt-sentence-perfeito-g2-v2-2": {
+    "hint": "Faltou o pagamento depois da compra."
+  },
+  "pt-sentence-perfeito-g2-v3-1": {
+    "hint": "Pergunte pelo motivo de uma decisão negativa."
+  },
+  "pt-sentence-perfeito-g2-v3-2": {
+    "hint": "Não houve autorização para os gastos."
+  },
+  "pt-sentence-perfeito-g3-v1-1": {
+    "hint": "Pense em duas ações concluídas na mesma ocasião."
+  },
+  "pt-sentence-perfeito-g3-v1-2": {
+    "hint": "O presente recebido foi lido até o fim."
+  },
+  "pt-sentence-perfeito-g3-v2-1": {
+    "hint": "Uma ação aconteceu depois da outra."
+  },
+  "pt-sentence-perfeito-g3-v2-2": {
+    "hint": "O atraso teve uma consequência no transporte."
+  },
+  "pt-sentence-perfeito-g3-v3-1": {
+    "hint": "Uma falha impediu o funcionamento e houve uma solução."
+  },
+  "pt-sentence-perfeito-g3-v3-2": {
+    "hint": "Houve um aumento, mas o acordo continuou em vigor.",
+    "focus": "mantener el contrato"
+  },
+  "pt-sentence-imperfeito-g1-v1-1": {
+    "hint": "Pense em um costume antigo."
+  },
+  "pt-sentence-imperfeito-g1-v1-2": {
+    "hint": "É uma lembrança da infância dela."
+  },
+  "pt-sentence-imperfeito-g1-v2-1": {
+    "hint": "Pense no endereço antigo da família."
+  },
+  "pt-sentence-imperfeito-g1-v2-2": {
+    "hint": "Imagine um trajeto que se repetia diariamente."
+  },
+  "pt-sentence-imperfeito-g1-v3-1": {
+    "hint": "Pense na atividade habitual de uma indústria."
+  },
+  "pt-sentence-imperfeito-g1-v3-2": {
+    "hint": "Pense no conteúdo habitual desses documentos."
+  },
+  "pt-sentence-imperfeito-g2-v1-1": {
+    "hint": "Pergunte pelo caminho habitual das aulas."
+  },
+  "pt-sentence-imperfeito-g2-v1-2": {
+    "hint": "Pense em uma preferência antiga, agora negada."
+  },
+  "pt-sentence-imperfeito-g2-v2-1": {
+    "hint": "Pergunte pela antiga ocupação da família e pelo lugar."
+  },
+  "pt-sentence-imperfeito-g2-v2-2": {
+    "hint": "Pense em um dia da semana em que o comércio ficava fechado."
+  },
+  "pt-sentence-imperfeito-g2-v3-1": {
+    "hint": "Pergunte por um serviço que existia naquela época."
+  },
+  "pt-sentence-imperfeito-g2-v3-2": {
+    "hint": "O prazo era uma condição fixa do acordo."
+  },
+  "pt-sentence-imperfeito-g3-v1-1": {
+    "hint": "Imagine uma diversão que se repetia na infância."
+  },
+  "pt-sentence-imperfeito-g3-v1-2": {
+    "hint": "Duas atividades ocorriam ao mesmo tempo."
+  },
+  "pt-sentence-imperfeito-g3-v2-1": {
+    "hint": "A chuva já estava em curso na hora da chegada.",
+    "focus": "llover"
+  },
+  "pt-sentence-imperfeito-g3-v2-2": {
+    "hint": "Era um costume condicionado pelo tempo livre."
+  },
+  "pt-sentence-imperfeito-g3-v3-1": {
+    "hint": "Pense na avaliação que a cientista fazia com frequência."
+  },
+  "pt-sentence-imperfeito-g3-v3-2": {
+    "hint": "O grupo já sabia quais eram os perigos daquele trabalho."
+  },
+  "pt-sentence-recente-g1-v1-1": {
+    "hint": "A chegada foi há poucos instantes."
+  },
+  "pt-sentence-recente-g1-v1-2": {
+    "hint": "Ela saiu há muito pouco tempo."
+  },
+  "pt-sentence-recente-g1-v2-1": {
+    "hint": "O trem partiu há instantes e ficamos na estação."
+  },
+  "pt-sentence-recente-g1-v2-2": {
+    "hint": "Uma notícia dos amigos chegou agora mesmo."
+  },
+  "pt-sentence-recente-g1-v3-1": {
+    "hint": "O acordo foi assinado há poucos instantes."
+  },
+  "pt-sentence-recente-g1-v3-2": {
+    "hint": "A equipe descobriu um problema agora mesmo."
+  },
+  "pt-sentence-recente-g2-v1-1": {
+    "hint": "Pergunte se a refeição terminou agora mesmo."
+  },
+  "pt-sentence-recente-g2-v1-2": {
+    "hint": "Pergunte por uma chamada de poucos segundos atrás."
+  },
+  "pt-sentence-recente-g2-v2-1": {
+    "hint": "A compra é recente e falta saber qual foi o produto."
+  },
+  "pt-sentence-recente-g2-v2-2": {
+    "hint": "Falta identificar a pessoa que deixou entrar o ar."
+  },
+  "pt-sentence-recente-g2-v3-1": {
+    "hint": "Pergunte se houve um cancelamento há instantes."
+  },
+  "pt-sentence-recente-g2-v3-2": {
+    "hint": "Pergunte pela causa de um fechamento muito recente."
+  },
+  "pt-sentence-recente-g3-v1-1": {
+    "hint": "O presente foi recebido antes e a leitura terminou agora.",
+    "focus": "acabar de leer"
+  },
+  "pt-sentence-recente-g3-v1-2": {
+    "hint": "A notícia chegou aos seus ouvidos há pouco.",
+    "focus": "acabar de oír"
+  },
+  "pt-sentence-recente-g3-v2-1": {
+    "hint": "A busca demorou, mas o resultado é de agora.",
+    "focus": "acabar de encontrar"
+  },
+  "pt-sentence-recente-g3-v2-2": {
+    "hint": "A origem identifica o trem e a chegada é recente.",
+    "focus": "acabar de llegar"
+  },
+  "pt-sentence-recente-g3-v3-1": {
+    "hint": "Separe a decisão de agora do envio de ontem.",
+    "focus": "acabar de aprobar"
+  },
+  "pt-sentence-recente-g3-v3-2": {
+    "hint": "Uma verificação muito recente traz uma boa notícia.",
+    "focus": "acabar de confirmar"
+  },
+  "pt-sentence-mais-que-perfeito-g1-v1-1": {
+    "hint": "A refeição terminou antes daquele momento."
+  },
+  "pt-sentence-mais-que-perfeito-g1-v1-2": {
+    "hint": "A saída aconteceu antes do momento de referência."
+  },
+  "pt-sentence-mais-que-perfeito-g1-v2-1": {
+    "hint": "Os bilhetes estavam comprados naquela altura."
+  },
+  "pt-sentence-mais-que-perfeito-g1-v2-2": {
+    "hint": "A perda aconteceu antes de outro momento passado."
+  },
+  "pt-sentence-mais-que-perfeito-g1-v3-1": {
+    "hint": "A redução ocorreu antes daquela etapa."
+  },
+  "pt-sentence-mais-que-perfeito-g1-v3-2": {
+    "hint": "A causa já era conhecida naquele momento."
+  },
+  "pt-sentence-mais-que-perfeito-g2-v1-1": {
+    "hint": "Pergunte se a leitura já estava completa naquela época."
+  },
+  "pt-sentence-mais-que-perfeito-g2-v1-2": {
+    "hint": "Naquele momento, o descanso continuava pendente."
+  },
+  "pt-sentence-mais-que-perfeito-g2-v2-1": {
+    "hint": "Pergunte o motivo de a loja continuar fechada."
+  },
+  "pt-sentence-mais-que-perfeito-g2-v2-2": {
+    "hint": "O conteúdo ainda era desconhecido naquela hora."
+  },
+  "pt-sentence-mais-que-perfeito-g2-v3-1": {
+    "hint": "Pergunte se a revisão estava pronta antes da decisão."
+  },
+  "pt-sentence-mais-que-perfeito-g2-v3-2": {
+    "hint": "Uma parte dos gastos ficou fora do documento anterior."
+  },
+  "pt-sentence-mais-que-perfeito-g3-v1-1": {
+    "hint": "A refeição veio antes da sua chegada.",
+    "focus": "haber cenado"
+  },
+  "pt-sentence-mais-que-perfeito-g3-v1-2": {
+    "hint": "A tarefa foi concluída antes da conversa.",
+    "focus": "haber hecho la tarea"
+  },
+  "pt-sentence-mais-que-perfeito-g3-v2-1": {
+    "hint": "Compare a hora da partida com a da chegada à estação.",
+    "focus": "haber salido"
+  },
+  "pt-sentence-mais-que-perfeito-g3-v2-2": {
+    "hint": "O envio aconteceu antes da busca sem resultado.",
+    "focus": "haber enviado el correo"
+  },
+  "pt-sentence-mais-que-perfeito-g3-v3-1": {
+    "hint": "Os dados faltavam antes da descoberta dos auditores.",
+    "focus": "haber omitido datos"
+  },
+  "pt-sentence-mais-que-perfeito-g3-v3-2": {
+    "hint": "O acordo ficou pronto antes da data limite.",
+    "focus": "haber firmado el contrato"
+  },
+  "pt-sentence-futuro-proximo-g1-v1-1": {
+    "hint": "Pense no seu plano para este momento."
+  },
+  "pt-sentence-futuro-proximo-g1-v1-2": {
+    "hint": "É o plano de leitura dela."
+  },
+  "pt-sentence-futuro-proximo-g1-v2-1": {
+    "hint": "Pense no próximo passeio e no transporte."
+  },
+  "pt-sentence-futuro-proximo-g1-v2-2": {
+    "hint": "É um plano de compra da família."
+  },
+  "pt-sentence-futuro-proximo-g1-v3-1": {
+    "hint": "O grupo planeja conferir os gastos."
+  },
+  "pt-sentence-futuro-proximo-g1-v3-2": {
+    "hint": "Pense em um acordo que vai continuar em vigor."
+  },
+  "pt-sentence-futuro-proximo-g2-v1-1": {
+    "hint": "Pergunte pelo plano de uma visita no dia seguinte."
+  },
+  "pt-sentence-futuro-proximo-g2-v1-2": {
+    "hint": "Negue o plano de sair neste dia."
+  },
+  "pt-sentence-futuro-proximo-g2-v2-1": {
+    "hint": "Pergunte pela data ou hora de abertura."
+  },
+  "pt-sentence-futuro-proximo-g2-v2-2": {
+    "hint": "Ainda há tempo para pegar o transporte final."
+  },
+  "pt-sentence-futuro-proximo-g2-v3-1": {
+    "hint": "Pergunte se o acordo receberá a assinatura."
+  },
+  "pt-sentence-futuro-proximo-g2-v3-2": {
+    "hint": "A equipe decidiu manter o sistema atual."
+  },
+  "pt-sentence-futuro-proximo-g3-v1-1": {
+    "hint": "O plano depende da sua chegada.",
+    "focus": "ir a llamar"
+  },
+  "pt-sentence-futuro-proximo-g3-v1-2": {
+    "hint": "Um plano depende da temperatura.",
+    "focus": "ir a quedarse"
+  },
+  "pt-sentence-futuro-proximo-g3-v2-1": {
+    "hint": "O empréstimo já aconteceu e agora há um plano de devolução.",
+    "focus": "ir a devolver"
+  },
+  "pt-sentence-futuro-proximo-g3-v2-2": {
+    "hint": "A viagem está em aberto e a decisão vem depois do encontro.",
+    "focus": "ir a decidir"
+  },
+  "pt-sentence-futuro-proximo-g3-v3-1": {
+    "hint": "O objetivo é gastar menos e manter a qualidade.",
+    "focus": "ir a reducir"
+  },
+  "pt-sentence-futuro-proximo-g3-v3-2": {
+    "hint": "O teste deve acontecer antes da abertura.",
+    "focus": "ir a probar"
+  },
+  "pt-sentence-futuro-g1-v1-1": {
+    "hint": "Pense em uma conversa no dia seguinte."
+  },
+  "pt-sentence-futuro-g1-v1-2": {
+    "hint": "A ausência dela será curta."
+  },
+  "pt-sentence-futuro-g1-v2-1": {
+    "hint": "Pense no limite de horário para a chegada."
+  },
+  "pt-sentence-futuro-g1-v2-2": {
+    "hint": "Imagine o que os vizinhos vão trazer para a festa."
+  },
+  "pt-sentence-futuro-g1-v3-1": {
+    "hint": "O documento indicará quanto o projeto pode custar."
+  },
+  "pt-sentence-futuro-g1-v3-2": {
+    "hint": "Pense na ajuda para os alunos no ano seguinte."
+  },
+  "pt-sentence-futuro-g2-v1-1": {
+    "hint": "Peça ajuda para o dia seguinte."
+  },
+  "pt-sentence-futuro-g2-v1-2": {
+    "hint": "É uma decisão firme de não realizar uma ação."
+  },
+  "pt-sentence-futuro-g2-v2-1": {
+    "hint": "Pergunte pelo horário de uma partida futura."
+  },
+  "pt-sentence-futuro-g2-v2-2": {
+    "hint": "A duração disponível não vai bastar para a visita."
+  },
+  "pt-sentence-futuro-g2-v3-1": {
+    "hint": "Pergunte pela pessoa que ficará encarregada do trabalho."
+  },
+  "pt-sentence-futuro-g2-v3-2": {
+    "hint": "O início das novas regras ficou para depois."
+  },
+  "pt-sentence-futuro-g3-v1-1": {
+    "hint": "Uma mensagem está prevista para depois da chegada.",
+    "focus": "escribir"
+  },
+  "pt-sentence-futuro-g3-v1-2": {
+    "hint": "O plano depende do tempo.",
+    "focus": "llevar el paraguas"
+  },
+  "pt-sentence-futuro-g3-v2-1": {
+    "hint": "A leitura depende de um momento livre.",
+    "focus": "leer el informe"
+  },
+  "pt-sentence-futuro-g3-v2-2": {
+    "hint": "É um compromisso apesar de uma dificuldade possível.",
+    "focus": "decir la verdad"
+  },
+  "pt-sentence-futuro-g3-v3-1": {
+    "hint": "A divulgação vem logo depois da análise.",
+    "focus": "publicar los resultados"
+  },
+  "pt-sentence-futuro-g3-v3-2": {
+    "hint": "O valor só permanece se as despesas não crescerem.",
+    "focus": "mantener el precio"
+  },
+  "pt-sentence-futuro-composto-g1-v1-1": {
+    "hint": "Imagine olhar para amanhã e ver a tarefa pronta."
+  },
+  "pt-sentence-futuro-composto-g1-v1-2": {
+    "hint": "A saída será anterior ao horário indicado."
+  },
+  "pt-sentence-futuro-composto-g1-v2-1": {
+    "hint": "A leitura deve estar completa no começo da semana."
+  },
+  "pt-sentence-futuro-composto-g1-v2-2": {
+    "hint": "Imagine a volta das pessoas que moram ao lado antes desse momento futuro."
+  },
+  "pt-sentence-futuro-composto-g1-v3-1": {
+    "hint": "Pense no resultado financeiro esperado antes do fim do ano."
+  },
+  "pt-sentence-futuro-composto-g1-v3-2": {
+    "hint": "O trabalho de revisão deve estar pronto no fim da semana."
+  },
+  "pt-sentence-futuro-composto-g2-v1-1": {
+    "hint": "Pergunte se a refeição estará concluída nesse horário."
+  },
+  "pt-sentence-futuro-composto-g2-v1-2": {
+    "hint": "O prazo chega antes de você."
+  },
+  "pt-sentence-futuro-composto-g2-v2-1": {
+    "hint": "Pergunte pelo prazo para ver tudo pronto."
+  },
+  "pt-sentence-futuro-composto-g2-v2-2": {
+    "hint": "A entrega continuará pendente naquele momento futuro."
+  },
+  "pt-sentence-futuro-composto-g2-v3-1": {
+    "hint": "Pergunte se a decisão estará pronta no começo da semana."
+  },
+  "pt-sentence-futuro-composto-g2-v3-2": {
+    "hint": "A previsão é ficar abaixo do objetivo anual."
+  },
+  "pt-sentence-futuro-composto-g3-v1-1": {
+    "hint": "O jantar ficará pronto antes da chegada da outra pessoa.",
+    "focus": "haber hecho la cena"
+  },
+  "pt-sentence-futuro-composto-g3-v1-2": {
+    "hint": "A viagem termina antes do amanhecer.",
+    "focus": "haber llegado"
+  },
+  "pt-sentence-futuro-composto-g3-v2-1": {
+    "hint": "A leitura virá antes do encontro.",
+    "focus": "haber leído"
+  },
+  "pt-sentence-futuro-composto-g3-v2-2": {
+    "hint": "A venda deve ocorrer antes do retorno.",
+    "focus": "haber vendido"
+  },
+  "pt-sentence-futuro-composto-g3-v3-1": {
+    "hint": "O cumprimento do prazo depende da chegada de uma entrega.",
+    "focus": "haber cumplido el plazo"
+  },
+  "pt-sentence-futuro-composto-g3-v3-2": {
+    "hint": "A correção ficará pronta antes do fim da verificação.",
+    "focus": "haber corregido la falla"
+  },
+  "pt-sentence-condicional-g1-v1-1": {
+    "hint": "Imagine um pedido educado em uma padaria."
+  },
+  "pt-sentence-condicional-g1-v1-2": {
+    "hint": "Imagine como você faria o trajeto sem usar transporte."
+  },
+  "pt-sentence-condicional-g1-v2-1": {
+    "hint": "Imagine dar um conselho sobre a compra da viagem."
+  },
+  "pt-sentence-condicional-g1-v2-2": {
+    "hint": "É uma preferência educada ao escolher um lugar no restaurante."
+  },
+  "pt-sentence-condicional-g1-v3-1": {
+    "hint": "A decisão é uma possibilidade em negociação."
+  },
+  "pt-sentence-condicional-g1-v3-2": {
+    "hint": "Pense em um benefício previsto de um plano ainda em discussão."
+  },
+  "pt-sentence-condicional-g2-v1-1": {
+    "hint": "Faça um pedido gentil para matar a sede."
+  },
+  "pt-sentence-condicional-g2-v1-2": {
+    "hint": "Imagine uma fala que você evitaria."
+  },
+  "pt-sentence-condicional-g2-v2-1": {
+    "hint": "Imagine poder escolher uma cidade brasileira."
+  },
+  "pt-sentence-condicional-g2-v2-2": {
+    "hint": "Pense em uma escolha profissional que eles não fariam."
+  },
+  "pt-sentence-condicional-g2-v3-1": {
+    "hint": "Pergunte com delicadeza se os valores podem ser revistos."
+  },
+  "pt-sentence-condicional-g2-v3-2": {
+    "hint": "Imagine uma recusa provável de crédito."
+  },
+  "pt-sentence-condicional-g3-v1-1": {
+    "hint": "Imagine o que faria com algumas horas livres.",
+    "focus": "leer más"
+  },
+  "pt-sentence-condicional-g3-v1-2": {
+    "hint": "Imagine um plano que depende de uma possibilidade incerta.",
+    "focus": "viajar"
+  },
+  "pt-sentence-condicional-g3-v2-1": {
+    "hint": "Alguém anunciou uma volta posterior à conversa.",
+    "focus": "volver"
+  },
+  "pt-sentence-condicional-g3-v2-2": {
+    "hint": "A vontade de ajudar existe, mas falta conhecimento.",
+    "focus": "ayudar"
+  },
+  "pt-sentence-condicional-g3-v3-1": {
+    "hint": "Uma redução de preço mudaria a decisão sobre o acordo.",
+    "focus": "renovar el contrato"
+  },
+  "pt-sentence-condicional-g3-v3-2": {
+    "hint": "O resultado era futuro para quem deu a explicação.",
+    "focus": "resolver el problema"
+  },
+  "pt-sentence-subjuntivo-presente-g1-v1-1": {
+    "hint": "Uma pessoa deseja a presença de outra.",
+    "focus": "venir"
+  },
+  "pt-sentence-subjuntivo-presente-g1-v1-2": {
+    "hint": "A chuva é desejada, mas ainda incerta.",
+    "focus": "llover"
+  },
+  "pt-sentence-subjuntivo-presente-g1-v2-1": {
+    "hint": "Pense em uma recomendação sobre o horário de chegada.",
+    "focus": "llegar temprano"
+  },
+  "pt-sentence-subjuntivo-presente-g1-v2-2": {
+    "hint": "Quem deseja e quem realiza a ação são pessoas diferentes.",
+    "focus": "abrir la ventana"
+  },
+  "pt-sentence-subjuntivo-presente-g1-v3-1": {
+    "hint": "Um grupo faz uma exigência a outra instituição.",
+    "focus": "revisar el contrato"
+  },
+  "pt-sentence-subjuntivo-presente-g1-v3-2": {
+    "hint": "A descoberta da causa é uma necessidade, não uma certeza.",
+    "focus": "identificar la causa"
+  },
+  "pt-sentence-subjuntivo-presente-g2-v1-1": {
+    "hint": "Ofereça ajuda perguntando o que a outra pessoa deseja.",
+    "focus": "ayudar"
+  },
+  "pt-sentence-subjuntivo-presente-g2-v1-2": {
+    "hint": "Pense em uma localização sobre a qual há dúvida.",
+    "focus": "estar en casa"
+  },
+  "pt-sentence-subjuntivo-presente-g2-v2-1": {
+    "hint": "Pergunte pela possibilidade de um atraso.",
+    "focus": "llegar tarde"
+  },
+  "pt-sentence-subjuntivo-presente-g2-v2-2": {
+    "hint": "Alguém quer evitar uma perda.",
+    "focus": "perder las llaves"
+  },
+  "pt-sentence-subjuntivo-presente-g2-v3-1": {
+    "hint": "Pergunte por uma condição de pagamento antes do serviço.",
+    "focus": "pagar por adelantado"
+  },
+  "pt-sentence-subjuntivo-presente-g2-v3-2": {
+    "hint": "Há incerteza sobre o alcance da proposta.",
+    "focus": "incluir todos los gastos"
+  },
+  "pt-sentence-subjuntivo-presente-g3-v1-1": {
+    "hint": "Uma ligação tem a finalidade de informar alguém.",
+    "focus": "saber la verdad"
+  },
+  "pt-sentence-subjuntivo-presente-g3-v1-2": {
+    "hint": "O cansaço não impede a leitura.",
+    "focus": "estar cansada"
+  },
+  "pt-sentence-subjuntivo-presente-g3-v2-1": {
+    "hint": "Peça um aviso antes da partida.",
+    "focus": "avisar"
+  },
+  "pt-sentence-subjuntivo-presente-g3-v2-2": {
+    "hint": "A casa ainda não foi escolhida. Pense na característica desejada.",
+    "focus": "tener jardín"
+  },
+  "pt-sentence-subjuntivo-presente-g3-v3-1": {
+    "hint": "Pense no conselho da profissional e no limite do repouso.",
+    "focus": "descansar"
+  },
+  "pt-sentence-subjuntivo-presente-g3-v3-2": {
+    "hint": "A prioridade é preservar a qualidade independentemente do valor.",
+    "focus": "mantener la calidad"
+  },
+  "pt-sentence-subjuntivo-imperfeito-g1-v1-1": {
+    "hint": "Lembre um desejo sobre a presença de outra pessoa.",
+    "focus": "venir"
+  },
+  "pt-sentence-subjuntivo-imperfeito-g1-v1-2": {
+    "hint": "Imagine um desejo difícil de realizar agora.",
+    "focus": "tener más tiempo"
+  },
+  "pt-sentence-subjuntivo-imperfeito-g1-v2-1": {
+    "hint": "Alguém fez um pedido ao grupo no passado.",
+    "focus": "cerrar la puerta"
+  },
+  "pt-sentence-subjuntivo-imperfeito-g1-v2-2": {
+    "hint": "O horário desejado fazia parte de uma expectativa passada.",
+    "focus": "llegar temprano"
+  },
+  "pt-sentence-subjuntivo-imperfeito-g1-v3-1": {
+    "hint": "Pense em uma necessidade financeira daquela época.",
+    "focus": "reducir los gastos"
+  },
+  "pt-sentence-subjuntivo-imperfeito-g1-v3-2": {
+    "hint": "Um grupo solicitou uma revisão dos valores.",
+    "focus": "revisar el presupuesto"
+  },
+  "pt-sentence-subjuntivo-imperfeito-g2-v1-1": {
+    "hint": "Sugira uma alternativa para o trajeto.",
+    "focus": "ir a pie"
+  },
+  "pt-sentence-subjuntivo-imperfeito-g2-v1-2": {
+    "hint": "A companhia era importante para quem falava.",
+    "focus": "estar solo"
+  },
+  "pt-sentence-subjuntivo-imperfeito-g2-v2-1": {
+    "hint": "Imagine a perda de um bilhete e pergunte pela reação.",
+    "focus": "perder el pasaje"
+  },
+  "pt-sentence-subjuntivo-imperfeito-g2-v2-2": {
+    "hint": "Havia uma dúvida sobre o conhecimento dos vizinhos.",
+    "focus": "saber la respuesta"
+  },
+  "pt-sentence-subjuntivo-imperfeito-g2-v3-1": {
+    "hint": "A decisão depende de uma oferta imaginária.",
+    "focus": "ofrecer mejores condiciones"
+  },
+  "pt-sentence-subjuntivo-imperfeito-g2-v3-2": {
+    "hint": "A mudança não recebeu autorização no passado.",
+    "focus": "cambiar el plazo"
+  },
+  "pt-sentence-subjuntivo-imperfeito-g3-v1-1": {
+    "hint": "Imagine ocupar o lugar da outra pessoa ao dar um conselho.",
+    "focus": "ser vos"
+  },
+  "pt-sentence-subjuntivo-imperfeito-g3-v1-2": {
+    "hint": "Houve um pedido de contato para um momento livre.",
+    "focus": "llamar"
+  },
+  "pt-sentence-subjuntivo-imperfeito-g3-v2-1": {
+    "hint": "Pense em uma mudança imaginária na rotina de sono.",
+    "focus": "dormir más"
+  },
+  "pt-sentence-subjuntivo-imperfeito-g3-v2-2": {
+    "hint": "Compare a fala dela com a de alguém familiarizado com o lugar.",
+    "focus": "conocer la ciudad"
+  },
+  "pt-sentence-subjuntivo-imperfeito-g3-v3-1": {
+    "hint": "O envio depende de uma condição que não se cumpre agora.",
+    "focus": "funcionar"
+  },
+  "pt-sentence-subjuntivo-imperfeito-g3-v3-2": {
+    "hint": "A obrigação tinha um responsável e uma data limite.",
+    "focus": "corregir la falla"
+  },
+  "pt-sentence-subjuntivo-futuro-g1-v1-1": {
+    "hint": "O telefonema depende de uma chegada futura.",
+    "focus": "llegar"
+  },
+  "pt-sentence-subjuntivo-futuro-g1-v1-2": {
+    "hint": "Pense em uma condição de tempo que ainda pode acontecer.",
+    "focus": "llover"
+  },
+  "pt-sentence-subjuntivo-futuro-g1-v2-1": {
+    "hint": "A mensagem depende de um momento livre no futuro.",
+    "focus": "tener tiempo"
+  },
+  "pt-sentence-subjuntivo-futuro-g1-v2-2": {
+    "hint": "A chegada no horário depende da partida.",
+    "focus": "salir temprano"
+  },
+  "pt-sentence-subjuntivo-futuro-g1-v3-1": {
+    "hint": "A equipe será avisada depois da divulgação.",
+    "focus": "publicar los resultados"
+  },
+  "pt-sentence-subjuntivo-futuro-g1-v3-2": {
+    "hint": "A revisão depende de uma mudança possível nos custos.",
+    "focus": "aumentar los costos"
+  },
+  "pt-sentence-subjuntivo-futuro-g2-v1-1": {
+    "hint": "Imagine um encontro futuro e pergunte pela reação.",
+    "focus": "verlo"
+  },
+  "pt-sentence-subjuntivo-futuro-g2-v1-2": {
+    "hint": "Peça um aviso caso a visita não seja possível.",
+    "focus": "poder venir"
+  },
+  "pt-sentence-subjuntivo-futuro-g2-v2-1": {
+    "hint": "Pergunte pelo endereço depois dos estudos.",
+    "focus": "terminar el curso"
+  },
+  "pt-sentence-subjuntivo-futuro-g2-v2-2": {
+    "hint": "A saída depende da chegada de outra pessoa.",
+    "focus": "llegar"
+  },
+  "pt-sentence-subjuntivo-futuro-g2-v3-1": {
+    "hint": "A ausência possível de uma pessoa exige uma alternativa.",
+    "focus": "venir"
+  },
+  "pt-sentence-subjuntivo-futuro-g2-v3-2": {
+    "hint": "A assinatura depende de uma condição do documento.",
+    "focus": "incluir esa cláusula"
+  },
+  "pt-sentence-subjuntivo-futuro-g3-v1-1": {
+    "hint": "A ligação vem logo após obter uma informação.",
+    "focus": "saber la respuesta"
+  },
+  "pt-sentence-subjuntivo-futuro-g3-v1-2": {
+    "hint": "O pedido vale para a próxima ida às compras.",
+    "focus": "ir al mercado"
+  },
+  "pt-sentence-subjuntivo-futuro-g3-v2-1": {
+    "hint": "O preço depende de uma decisão do grupo ainda hoje.",
+    "focus": "hacer la reserva"
+  },
+  "pt-sentence-subjuntivo-futuro-g3-v2-2": {
+    "hint": "O plano começa com a presença de todo o grupo.",
+    "focus": "estar aquí"
+  },
+  "pt-sentence-subjuntivo-futuro-g3-v3-1": {
+    "hint": "A revisão só será necessária depois de uma proposta diferente.",
+    "focus": "proponer un cambio"
+  },
+  "pt-sentence-subjuntivo-futuro-g3-v3-2": {
+    "hint": "O documento depende de informações ainda pendentes.",
+    "focus": "recibir los datos"
+  },
+  "pt-sentence-presente-g1-v1-3": {
+    "hint": "Imagine que você atende o telefone e conta onde está."
+  },
+  "pt-sentence-presente-g1-v2-3": {
+    "hint": "Pense na rotina de ir até a estação logo cedo."
+  },
+  "pt-sentence-presente-g1-v3-3": {
+    "hint": "Você já leu o documento e sabe quais são as regras."
+  },
+  "pt-sentence-presente-g2-v1-3": {
+    "hint": "Você recusa uma bebida que nunca toma."
+  },
+  "pt-sentence-presente-g2-v2-3": {
+    "hint": "Pergunte a várias pessoas onde chegam as cartas."
+  },
+  "pt-sentence-presente-g2-v3-3": {
+    "hint": "Faça uma pergunta formal sobre as etapas de um processo.",
+    "focus": "saber"
+  },
+  "pt-sentence-presente-g3-v1-3": {
+    "hint": "É algo que você costuma preparar com ovos.",
+    "focus": "hacer una tortilla"
+  },
+  "pt-sentence-presente-g3-v2-3": {
+    "hint": "Mostre certeza sobre a chegada da outra pessoa.",
+    "focus": "saber"
+  },
+  "pt-sentence-presente-g3-v3-3": {
+    "hint": "Reconheça a falta de tempo e apresente uma possibilidade.",
+    "focus": "poder ofrecer una solución"
+  },
+  "pt-sentence-perfeito-g1-v1-3": {
+    "hint": "Conte o que você tomou no dia anterior."
+  },
+  "pt-sentence-perfeito-g1-v2-3": {
+    "hint": "Algo chegou pelo correio no dia anterior."
+  },
+  "pt-sentence-perfeito-g1-v3-3": {
+    "hint": "Conte o que você fez com um documento no início do dia."
+  },
+  "pt-sentence-perfeito-g2-v1-3": {
+    "hint": "Indique a hora em que ela deixou a própria casa."
+  },
+  "pt-sentence-perfeito-g2-v2-3": {
+    "hint": "Duas ou mais mulheres contam aonde foram."
+  },
+  "pt-sentence-perfeito-g2-v3-3": {
+    "hint": "O trabalho não ficou pronto a tempo.",
+    "focus": "poder cumplir el plazo"
+  },
+  "pt-sentence-perfeito-g3-v1-3": {
+    "hint": "Conte duas ações seguidas e diga onde as chaves ficaram.",
+    "focus": "tomar las llaves"
+  },
+  "pt-sentence-perfeito-g3-v2-3": {
+    "hint": "Diferencie quem escreveu as cartas do que chegou depois.",
+    "focus": "llegar las cartas"
+  },
+  "pt-sentence-perfeito-g3-v3-3": {
+    "hint": "Explique o que foi possível depois de receber uma proposta.",
+    "focus": "permitir avanzar"
+  },
+  "pt-sentence-imperfeito-g1-v1-3": {
+    "hint": "Lembre um hábito da sua infância.",
+    "focus": "dormir"
+  },
+  "pt-sentence-imperfeito-g1-v2-3": {
+    "hint": "Lembre o transporte que você usava para trabalhar."
+  },
+  "pt-sentence-imperfeito-g1-v3-3": {
+    "hint": "Descreva seu conhecimento de uma área no passado."
+  },
+  "pt-sentence-imperfeito-g2-v1-3": {
+    "hint": "Hoje você bebe algo que evitava no passado."
+  },
+  "pt-sentence-imperfeito-g2-v2-3": {
+    "hint": "Pergunte sobre a rotina de atendimento no começo da semana."
+  },
+  "pt-sentence-imperfeito-g2-v3-3": {
+    "hint": "Lembre uma época em que a solução ainda não era clara.",
+    "focus": "saber resolver el problema"
+  },
+  "pt-sentence-imperfeito-g3-v1-3": {
+    "hint": "Duas atividades aconteciam ao mesmo tempo.",
+    "focus": "leer"
+  },
+  "pt-sentence-imperfeito-g3-v2-3": {
+    "hint": "Lembre onde vocês moravam e a rotina do fim de semana.",
+    "focus": "venir al mercado"
+  },
+  "pt-sentence-imperfeito-g3-v3-3": {
+    "hint": "Explique por que era preciso comparar as opções com atenção.",
+    "focus": "tener que elegir"
+  },
+  "pt-sentence-futuro-proximo-g1-v1-3": {
+    "hint": "Fale do seu plano para a refeição da noite."
+  },
+  "pt-sentence-futuro-proximo-g1-v2-3": {
+    "hint": "Conte seu plano de viagem para depois do almoço."
+  },
+  "pt-sentence-futuro-proximo-g1-v3-3": {
+    "hint": "Antes de assinar, você planeja conferir o documento."
+  },
+  "pt-sentence-futuro-proximo-g2-v1-3": {
+    "hint": "Seu plano é passar a noite em casa."
+  },
+  "pt-sentence-futuro-proximo-g2-v2-3": {
+    "hint": "Pergunte com respeito sobre uma entrega prevista."
+  },
+  "pt-sentence-futuro-proximo-g2-v3-3": {
+    "hint": "Explique que o tempo disponível não vai bastar.",
+    "focus": "poder respetar el plazo"
+  },
+  "pt-sentence-futuro-proximo-g3-v1-3": {
+    "hint": "Está quente e você já decidiu o que fazer.",
+    "focus": "abrir la ventana"
+  },
+  "pt-sentence-futuro-proximo-g3-v2-3": {
+    "hint": "O plano para a refeição depende da chegada de alguém.",
+    "focus": "preparar la cena"
+  },
+  "pt-sentence-futuro-proximo-g3-v3-3": {
+    "hint": "A decisão de alguém permite começar um trabalho.",
+    "focus": "poner el proyecto en marcha"
+  },
+  "pt-sentence-futuro-g1-v1-3": {
+    "hint": "Diga aonde você pretende ir no dia seguinte."
+  },
+  "pt-sentence-futuro-g1-v2-3": {
+    "hint": "A entrega está prevista para o início da próxima semana."
+  },
+  "pt-sentence-futuro-g1-v3-3": {
+    "hint": "Os resultados ainda não estão disponíveis.",
+    "focus": "conocer los resultados"
+  },
+  "pt-sentence-futuro-g2-v1-3": {
+    "hint": "Avise que não será possível comparecer no dia seguinte.",
+    "focus": "poder venir"
+  },
+  "pt-sentence-futuro-g2-v2-3": {
+    "hint": "Pergunte de maneira formal qual trem a pessoa pretende pegar."
+  },
+  "pt-sentence-futuro-g2-v3-3": {
+    "hint": "Indique uma obrigação com uma data limite.",
+    "focus": "tener que revisar las condiciones"
+  },
+  "pt-sentence-futuro-g3-v1-3": {
+    "hint": "Fale de uma leitura que depende de ter tempo livre.",
+    "focus": "leer el libro"
+  },
+  "pt-sentence-futuro-g3-v2-3": {
+    "hint": "A saída depende das condições do tempo.",
+    "focus": "salir después del trabajo"
+  },
+  "pt-sentence-futuro-g3-v3-3": {
+    "hint": "Vocês vão entrar em contato logo que tiverem a informação.",
+    "focus": "escribirles"
+  },
+  "pt-sentence-condicional-g1-v1-3": {
+    "hint": "Faça um pedido cortês no balcão de uma cafeteria."
+  },
+  "pt-sentence-condicional-g1-v2-3": {
+    "hint": "Faça um pedido com respeito em um ambiente fechado.",
+    "focus": "poder abrir la ventana"
+  },
+  "pt-sentence-condicional-g1-v3-3": {
+    "hint": "Você prefere conhecer as regras antes de tomar uma decisão.",
+    "focus": "querer conocer las condiciones"
+  },
+  "pt-sentence-condicional-g2-v1-3": {
+    "hint": "Imagine uma situação em que faltam palavras.",
+    "focus": "saber qué decir"
+  },
+  "pt-sentence-condicional-g2-v2-3": {
+    "hint": "Pergunte com respeito se a pessoa aceitaria acompanhar o grupo."
+  },
+  "pt-sentence-condicional-g2-v3-3": {
+    "hint": "Explique o que ainda falta para poder aceitar uma oferta.",
+    "focus": "poder aceptar la propuesta"
+  },
+  "pt-sentence-condicional-g3-v1-3": {
+    "hint": "Imagine o que faria com mais tempo livre.",
+    "focus": "leer el libro"
+  },
+  "pt-sentence-condicional-g3-v2-3": {
+    "hint": "Imagine que a distância não fosse um problema para as visitas.",
+    "focus": "venir más a menudo"
+  },
+  "pt-sentence-condicional-g3-v3-3": {
+    "hint": "Uma solução melhor depende dos recursos disponíveis.",
+    "focus": "ofrecer una solución"
+  },
+  "pt-sentence-presente-g1-v1-4": {
+    "hint": "Indique o lugar de sempre para deixar as chaves."
+  },
+  "pt-sentence-presente-g1-v2-4": {
+    "hint": "Várias pessoas cultivam verduras no mesmo lugar."
+  },
+  "pt-sentence-presente-g1-v3-4": {
+    "hint": "Imagine o trabalho de uma cientista com o material coletado."
+  },
+  "pt-sentence-presente-g2-v1-4": {
+    "hint": "Fale do plano de fazer a refeição em outro lugar."
+  },
+  "pt-sentence-presente-g2-v2-4": {
+    "hint": "Diga onde ela trabalha e limite a frequência da participação.",
+    "focus": "trabajar desde casa"
+  },
+  "pt-sentence-presente-g2-v3-4": {
+    "hint": "Uma condição não faz parte do documento."
+  },
+  "pt-sentence-presente-g3-v1-4": {
+    "hint": "Pergunte o motivo do choro neste momento."
+  },
+  "pt-sentence-presente-g3-v2-4": {
+    "hint": "Pergunte quando começou uma situação que continua até hoje."
+  },
+  "pt-sentence-presente-g3-v3-4": {
+    "hint": "Pergunte de que maneira o sistema economiza energia sem pessoas no local.",
+    "focus": "reducir el consumo de energía"
+  },
+  "pt-sentence-perfeito-g1-v1-4": {
+    "hint": "Lembre a refeição das crianças na noite anterior."
+  },
+  "pt-sentence-perfeito-g1-v2-4": {
+    "hint": "A pessoa não se lembrou do que tinha marcado."
+  },
+  "pt-sentence-perfeito-g1-v3-4": {
+    "hint": "O governo municipal tomou uma decisão sobre as despesas."
+  },
+  "pt-sentence-perfeito-g2-v1-4": {
+    "hint": "A ligação para alguém da família não aconteceu."
+  },
+  "pt-sentence-perfeito-g2-v2-4": {
+    "hint": "O profissional procurou por onde o líquido escapava, sem sucesso."
+  },
+  "pt-sentence-perfeito-g2-v3-4": {
+    "hint": "Relate duas decisões opostas tomadas pelo mesmo grupo.",
+    "focus": "rechazar la enmienda"
+  },
+  "pt-sentence-perfeito-g3-v1-4": {
+    "hint": "Pergunte em que lugar ficou um objeto pessoal."
+  },
+  "pt-sentence-perfeito-g3-v2-4": {
+    "hint": "Uma ação terminou enquanto outra continuava.",
+    "focus": "cruzar la plaza"
+  },
+  "pt-sentence-perfeito-g3-v3-4": {
+    "hint": "Pergunte o que foi oferecido para reduzir o risco do acordo."
+  },
+  "pt-sentence-imperfeito-g1-v1-4": {
+    "hint": "Volte a um horário específico de ontem e descreva a atividade em curso.",
+    "focus": "ver la televisión"
+  },
+  "pt-sentence-imperfeito-g1-v2-4": {
+    "hint": "Descreva uma peça de roupa usada com frequência no frio."
+  },
+  "pt-sentence-imperfeito-g1-v3-4": {
+    "hint": "Fale de medições que se repetiam em intervalos regulares."
+  },
+  "pt-sentence-imperfeito-g2-v1-4": {
+    "hint": "Lembre a resistência de uma criança na hora de dormir.",
+    "focus": "querer ir a dormir"
+  },
+  "pt-sentence-imperfeito-g2-v2-4": {
+    "hint": "Descreva o que faltava nos locais de trabalho."
+  },
+  "pt-sentence-imperfeito-g2-v3-4": {
+    "hint": "Compare o que o sistema conseguia fazer com o que não assegurava.",
+    "focus": "detectar los fallos"
+  },
+  "pt-sentence-imperfeito-g3-v1-4": {
+    "hint": "Uma atividade estava em andamento até que ficou escuro.",
+    "focus": "hacer algo"
+  },
+  "pt-sentence-imperfeito-g3-v2-4": {
+    "hint": "Indique a duração da espera até o momento da pane.",
+    "focus": "esperar en el andén"
+  },
+  "pt-sentence-imperfeito-g3-v3-4": {
+    "hint": "Pergunte por que o trabalho ainda era feito sem automação.",
+    "focus": "revisar las solicitudes"
+  },
+  "pt-sentence-futuro-proximo-g1-v1-4": {
+    "hint": "Olhe para o céu e faça uma previsão."
+  },
+  "pt-sentence-futuro-proximo-g1-v2-4": {
+    "hint": "Alguém da família vai chegar de avião e você planeja ir até lá."
+  },
+  "pt-sentence-futuro-proximo-g1-v3-4": {
+    "hint": "Descreva o ajuste planejado para o equipamento."
+  },
+  "pt-sentence-futuro-proximo-g2-v1-4": {
+    "hint": "Você decidiu que o pão que já tem é suficiente."
+  },
+  "pt-sentence-futuro-proximo-g2-v2-4": {
+    "hint": "Há uma mudança de planos, mas vocês ainda pretendem viajar.",
+    "focus": "cambiar de hotel"
+  },
+  "pt-sentence-futuro-proximo-g2-v3-4": {
+    "hint": "Explique o que o seguro não vai pagar depois da cheia.",
+    "focus": "cubrir los daños"
+  },
+  "pt-sentence-futuro-proximo-g3-v1-4": {
+    "hint": "Pergunte o que a outra pessoa pretende preparar com os ingredientes."
+  },
+  "pt-sentence-futuro-proximo-g3-v2-4": {
+    "hint": "Peça o horário de entrada dos viajantes no avião."
+  },
+  "pt-sentence-futuro-proximo-g3-v3-4": {
+    "hint": "O próximo passo da pesquisa depende do que o teste mostrar.",
+    "focus": "ampliar el estudio"
+  },
+  "pt-sentence-futuro-g1-v1-4": {
+    "hint": "Prometa entrar em contato ainda hoje."
+  },
+  "pt-sentence-futuro-g1-v2-4": {
+    "hint": "Anuncie quando o público poderá visitar os novos espaços."
+  },
+  "pt-sentence-futuro-g1-v3-4": {
+    "hint": "Anuncie a divulgação da pesquisa depois de uma análise."
+  },
+  "pt-sentence-futuro-g2-v1-4": {
+    "hint": "Fale de uma ajuda que continuará na memória dela."
+  },
+  "pt-sentence-futuro-g2-v2-4": {
+    "hint": "Anuncie uma mudança temporária no trajeto."
+  },
+  "pt-sentence-futuro-g2-v3-4": {
+    "hint": "Apresente uma redução futura e indique o que vai continuar.",
+    "focus": "reducir los trámites"
+  },
+  "pt-sentence-futuro-g3-v1-4": {
+    "hint": "Pergunte pela pessoa responsável pelo animal na ausência de vocês.",
+    "focus": "cuidar al gato"
+  },
+  "pt-sentence-futuro-g3-v2-4": {
+    "hint": "Os moradores precisam aguardar o fim dos trabalhos para usar o espaço outra vez.",
+    "focus": "volver a usar el jardín"
+  },
+  "pt-sentence-futuro-g3-v3-4": {
+    "hint": "Pergunte de onde virá o dinheiro caso falte o apoio esperado.",
+    "focus": "financiar el proyecto"
+  },
+  "pt-sentence-condicional-g1-v1-4": {
+    "hint": "Faça um pedido cortês ao escolher onde se sentar."
+  },
+  "pt-sentence-condicional-g1-v2-4": {
+    "hint": "Imagine que está dando um conselho sobre com quem conversar.",
+    "focus": "hablar con la encargada"
+  },
+  "pt-sentence-condicional-g1-v3-4": {
+    "hint": "Descreva um possível efeito da mudança no gasto de combustível.",
+    "focus": "permitir reducir el consumo"
+  },
+  "pt-sentence-condicional-g2-v1-4": {
+    "hint": "Explique por que evitaria uma fruta que ainda não amadureceu.",
+    "focus": "comer la fruta"
+  },
+  "pt-sentence-condicional-g2-v2-4": {
+    "hint": "Imagine como o som afetaria a atenção dessas pessoas.",
+    "focus": "poder concentrarse"
+  },
+  "pt-sentence-condicional-g2-v3-4": {
+    "hint": "Indique o que faltaria para o banco liberar o dinheiro."
+  },
+  "pt-sentence-condicional-g3-v1-4": {
+    "hint": "Faça um pedido gentil durante uma refeição."
+  },
+  "pt-sentence-condicional-g3-v2-4": {
+    "hint": "Imagine que não há mais trens e pergunte pelo plano alternativo.",
+    "focus": "hacer algo"
+  },
+  "pt-sentence-condicional-g3-v3-4": {
+    "hint": "Um investimento depende de uma possível queda nas despesas.",
+    "focus": "invertir en equipos"
+  },
+  "pt-sentence-recente-g1-v1-3": {
+    "hint": "O bebê estava dormindo até um instante atrás."
+  },
+  "pt-sentence-recente-g1-v2-3": {
+    "hint": "Você e suas companheiras fizeram uma reserva há pouco."
+  },
+  "pt-sentence-recente-g1-v3-3": {
+    "hint": "A profissional encontrou algo fora do normal agora mesmo."
+  },
+  "pt-sentence-recente-g2-v1-3": {
+    "hint": "Corrija uma confusão entre duas ações opostas com a luz.",
+    "focus": "apagar la luz"
+  },
+  "pt-sentence-recente-g2-v2-3": {
+    "hint": "A leitura terminou há pouco e a resposta ainda falta.",
+    "focus": "leer el mensaje"
+  },
+  "pt-sentence-recente-g2-v3-3": {
+    "hint": "Diferencie a decisão tomada agora do que a empresa não fará depois.",
+    "focus": "rechazar la solicitud"
+  },
+  "pt-sentence-recente-g3-v1-3": {
+    "hint": "Você não entendeu as últimas palavras e pede que a pessoa as repita."
+  },
+  "pt-sentence-recente-g3-v2-3": {
+    "hint": "Pergunte a razão de um fechamento que ocorreu há pouco."
+  },
+  "pt-sentence-recente-g3-v3-3": {
+    "hint": "A publicação é recente, mas a espera começou meses atrás.",
+    "focus": "publicar los resultados"
+  },
+  "pt-sentence-mais-que-perfeito-g1-v1-3": {
+    "hint": "A refeição das crianças terminou antes do horário indicado."
+  },
+  "pt-sentence-mais-que-perfeito-g1-v2-3": {
+    "hint": "O envio ocorreu antes do momento mencionado."
+  },
+  "pt-sentence-mais-que-perfeito-g1-v3-3": {
+    "hint": "A atualização veio primeiro e a verificação veio depois."
+  },
+  "pt-sentence-mais-que-perfeito-g2-v1-3": {
+    "hint": "Na hora da ligação, a saída ainda não tinha acontecido.",
+    "focus": "salir"
+  },
+  "pt-sentence-mais-que-perfeito-g2-v2-3": {
+    "hint": "Pense no que faltava resolver antes de chegar ao destino."
+  },
+  "pt-sentence-mais-que-perfeito-g2-v3-3": {
+    "hint": "Diferencie o problema já apontado das ações que ainda faltavam.",
+    "focus": "identificar el riesgo"
+  },
+  "pt-sentence-mais-que-perfeito-g3-v1-3": {
+    "hint": "Pergunte pelo lugar em que a bicicleta ficou antes da entrada.",
+    "focus": "dejar la bicicleta"
+  },
+  "pt-sentence-mais-que-perfeito-g3-v2-3": {
+    "hint": "As duas ações ocorreram no passado, mas a partida veio primeiro.",
+    "focus": "irse las hermanas"
+  },
+  "pt-sentence-mais-que-perfeito-g3-v3-3": {
+    "hint": "Pergunte pelo material recolhido antes da publicação.",
+    "focus": "reunir pruebas"
+  },
+  "pt-sentence-futuro-composto-g1-v1-3": {
+    "hint": "Imagine a leitura completa antes de amanhã acabar."
+  },
+  "pt-sentence-futuro-composto-g1-v2-3": {
+    "hint": "Imagine a volta das amigas antes do fim da semana."
+  },
+  "pt-sentence-futuro-composto-g1-v3-3": {
+    "hint": "A redução deve estar completa antes de o ano terminar."
+  },
+  "pt-sentence-futuro-composto-g2-v1-3": {
+    "hint": "Imagine a refeição ainda em andamento no horário indicado."
+  },
+  "pt-sentence-futuro-composto-g2-v2-3": {
+    "hint": "A peça que falta não chegará a tempo à oficina."
+  },
+  "pt-sentence-futuro-composto-g2-v3-3": {
+    "hint": "Separe a etapa já concluída daquela que continuará pendente.",
+    "focus": "validar el diseño"
+  },
+  "pt-sentence-futuro-composto-g3-v1-3": {
+    "hint": "Pergunte se a tarefa estará pronta na volta da mãe.",
+    "focus": "hacer la cama"
+  },
+  "pt-sentence-futuro-composto-g3-v2-3": {
+    "hint": "Pergunte pela quantidade concluída até o fim do dia."
+  },
+  "pt-sentence-futuro-composto-g3-v3-3": {
+    "hint": "A verificação estará completa antes da abertura da ponte.",
+    "focus": "verificar la resistencia"
+  },
+  "pt-sentence-recente-g1-v1-4": {
+    "hint": "O veículo chegou há poucos instantes."
+  },
+  "pt-sentence-recente-g1-v2-4": {
+    "hint": "Uma notícia de última hora mudou a viagem de avião."
+  },
+  "pt-sentence-recente-g1-v3-4": {
+    "hint": "Os cientistas fizeram uma descoberta há poucos instantes."
+  },
+  "pt-sentence-recente-g2-v1-4": {
+    "hint": "A entrega das chaves aconteceu agora mesmo."
+  },
+  "pt-sentence-recente-g2-v2-4": {
+    "hint": "A devolução foi feita agora e o conteúdo continua intacto.",
+    "focus": "devolver el paquete"
+  },
+  "pt-sentence-recente-g2-v3-4": {
+    "hint": "Corrija uma confusão sobre o que a empresa registrou há pouco."
+  },
+  "pt-sentence-recente-g3-v1-4": {
+    "hint": "Pergunte quem recebeu a última ligação."
+  },
+  "pt-sentence-recente-g3-v2-4": {
+    "hint": "Pergunte pelo conteúdo de um anúncio muito recente.",
+    "focus": "anunciar"
+  },
+  "pt-sentence-recente-g3-v3-4": {
+    "hint": "Pergunte pelo local onde a equipe encontrou o material de pesquisa."
+  },
+  "pt-sentence-mais-que-perfeito-g1-v1-4": {
+    "hint": "A primeira refeição do dia já estava concluída às sete."
+  },
+  "pt-sentence-mais-que-perfeito-g1-v2-4": {
+    "hint": "A reserva estava pronta antes da partida."
+  },
+  "pt-sentence-mais-que-perfeito-g1-v3-4": {
+    "hint": "A perda aconteceu antes do período sem chuva."
+  },
+  "pt-sentence-mais-que-perfeito-g2-v1-4": {
+    "hint": "Antes desse dia, o animal sempre tinha ficado dentro de casa."
+  },
+  "pt-sentence-mais-que-perfeito-g2-v2-4": {
+    "hint": "Naquele dia, vocês continuavam sem receber o documento da compra.",
+    "focus": "enviar la factura"
+  },
+  "pt-sentence-mais-que-perfeito-g2-v3-4": {
+    "hint": "A identificação do material ainda faltava no momento da mudança."
+  },
+  "pt-sentence-mais-que-perfeito-g3-v1-4": {
+    "hint": "Pergunte o motivo de uma ação anterior à chuva.",
+    "focus": "cerrar la ventana"
+  },
+  "pt-sentence-mais-que-perfeito-g3-v2-4": {
+    "hint": "Pergunte pelo total de vendas na primeira parte do dia."
+  },
+  "pt-sentence-mais-que-perfeito-g3-v3-4": {
+    "hint": "Pergunte pelas descobertas feitas antes de começar a cavar."
+  },
+  "pt-sentence-futuro-composto-g1-v1-4": {
+    "hint": "Imagine a ausência de Ana no horário indicado."
+  },
+  "pt-sentence-futuro-composto-g1-v2-4": {
+    "hint": "Imagine a entrega concluída até o dia combinado."
+  },
+  "pt-sentence-futuro-composto-g1-v3-4": {
+    "hint": "Imagine as pinturas da capela já limpas no mês indicado."
+  },
+  "pt-sentence-futuro-composto-g2-v1-4": {
+    "hint": "Imagine o horário de amanhã em que elas ainda estarão fora."
+  },
+  "pt-sentence-futuro-composto-g2-v2-4": {
+    "hint": "O conserto não estará pronto no prazo mencionado."
+  },
+  "pt-sentence-futuro-composto-g2-v3-4": {
+    "hint": "A meta ambiental ainda estará pendente no ano indicado."
+  },
+  "pt-sentence-futuro-composto-g3-v1-4": {
+    "hint": "Pergunte quanto da leitura estará pronto antes da refeição da noite."
+  },
+  "pt-sentence-futuro-composto-g3-v2-4": {
+    "hint": "Pergunte pelo trecho que estará completo ao terminar essa parte do percurso."
+  },
+  "pt-sentence-futuro-composto-g3-v3-4": {
+    "hint": "Pergunte quantos documentos antigos estarão em formato digital antes do ano acabar."
+  }
+}

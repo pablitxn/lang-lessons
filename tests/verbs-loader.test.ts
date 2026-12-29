@@ -26,7 +26,7 @@ test('French sentence lookup leaves suis ambiguous while recognizing both partic
   assert.equal(lookupVerbInPractice(practice, 'fr', 'suivi', 'J’ai suivi le guide.')?.verb.id, 'fr-suivre');
 });
 
-for (const language of ['en', 'fr'] as const) {
+for (const language of ['en', 'fr', 'pt'] as const) {
   test(`${language} preparing a picture preserves the verb order and photo rotations across rounds`, async () => {
     const practice = await loadVerbPractice(language, 'verb-image');
     const open = (prepare: boolean) => {
@@ -73,9 +73,12 @@ for (const language of ['en', 'fr'] as const) {
       assert.deepEqual({ src: photo.src, alt: photo.alt, attribution: photo.attribution }, verb.image);
       assert.equal(pictureInformation(pictures.photos, verb), verbPictureInformation(verb));
     }
-    const word = language === 'fr' ? 'prends' : 'been';
-    const draft = language === 'fr' ? 'Je prends le train.' : 'I have been drawing.';
-    assert.match(lookupVerbInPractice(visible, language, word, draft)?.usage ?? '', language === 'fr' ? /transporte/ : /auxiliar/);
+    const { word, draft, expected } = {
+      en: { word: 'been', draft: 'I have been drawing.', expected: /auxiliar/ },
+      fr: { word: 'prends', draft: 'Je prends le train.', expected: /transporte/ },
+      pt: { word: 'vou', draft: 'Vou pegar o trem.', expected: /infinitivo/ },
+    }[language];
+    assert.match(lookupVerbInPractice(visible, language, word, draft)?.usage ?? '', expected);
     assert.equal(lookupVerbInPractice(visible, language, language === 'fr' ? 'been' : 'prends', draft), null);
   });
 

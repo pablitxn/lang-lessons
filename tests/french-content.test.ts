@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { ENGLISH_TENSES, FRENCH_TENSES, FRENCH_VERB_FORMS, VERB_IDS } from '../src/contracts';
-import { ALL_VERBS, ALL_SENTENCES, FRENCH_VERBS, FRENCH_SENTENCES, FRENCH_VERB_PHOTOS, VERBS, SENTENCES, verbsForLanguage, sentencesForLanguage, photosForLanguage, pickNextVerb } from '../src/content';
+import { ALL_VERBS, ALL_SENTENCES, PORTUGUESE_VERBS, PORTUGUESE_SENTENCES, FRENCH_VERBS, FRENCH_SENTENCES, FRENCH_VERB_PHOTOS, VERBS, SENTENCES, verbsForLanguage, sentencesForLanguage, photosForLanguage, pickNextVerb } from '../src/content';
 import { getTenseGuide, getVerbTenseGuide } from '../src/content/tense-guide';
 import { compareWrittenTranslation } from '../src/features/sentences/written-comparison';
 import { getPictureDictionaryEntry } from '../src/features/verbs/dictionary';
@@ -16,7 +16,7 @@ test('French curriculum has 100 distinct verbs across all three groups and compl
     new Set(['primer', 'segundo', 'tercer'].map(group => `Verbo francés · ${group} grupo`)));
   assert.equal(new Set(FRENCH_VERBS.map(verb => verb.id)).size, FRENCH_VERBS.length);
   assert.equal(new Set(FRENCH_VERBS.map(verb => verb.lemma)).size, FRENCH_VERBS.length);
-  assert.equal(ALL_VERBS.length, VERBS.length + FRENCH_VERBS.length);
+  assert.equal(ALL_VERBS.length, VERBS.length + FRENCH_VERBS.length + PORTUGUESE_VERBS.length);
   assert.deepEqual(VERBS.map(verb => verb.id), [...VERB_IDS]);
   assert.equal(verbsForLanguage(), VERBS);
   assert.equal(verbsForLanguage('fr'), FRENCH_VERBS);
@@ -49,7 +49,7 @@ test('French tenses cover every independent difficulty pair without leaking into
   assert.equal(sentencesForLanguage(), SENTENCES);
   assert.equal(sentencesForLanguage('fr'), FRENCH_SENTENCES);
   assert.equal(FRENCH_SENTENCES.length, 162);
-  assert.equal(ALL_SENTENCES.length, SENTENCES.length + FRENCH_SENTENCES.length);
+  assert.equal(ALL_SENTENCES.length, SENTENCES.length + FRENCH_SENTENCES.length + PORTUGUESE_SENTENCES.length);
   assert.equal(new Set(ALL_SENTENCES.map(sentence => sentence.id)).size, ALL_SENTENCES.length);
   for (const tense of FRENCH_TENSES) for (const grammar of [1, 2, 3]) for (const vocabulary of [1, 2, 3]) {
     const candidates = FRENCH_SENTENCES.filter(sentence => sentence.difficulty.grammar === grammar && sentence.difficulty.vocabulary === vocabulary && sentence.alternatives.some(alternative => alternative.tense === tense));

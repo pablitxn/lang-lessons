@@ -62,7 +62,7 @@
   color: inherit;
 }
 .sentence-cue-question .sentences-help-button[aria-expanded="true"] { background: color-mix(in srgb, currentColor 8%, transparent); }
-.sentence-hint-tooltip:lang(fr) {
+.sentence-hint-tooltip:is(:lang(fr), :lang(pt)) {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -72,8 +72,8 @@
   font-size: .9375rem;
   line-height: 1.5;
 }
-.sentence-hint-tooltip:lang(fr) > [role="tooltip"] { min-width: 0; flex: 1; }
-.sentence-hint-tooltip:lang(fr) .listen-button { color: inherit; margin-right: calc(12px - var(--cue-padding)); }
+.sentence-hint-tooltip:is(:lang(fr), :lang(pt)) > [role="tooltip"] { min-width: 0; flex: 1; }
+.sentence-hint-tooltip:is(:lang(fr), :lang(pt)) .listen-button { color: inherit; margin-right: calc(12px - var(--cue-padding)); }
 
 .sentences-written .sentences-check {
   gap: 8px;
@@ -89,7 +89,7 @@
 }
 .sentences-revision-summary { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; margin-top: 12px; font-size: .875rem; line-height: 1.5; }
 .sentences-revision-summary span { color: var(--muted); }
-.ll-sentences[data-language="fr"] .sentences-review-status { margin-top: 12px; }
+.ll-sentences:is([data-language="fr"], [data-language="pt"]) .sentences-review-status { margin-top: 12px; }
 .sentences-corrections { margin: 20px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .sentences-corrections li + li { border-top: 1px solid var(--line); }
 .sentences-edit-passage {
@@ -153,8 +153,8 @@
   .sentences-example-control { padding-left: calc(30% + 24px); }
 }
 
-.sentence-dictionary:lang(fr) { padding: 8px 18px 16px; scroll-margin-block-start: 84px; border-radius: 14px; background: color-mix(in srgb, var(--surface) 62%, var(--paper)); }
-.sentence-dictionary:lang(fr) .sentence-dictionary-heading { margin: 0 -8px 0 0; }
+.sentence-dictionary:is(:lang(fr), :lang(pt)) { padding: 8px 18px 16px; scroll-margin-block-start: 84px; border-radius: 14px; background: color-mix(in srgb, var(--surface) 62%, var(--paper)); }
+.sentence-dictionary:is(:lang(fr), :lang(pt)) .sentence-dictionary-heading { margin: 0 -8px 0 0; }
 .sentences-glossary-title { display: flex; align-items: center; gap: 8px; color: var(--primary); font-weight: 650; }
 button.sentences-glossary-title { min-height: 44px; padding: 0; border: 0; background: transparent; text-align: left; }
 button.sentences-glossary-title:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
@@ -195,8 +195,8 @@ button.sentences-glossary-title:is(:hover, :focus-visible) { text-decoration: un
 .sentences-word-meaning strong { color: var(--primary); }
 .sentences-glossary summary { cursor: pointer; color: var(--primary); font-size: .875rem; font-weight: 650; min-height: 44px; padding-block: 10px; }
 
-.ll-sentences[data-language="fr"] .sentences-written-feedback:has(.sentences-feedback-heading) { display: block; }
-.ll-sentences[data-language="fr"] .sentences-feedback-heading {
+.ll-sentences:is([data-language="fr"], [data-language="pt"]) .sentences-written-feedback:has(.sentences-feedback-heading) { display: block; }
+.ll-sentences:is([data-language="fr"], [data-language="pt"]) .sentences-feedback-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -206,7 +206,7 @@ button.sentences-glossary-title:is(:hover, :focus-visible) { text-decoration: un
   color: var(--success);
   font-size: .875rem;
 }
-.sentences-dictionary-toggle:lang(fr) {
+.sentences-dictionary-toggle:is(:lang(fr), :lang(pt)) {
   width: auto;
   padding: 0 10px;
   margin-left: auto;
@@ -215,7 +215,7 @@ button.sentences-glossary-title:is(:hover, :focus-visible) { text-decoration: un
   font-size: .8125rem;
   font-weight: 650;
 }
-.sentences-dictionary-toggle:lang(fr)[aria-expanded="true"] { border-color: var(--line); background: var(--surface); }
+.sentences-dictionary-toggle:is(:lang(fr), :lang(pt))[aria-expanded="true"] { border-color: var(--line); background: var(--surface); }
 .sentences-glossary-list { margin: 0; font-size: .9375rem; }
 .sentences-glossary-list > div {
   display: grid;
@@ -231,6 +231,6 @@ button.sentences-glossary-title:is(:hover, :focus-visible) { text-decoration: un
   .sentences-glossary-list > div { grid-template-columns: minmax(0, 1fr); padding-bottom: 12px; }
 }
 @container practice (min-width: 15rem) and (max-width: 20rem) {
-  .ll-sentences[data-language="fr"] .sentences-feedback-heading { gap: 4px; font-size: .8125rem; }
-  .sentences-dictionary-toggle:lang(fr) { padding-inline: 4px; }
+  .ll-sentences:is([data-language="fr"], [data-language="pt"]) .sentences-feedback-heading { gap: 4px; font-size: .8125rem; }
+  .sentences-dictionary-toggle:is(:lang(fr), :lang(pt)) { padding-inline: 4px; }
 }

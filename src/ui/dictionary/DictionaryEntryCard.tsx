@@ -1,23 +1,23 @@
 import type { ReactNode } from 'react';
-import type { DictionaryEntry, DictionarySense, LearningLanguage } from '../../contracts';
+import { languageTags, type DictionaryEntry, type DictionarySense, type LearningLanguage } from '../../contracts';
 import { Icon } from '../Icon';
 import { ListenButton, SpokenText } from '../ReadAloud';
 import './dictionary-entry.css';
 
 export function DictionaryLemma({ language, lemma }: { language: LearningLanguage; lemma: string }) {
   return <div className="dictionary-lemma">
-    <h2 lang={language}>{lemma}</h2>
+    <h2 lang={languageTags[language]}>{lemma}</h2>
     <ListenButton language={language} text={lemma} />
   </div>;
 }
 
 /** Shared dictionary presentation; supplied source wording is never generated here. */
-export function DictionaryEntryCard({ entry, language, definitionLanguage = language, lemma = entry?.lemma ?? '', meaning, forms, title = language === 'fr' ? 'Dictionnaire' : 'Diccionario' }: {
+export function DictionaryEntryCard({ entry, language, definitionLanguage = language, lemma = entry?.lemma ?? '', meaning, forms, title = language === 'pt' ? 'Dicionário' : language === 'fr' ? 'Dictionnaire' : 'Diccionario' }: {
   entry: DictionaryEntry | null; language: LearningLanguage; definitionLanguage?: LearningLanguage | 'es';
   lemma?: string; meaning?: string; forms?: ReactNode; title?: string;
 }) {
   return <article className="dictionary-entry">
-    <div className="dictionary-eyebrow" lang={language === 'fr' ? 'fr' : 'es'}>
+    <div className="dictionary-eyebrow" lang={language === 'en' ? 'es' : languageTags[language]}>
       <Icon name="dictionary" size={16} />
       {title}
     </div>
@@ -37,7 +37,7 @@ export function DictionaryEntryCard({ entry, language, definitionLanguage = lang
     {forms}
     {entry ? <div className="dictionary-senses">{entry.senses.map((sense, index) => <DictionarySenseContent key={sense.id} sense={sense} language={language} definitionLanguage={definitionLanguage}
       showPartOfSpeech={index > 0 && sense.partOfSpeech.text !== entry.senses[index - 1]?.partOfSpeech.text} />)}</div>
-      : <p className="dictionary-unavailable" lang={language === 'fr' ? 'fr' : 'es'}>{language === 'fr' ? 'La définition est indisponible.' : 'La definición del diccionario no está disponible.'}</p>}
+      : <p className="dictionary-unavailable" lang={language === 'en' ? 'es' : languageTags[language]}>{language === 'pt' ? 'A definição está indisponível.' : language === 'fr' ? 'La définition est indisponible.' : 'La definición del diccionario no está disponible.'}</p>}
   </article>;
 }
 
@@ -49,7 +49,7 @@ const frenchGroups = new Map([
 
 function PartOfSpeech({ sense, className, language }: { sense: DictionarySense; className: string; language: LearningLanguage | 'es' }) {
   const localFrenchVerb = language === 'es' ? frenchGroups.get(sense.partOfSpeech.text) : undefined;
-  return <span className={className} lang={localFrenchVerb ? 'fr' : language}>
+  return <span className={className} lang={localFrenchVerb ? 'fr' : language === 'es' ? 'es' : languageTags[language]}>
     {localFrenchVerb ?? sense.partOfSpeech.text}
   </span>;
 }
@@ -57,11 +57,11 @@ function PartOfSpeech({ sense, className, language }: { sense: DictionarySense; 
 function DictionarySenseContent({ sense, language, definitionLanguage, showPartOfSpeech }: { sense: DictionarySense; language: LearningLanguage; definitionLanguage: LearningLanguage | 'es'; showPartOfSpeech: boolean }) {
   return <section className="dictionary-sense">
     {showPartOfSpeech && <PartOfSpeech sense={sense} language={definitionLanguage} className="dictionary-sense-label" />}
-    <p className="dictionary-definition" lang={definitionLanguage}>{definitionLanguage === 'es'
+    <p className="dictionary-definition" lang={definitionLanguage === 'es' ? 'es' : languageTags[definitionLanguage]}>{definitionLanguage === 'es'
       ? sense.definition.text : <SpokenText language={definitionLanguage} text={sense.definition.text} />}</p>
     {sense.examples.length > 0 && <div className="dictionary-examples">
-      <span className="dictionary-example-label" lang={language === 'fr' ? 'fr' : 'es'}>{language === 'fr' ? 'En contexte' : 'En contexto'}</span>
-      {sense.examples.map((example, index) => <blockquote key={index} lang={language}><p><SpokenText language={language} text={example.text} /></p></blockquote>)}
+      <span className="dictionary-example-label" lang={language === 'en' ? 'es' : languageTags[language]}>{language === 'pt' ? 'Em contexto' : language === 'fr' ? 'En contexte' : 'En contexto'}</span>
+      {sense.examples.map((example, index) => <blockquote key={index} lang={languageTags[language]}><p><SpokenText language={language} text={example.text} /></p></blockquote>)}
     </div>}
   </section>;
 }

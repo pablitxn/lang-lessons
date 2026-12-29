@@ -192,7 +192,7 @@ export function LessonSession({ mode, settings, preferencesOpen, renderLesson, f
     claimUtterance: runtime.claimUtterance, sessionControls, rootVoiceError: !active && !lifecycleState.canRetryExit ? state.error : '' });
   return <div className="lesson-workspace">
     {lifecycleState.frozen && !lifecycleState.error && <LoadingStatus variant="saving">
-      {language === 'fr' ? 'Enregistrement de ta progression…' : 'Saving your practice…'}
+      {language === 'pt' ? 'Salvando sua prática…' : language === 'fr' ? 'Enregistrement de ta progression…' : 'Saving your practice…'}
     </LoadingStatus>}
     <section className="lesson-panel" lang={text.lang} aria-label={text.exercise} tabIndex={0}>
       {lifecycle && <SessionExitDialog lifecycle={lifecycle} language={language} {...(onRetryExit && { onRetry: onRetryExit })} />}

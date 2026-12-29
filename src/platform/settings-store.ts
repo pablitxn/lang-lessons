@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, TENSES, isLessonMode, isAppIcon, isSoundPack, tensesForLanguage, type SoundSettings } from '../contracts';
+import { DEFAULT_SETTINGS, TENSES, isLearningLanguage, isLessonMode, isAppIcon, isSoundPack, tensesForLanguage, type SoundSettings } from '../contracts';
 import { parseVoicePreferences, type AppSettings } from '../foundation/voice-preferences';
 
 export const SETTINGS_KEY = 'lang-lessons.settings.v1';
@@ -36,7 +36,7 @@ export function parseSettings(value: unknown): AppSettings | null {
   if (!sounds || !voices) return null;
   const appIcon = Object.hasOwn(value, 'appIcon') ? value.appIcon : DEFAULT_SETTINGS.appIcon;
   if (!isAppIcon(appIcon) || value.schemaVersion !== 1 || typeof value.helpEnabled !== 'boolean'
-    || (value.learningLanguage !== undefined && value.learningLanguage !== 'en' && value.learningLanguage !== 'fr')
+    || (value.learningLanguage !== undefined && !isLearningLanguage(value.learningLanguage))
     || (value.untimedHelp !== undefined && typeof value.untimedHelp !== 'boolean')
     || (value.theme !== undefined && (typeof value.theme !== 'string' || !['system', 'light', 'dark'].includes(value.theme)))
     || (value.sentenceTense !== undefined && value.sentenceTense !== 'all' && !TENSES.some(tense => tense === value.sentenceTense))
@@ -45,11 +45,11 @@ export function parseSettings(value: unknown): AppSettings | null {
     || !isLessonMode(value.preferredMode, value.learningLanguage)) return null;
   return {
     ...sounds, ...voices,
-    schemaVersion: 1, learningLanguage: value.learningLanguage === 'fr' ? 'fr' : 'en', helpEnabled: value.helpEnabled, untimedHelp: value.untimedHelp === true,
+    schemaVersion: 1, learningLanguage: value.learningLanguage ?? 'en', helpEnabled: value.helpEnabled, untimedHelp: value.untimedHelp === true,
     difficulty: { grammar: value.difficulty.grammar, vocabulary: value.difficulty.vocabulary },
     preferredMode: value.preferredMode,
     theme: (value.theme as AppSettings['theme'] | undefined) ?? 'system', appIcon,
-    sentenceTense: tensesForLanguage(value.learningLanguage === 'fr' ? 'fr' : 'en').some(tense => tense === value.sentenceTense) ? value.sentenceTense as AppSettings['sentenceTense'] : 'all',
+    sentenceTense: tensesForLanguage(value.learningLanguage ?? 'en').some(tense => tense === value.sentenceTense) ? value.sentenceTense as AppSettings['sentenceTense'] : 'all',
   };
 }
 export function browserStorage(): StoragePort | undefined {

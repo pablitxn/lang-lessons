@@ -83,11 +83,11 @@ h3 { font-size: 1.0625rem; letter-spacing: -.025em; margin: 0 0 12px; }
   a.lesson-mode:hover::before { background: var(--surface); }
 }
 @media (max-width: 600px) {
-  .back-link:lang(fr) span { display: none; }
-  .lesson-mode:lang(fr) { padding-inline: clamp(5px, 2vw, 10px); }
+  .back-link:is(:lang(fr), :lang(pt)) span { display: none; }
+  .lesson-mode:is(:lang(fr), :lang(pt)) { padding-inline: clamp(5px, 2vw, 10px); }
 }
 @media (max-width: 359px) {
-  .lesson-mode:lang(fr) { padding-inline: 5px; font-size: .75rem; }
+  .lesson-mode:is(:lang(fr), :lang(pt)) { padding-inline: 5px; font-size: .75rem; }
 }
 @media (max-width: 420px) {
   .lesson-mode { font-size: .8125rem; padding-inline: 9px; }

@@ -1,8 +1,9 @@
 # Lang Lessons
 
-A Spanish-base English/French learning app with three shared lesson types: picture-based
-irregular verbs, visible-base irregular verbs, and Spanish-to-target-language sentences.
-French also has a fourth lesson, **Situations**, for short everyday conversations.
+Lang Lessons teaches English, French and Brazilian Portuguese to Spanish speakers.
+All courses have picture-based verb practice, visible-word verb practice and
+sentence translation. French and Portuguese also offer guided conversations
+in **Situations** and **Situações**.
 Authenticated students see lesson cards. Selecting a lesson opens written practice
 without starting audio. The tutor starts only after an explicit Start action. The lesson keeps compact
 mute and pause/resume controls; failures collapse into a red header badge that
@@ -20,9 +21,17 @@ to internal fixtures, never offered as an application mode.
 
 ## Learning language
 
-Choose **Preferences → Learning → Idioma de aprendizaje → Inglés / Francés**.
-In the French course, use **Préférences → Apprentissage → Langue d’apprentissage → Anglais / Français**.
-The French course uses French for navigation, controls and status messages.
+From the avatar, open the settings for the current interface.
+
+| Course | Language selector |
+| --- | --- |
+| English | Preferences → Learning → Idioma de aprendizaje |
+| French | Préférences → Apprentissage → Langue d’apprentissage |
+| Brazilian Portuguese | Preferências → Aprendizado → Idioma de estudo |
+
+Select **Portugués (Brasil)** in the English interface, **Portugais (Brésil)** in
+French or **Português (Brasil)** in Portuguese. The course sets the language
+of navigation, controls and status messages.
 Translation prompts, explanations and pronunciation guides keep Spanish as the teaching language.
 The account preference survives reloads, reconnects and device changes. Switching
 languages saves the active written practice through the normal exit guard, then
@@ -43,45 +52,56 @@ covering all independent grammar/vocabulary selections. Resources, written check
 tense selection, optional hints, voice controls and professor reporting are shared.
 See [French curriculum](content/fr/README.md) and [parity contract](docs/french-parity.md).
 
+[Brazilian Portuguese](content/pt/README.md) includes 110 verbs, three real
+photo choices per verb and 13 translated examples per verb. Practice the
+**infinitivo**, **presente** for *eu* without the pronoun, and **particípio**.
+The 396 translation tasks include all 162 French source prompts at their
+original difficulty and 234 additional tasks. The 13 constructions include
+the progressive and three forms of the subjunctive. Each answer has a
+Spanish explanation and a local Portuguese–Spanish dictionary.
+Account-backed installations need the `2026-12-29-portuguese` migration.
+
 Students can rate a verb using the badge beside its title in Resources or in
 the full table at the end of the verb index. Open
-**Progress → My verbs** (**Progrès → Mes verbes**) to browse each level.
+**Progress → My verbs**, **Progrès → Mes verbes** or **Progresso → Meus verbos** to browse each level.
 Choosing “Not rated” clears a level. Ratings are private to the student
 account and independent of lesson scoring. The account database needs the
 `2026-12-27-verb-levels` migration. See [Verb practice](docs/verbs.md).
 
-## Situations (French)
+## Guided conversations
 
-Open **Situations** in French or visit `#/situations` with French selected.
-Select the scene title to change locations. Each of the five scenes has a mission,
-three decisions and a short French recap. **Écouter** plays the character's
-current line through GPT-Live 1.2. Type a reply or select **Parler** on any turn.
+Open **Situations** in French or **Situações** in Portuguese, or visit
+`#/situations` with either course selected. Select the scene title to change
+locations. Each of the five scenes has a mission, three decisions and a short
+recap in the study language. **Écouter** or **Ouvir** plays the character's
+current line through GPT-Live 1.2. Type a reply or select **Parler** or **Falar**.
 Listening or submitting a spoken turn can incur a new Live charge. Replaying
 the last completed line with the same voice reuses it in memory. Opening a
 scene, typing and resuming a draft stay silent. Written play remains available
 if the voice service is unavailable.
 
-- **Dicter** uses browser speech recognition in French, where available. The
+- **Dicter** or **Ditar** uses French or Brazilian Portuguese browser dictation where available. The
   browser may process voice online. Edit or discard the text before sending.
-- **M’enregistrer** records up to 30 seconds locally. Replay your recording and
+- **M’enregistrer** or **Gravar minha voz** records up to 30 seconds locally. Replay your recording and
   choose the closest example yourself. The app discards the recording when you
   leave the step. This exercise has no pronunciation grade.
-- **Un indice** reveals a Spanish cue and an optional French example. The local
+- **Un indice** or **Dica** reveals a Spanish cue and an optional example in the study language. The local
   dialogue recognizes common formulations and can ask for clarification. If
   your phrasing is unfamiliar, try again or choose a suggested expression.
 
-The authenticated session requires the `2026-12-26-french-situations` migration.
-**Mes progrès** shows completed scenes on this device. Each scene resumes
+The `2026-12-26-french-situations` migration enables French conversations.
+The Portuguese migration extends the same session checks to Portuguese.
+**Mes progrès** and **Meu progresso** show completed scenes on this device. Each scene resumes
 at the last saved step or follow-up question with its pending typed draft.
 Spoken text and conversation history stay out of saved progress.
-See [curriculum and media](content/fr/situations/README.md).
+See the [French scenes](content/fr/situations/README.md) and [Portuguese scenes](content/pt/README.md#guided-conversations).
 
 ## Embedded resources
 
-Open **Resources** (English) or **Ressources** (French) on the lesson catalog.
+Open **Resources**, **Ressources** or **Recursos** on the lesson catalog.
 The reader loads the selected course on demand. Use **Índice** or **Sommaire** on narrow screens.
 Search across the three sections by title, meaning, conjugation or example.
-An empty search restores the section list. **Tabla comparativa** or **Tableau comparatif** keeps the
+An empty search restores the section list. **Tabla comparativa**, **Tableau comparatif** or **Tabela comparativa** keeps the
 compact tense reference available alongside the detailed guides.
 
 Each Spanish-language guide links a photograph, timeline, sentence breakdown,
@@ -149,12 +169,12 @@ own controls. Profile save confirmations and failures use the two notification
 cues. Routine autosaves stay silent.
 
 Use the speaker beside a word, verb form, sentence or example to hear it.
-Press again to stop or choose another speaker to switch. In French, open a
-picture's information button to hear the hint in French. The Spanish prompt
+Press again to stop or choose another speaker to switch. In French and Portuguese,
+open a picture's information button to hear the hint in the study language. The Spanish prompt
 in a translation exercise stays silent.
 
 Open **Preferences → Voice** to try any of the 38 [built-in OpenAI voices](https://developers.openai.com/api/docs/guides/live-conversations#voice-options).
-Choose a voice for the tutor, words and examples, and French Situations.
+Choose a voice for the tutor, words and examples, and guided conversations.
 **Use the tutor voice everywhere** links the three choices. Turn it off to
 recover your individual selections. The defaults are Calandria for calls,
 the device voice for reading and a voice per character for Situations.
@@ -340,6 +360,7 @@ Then run the existing helpers (omit port 4174 if preview is not running):
 npm run test:browser -- 5174 4174
 node scripts/smoke-resources.cjs 5174
 node scripts/smoke-french.cjs 5174
+node scripts/smoke-portuguese.cjs 5174 4174
 node scripts/smoke-read-aloud.cjs 5174
 node scripts/smoke-voice-preferences.cjs 5174
 node scripts/smoke-verb-levels.cjs 5174
@@ -383,7 +404,7 @@ speech engine and intercepted transport. It checks language, speed, stopping,
 call handoff and unavailable local voices. Use a device with installed voices
 to assess how the spoken words sound.
 The voice preferences helper uses a simulated account and streamed silent PCM
-to check all voice menus, sample cancellation, French hints, linked settings
+to check all voice menus, sample cancellation, French and Portuguese hints, linked settings
 and immediate replay on desktop and narrow screens. Set `VOICE_BROWSER_ENGINE=webkit`
 to use an installed Playwright WebKit build. The separate account helper checks
 cross-browser persistence with isolated local test accounts.
@@ -454,7 +475,9 @@ receipts describe their original local revisions.
 English sentence practice has 231 Spanish prompts across present and past simple,
 continuous, perfect and perfect continuous, plus will, going to, future continuous,
 future perfect and future perfect continuous. In **Preferences → Learning → Sentence
-tenses** (**Préférences → Apprentissage → Temps verbaux** for French), choose all constructions or one construction. Every tense and grammar/vocabulary combination has at least two distinct prompts. Changed settings
+tenses**, **Préférences → Apprentissage → Temps verbaux** or
+**Preferências → Aprendizado → Tempos e modos verbais**, choose all constructions
+or one construction. Every tense and grammar/vocabulary combination has at least two distinct prompts. Changed settings
 apply to the next prompt and preserve current progress; unsupported combinations
 show a message instead of silently changing difficulty. Older saved preferences
 keep the default selection of all constructions. Both verb modes retain their three spelling/form families
@@ -558,6 +581,10 @@ verify operational retention/deletion/access policies before real learner use.
 Historical GitGuardian findings on fabricated test credentials remain disclosed;
 a NEUTRAL scanner check is not a clean result.
 
+
+The Portuguese picture dictionary uses the 110 [original verb records](content/pt/verbs.json).
+**Preferências → Créditos** includes a downloadable copy. The sentence dictionary,
+glosses and exercise examples are also original course material.
 
 The picture dictionary uses reviewed, locally served snapshots for all 25 English
 and 100 French verbs. Definitions, POS and IPA retain exact revision attribution and

@@ -38,6 +38,19 @@ test('reading chooses a local voice in the requested language even when the defa
   assert.equal(readingVoice([voice('French', 'fr-CA'), french], 'fr'), french);
 });
 
+test('Brazilian Portuguese playback never falls back to a remote voice or a European Portuguese default', () => {
+  const portugal = voice('Local', 'pt-PT', true, true);
+  const remote = voice('Remote', 'pt-BR', false, true);
+  const brazil = voice('Luciana', 'pt_BR');
+  assert.equal(readingVoice([portugal, remote, spanish], 'pt'), undefined);
+  assert.equal(readingVoice([portugal, remote, brazil], 'pt'), brazil);
+  const { player, spoken } = fixture([portugal, brazil]);
+  player.toggle('pt', 'Eu estou em casa.', 'pt', 'normal');
+  assert.equal(spoken[0]?.voice, brazil);
+  assert.equal(spoken[0]?.lang, 'pt-BR');
+  player.stop();
+});
+
 test('a replaced Live preview cannot mark its successor playing or report a stale failure', async () => {
   const pending: { start(): void; signal: AbortSignal; finish(): void; reject(): void }[] = [];
   let clearCount = 0;

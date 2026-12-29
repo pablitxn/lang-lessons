@@ -36,7 +36,7 @@ export function createCanonicalFeedbackReader(pool: Pool): FeedbackEvidenceReade
       // No inferred call attribution: these are whole-session written outcomes.
       return activity ? [{ observationId: event.eventId, sessionId: claim.sessionId, segmentId: null, activity, outcome: event.result }] : [];
     });
-    return { claim: { ...claim }, session: { sessionId: claim.sessionId, status: 'closed', revision: row.revision, ...(row.language === 'fr' ? { language: 'fr' } : {}) }, closedRevision: row.revision,
+    return { claim: { ...claim }, session: { sessionId: claim.sessionId, status: 'closed', revision: row.revision, ...(row.language !== 'en' ? { language: row.language } : {}) }, closedRevision: row.revision,
       segments: segments.rows.map(segment => ({ sessionId: claim.sessionId, segmentId: segment.id, connectionEpoch: segment.epoch, qualified: true })), observations };
   }) };
 }

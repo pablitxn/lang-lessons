@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { languageTags, contentLanguage, type LearningLanguage, type Tense } from '../../contracts';
+import { copyFor } from '../../ui/course-copy';
 import { createPortal } from 'react-dom';
-import type { LearningLanguage, Tense } from '../../contracts';
 import { getTenseGuide } from '../../content/tense-guide';
 import { Icon } from '../../ui/Icon';
 import './written-tense.css';
@@ -19,15 +20,15 @@ interface MenuPosition {
 const aspect = (label: string) => label.replace(/^(Present|Past|Future) /u, '').replace(/^./u, letter => letter.toUpperCase());
 
 /** Local recognition practice; no oral evidence or connection is required. */
-export function WrittenTense({ expected, onResultChange, initialSelected, focusAction, language = expected.startsWith('fr-') ? 'fr' : 'en' }: WrittenTenseProps) {
+export function WrittenTense({ expected, onResultChange, initialSelected, focusAction, language = contentLanguage(expected) }: WrittenTenseProps) {
   const guide = getTenseGuide(language);
-  const localize = (english: string, french: string) => language === 'fr' ? french : english;
-  const groups = language === 'fr'
-    ? [{ id: 'French', label: 'Temps et modes', items: guide.map((item, index) => ({ ...item, index })) }]
+  const localize = copyFor(language);
+  const groups = language !== 'en'
+    ? [{ id: language === 'pt' ? 'Portuguese' : 'French', label: language === 'pt' ? 'Tempos e modos' : 'Temps et modes', items: guide.map((item, index) => ({ ...item, index })) }]
     : ['Present', 'Past', 'Future'].map(family => ({ id: family, label: family, items: guide.map((item, index) => ({ ...item, index })).filter(item => item.tense.startsWith(family.toLowerCase() + '-')) }));
 
   function adjacentGroup(index: number, direction: -1 | 1): number {
-    if (language === 'fr') return Math.max(0, Math.min(guide.length - 1, index + direction));
+    if (language !== 'en') return Math.max(0, Math.min(guide.length - 1, index + direction));
     const groupIndex = groups.findIndex(group => group.items.some(item => item.index === index));
     const current = groups[groupIndex];
     const adjacent = groups[groupIndex + direction];
@@ -71,7 +72,7 @@ export function WrittenTense({ expected, onResultChange, initialSelected, focusA
     const below = Math.max(0, bottomEdge - anchor.bottom - 8);
     const desiredHeight = Math.min(menu.current?.scrollHeight || 272, 360);
     const flipped = below < desiredHeight && above > below;
-    const width = Math.min(language === 'fr' ? 340 : 564, viewportWidth - 24);
+    const width = Math.min(language !== 'en' ? 340 : 564, viewportWidth - 24);
     setPosition({
       left: Math.max(leftEdge, Math.min(anchor.left, leftEdge + viewportWidth - 24 - width)),
       top: flipped ? undefined : anchor.bottom + 8,
@@ -143,10 +144,11 @@ export function WrittenTense({ expected, onResultChange, initialSelected, focusA
   }, [open]);
 
   return <div className="sentences-tense" data-status={status}>
-    {focusAction && <p id={`${id}-action`} lang={localize('es', 'fr')}>{language === 'fr'
-      ? <>Quel temps as-tu utilisé pour traduire « <span lang="es">{focusAction}</span> » ?</>
+    {focusAction && <p id={`${id}-action`} lang={localize('es', 'fr', 'pt-BR')}>{language === 'pt'
+      ? <>Que tempo verbal você usou para traduzir “<span lang="es">{focusAction}</span>”?</>
+      : language === 'fr' ? <>Quel temps as-tu utilisé pour traduire « <span lang="es">{focusAction}</span> » ?</>
       : <>Identificá el tiempo verbal que usaste para expresar «{focusAction}».</>}</p>}
-    <button ref={trigger} type="button" className="sentences-tense-trigger" role="combobox" aria-label={localize("Verb tense", "Temps du verbe")}
+    <button ref={trigger} type="button" className="sentences-tense-trigger" role="combobox" aria-label={localize("Verb tense", "Temps du verbe", 'Tempo verbal')}
       aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? menuId : undefined}
       aria-activedescendant={open ? `${id}-option-${activeIndex}` : undefined}
       aria-invalid={status === 'incorrect' || undefined} aria-describedby={[focusAction && `${id}-action`, selected && `${id}-status`].filter(Boolean).join(' ') || undefined}
@@ -175,12 +177,12 @@ export function WrittenTense({ expected, onResultChange, initialSelected, focusA
         }
         if (event.key.length === 1 && !event.altKey && !event.ctrlKey && !event.metaKey) { event.preventDefault(); typeahead(event.key); }
       }}>
-      <span className="sentences-tense-value">{selectedIndex < 0 ? localize('Choose tense', 'Temps de l’action principale') : guide[selectedIndex]!.label}</span>
+      <span className="sentences-tense-value">{selectedIndex < 0 ? localize('Choose tense', 'Temps de l’action principale', 'Escolha o tempo') : guide[selectedIndex]!.label}</span>
       {selected && <Icon name={correct ? 'check' : 'cross'} className="sentences-tense-outcome" size={17} />}
       <Icon name="chevronDown" className="sentences-tense-chevron" size={17} />
     </button>
-    {open && createPortal(<div ref={menu} id={menuId} role="listbox" aria-label={localize("Verb tense options", "Choix du temps")}
-      className="sentences-tense-menu" data-language={language} lang={language} style={position}>
+    {open && createPortal(<div ref={menu} id={menuId} role="listbox" aria-label={localize("Verb tense options", "Choix du temps", 'Opções de tempo verbal')}
+      className="sentences-tense-menu" data-language={language} lang={languageTags[language]} style={position}>
       {groups.map(group => <div key={group.id} role="group" aria-labelledby={`${id}-${group.id}`} className="sentences-tense-group">
         <div id={`${id}-${group.id}`} className="sentences-tense-heading">{group.label}</div>
         {group.items.map(item =>
@@ -189,11 +191,11 @@ export function WrittenTense({ expected, onResultChange, initialSelected, focusA
             data-active={activeIndex === item.index || undefined} data-tense-index={item.index}
             onPointerDown={event => event.preventDefault()}
             onPointerEnter={event => { if (event.pointerType === 'mouse') setActiveIndex(item.index); }}
-            onClick={() => commit(item.index)}>{language === 'fr' ? item.label : aspect(item.label)}</button>)}
+            onClick={() => commit(item.index)}>{language !== 'en' ? item.label : aspect(item.label)}</button>)}
       </div>)}
     </div>, document.body)}
     <span id={`${id}-status`} className="sentences-tense-announcement" role="status">
-      {selected ? correct ? localize('Correct tense.', 'Temps correct.') : localize('Try another tense.', 'Essaie un autre temps.') : ''}
+      {selected ? correct ? localize('Correct tense.', 'Temps correct.', 'Tempo verbal correto.') : localize('Try another tense.', 'Essaie un autre temps.', 'Tente outro tempo verbal.') : ''}
     </span>
   </div>;
 }

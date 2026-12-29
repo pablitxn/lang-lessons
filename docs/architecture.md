@@ -4,6 +4,22 @@ Date: 2026-10-16. Owner: EN-WP-01 foundation/integration executor.
 Status: selected reversible implementation defaults under the delegated roadmap
 launch. These are implementation decisions, not retroactive product approvals.
 
+## Brazilian Portuguese (2026-12-29)
+
+[The Portuguese course](../content/pt/README.md) uses `pt` for persisted
+language keys and `pt-BR` for browser text and speech. The four lesson modes
+match the French catalog. Portuguese content IDs and speech line IDs carry
+the `pt-` prefix. The `2026-12-29-portuguese` migration broadens the two
+session checks without rewriting English or French data. Saved practice
+is restored only against the session's own course and content.
+
+Verb entries, photos, sentences, glossaries and reference articles load
+through the course selectors. The client can resolve Portuguese dictionary
+entries, spelling checks, targeted writing help, tense explanations and
+role decisions locally. Server-side coaching derives the course from the
+canonical exercise. Audio evidence, text assistance and role play keep
+separate permissions and completion rules.
+
 ## Exercise feedback update (2026-10-24)
 
 Both verb modes show the sourced local dictionary after every editable spelling
@@ -38,7 +54,7 @@ After a matched translation and correct tense selection, a brief Spanish
 explanation describes that alternative's construction and the authored context.
 The explanation separates a tense badge, reference sentence, construction
 formula, contextual use and any specific notes. English alternatives retain
-their original contextual caveats; French retains its authored explanation.
+their original contextual caveats. French and Portuguese retain their authored explanations.
 Editing or switching exercises removes it. Completed oral exercises can show a
 clearly labelled reference example, without claiming it matches an unlisted
 spoken translation. These presentation changes create no assessment evidence.
@@ -73,14 +89,14 @@ unmatched wording neutral and still permits local authored matches.
 The written annotation can enable dictionary mode and open a word's entry within
 the exercise. `DictionaryEntryCard` is the shared presentation for sentence and
 verb dictionaries. Exact, unambiguous curriculum verb-form matches reuse the
-reviewed local entry; other words use `/api/realtime/word-dictionary`. The broker
+reviewed local entry. French and Portuguese use local sentence dictionaries.
+English can query `/api/realtime/word-dictionary` for other words. The broker
 derives language from the authored sentence, validates owned open sentence
 access and sends only the selected word to the public Wiktionary endpoint.
 Provider markup becomes inert text, never executable content. Internal editorial
 references and duplicate excerpts are omitted. Dynamic source/license attribution
 and adaptation details appear in Preferences > Credits, with links for entries
-consulted in the current page session; French word entries
-explicitly retain the source's English definitions. No pronunciation is inferred.
+consulted in the current page session. No pronunciation is inferred.
 Structurally valid Translingual groups can appear alongside English groups;
 the reader selects the requested language instead of rejecting the whole entry.
 Dictionary access uses a separate read authorization: another tab's active
@@ -230,13 +246,14 @@ as the snapshot's single put request is queued. This shortens the window for
 a reload to interrupt the write.
 A read can still abort the transaction if the stored snapshot is invalid.
 
-[French Situations](../content/fr/situations/README.md) shares this queue and
+[French Situations](../content/fr/situations/README.md) and [Portuguese
+Situações](../content/pt/README.md#guided-conversations) share this queue and
 the account and session scope. It stores one typed draft per scene, the active
 scene, authored branch and follow-up IDs, and replay status. Browser dictation,
 recordings and the in-memory exchange never enter the queue. The lesson has
 no graded obligations and the server rejects graded tutor calls for these sessions.
 For character playback the authenticated broker checks the learner's current
-French lesson and resolves an authored line ID. A bounded GPT-Live 1.2 session
+conversation lesson and resolves an authored line ID in that course. A bounded GPT-Live 1.2 session
 streams speech over same-origin HTTP. No learner audio enters that session.
 
 All exercise routes use the remaining viewport height for a stable scroll
@@ -300,7 +317,7 @@ checkout concerned setup; the later implementation mandate now authorizes code.
 | Concern | Selected default and reason | Revisit when |
 | --- | --- | --- |
 | UI | React 19, strict TypeScript, Vite; same dependency versions as the inspected Atlas webapp | Real-device constraints require another runtime |
-| Routing | Home catalog plus three shared lesson hash routes and French-only Situations. Browser history and static hosting need no rewrite rules or router dependency | More nested routes justify a router |
+| Routing | Home catalog plus three shared lesson hash routes and guided conversations for French and Portuguese. Browser history and static hosting need no rewrite rules or router dependency | More nested routes justify a router |
 | State | Feature-owned React state; shared pure contract policies; one root voice session | Cross-device synchronization is authorized |
 | Persistence | Versioned localStorage for non-sensitive preferences only; memory for lesson evidence | Durable progress requirements and deletion policy are agreed |
 | Voice | Provider-neutral adapter; live WebRTC in the application; deterministic adapters only in tests; transport through a same-origin server SDP broker | Comparative real-audio evaluations justify a provider change |
@@ -410,7 +427,7 @@ content; use validated text before asking the voice provider to speak it.
 Written sentence hints use a separate same-origin broker request after the local
 700 ms typing debounce, only while global help is enabled and the draft differs
 from the authored examples. A missing question mark on an otherwise matching
-French intonation question gets a local cue. The server resolves curriculum by sentence ID and
+French or Portuguese intonation question gets a local cue. The server resolves curriculum by sentence ID and
 asks the model for a brief Spanish hint about this attempt, allowing valid
 paraphrases and ignoring capitalization. Hints appear below the answer when the
 learner opens the information button or highlighted differences. It requests

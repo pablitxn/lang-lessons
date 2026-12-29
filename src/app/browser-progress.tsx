@@ -49,7 +49,7 @@ export async function createBrowserProgressBinding(options: {
     writtenActivity: { canWrite, onObservation: kind => usage.record(kind),
       registerPreparation(finish) { preparation.add(finish); return () => { preparation.delete(finish); }; } },
     hasQueueError: () => [queue, usage].some(item => ['inactive', 'error'].includes(item.getSnapshot().phase)),
-    status: <>{written?.status}<ProgressSyncStatus queue={queue} usage={usage} french={options.language === 'fr'} /></>,
+    status: <>{written?.status}<ProgressSyncStatus queue={queue} usage={usage} language={options.language ?? 'en'} /></>,
     dispose() { written?.dispose(); active = false; queue.deactivate(); usage.deactivate(); preparation.clear();
       // Closing a handle never deletes persisted work. Pending transactions finish first.
       void Promise.allSettled([queue.flush(), usage.flush()]).then(() => Promise.all([store.close(), usageStore.close()])).catch(() => {});

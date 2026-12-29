@@ -1,5 +1,6 @@
 import { createContext, useContext, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import type { LearningLanguage } from '../contracts';
+import { languageTags, type LearningLanguage } from '../contracts';
+import { copyFor } from './course-copy';
 import type { ReadingVoice, SituationVoice } from '../foundation/voice-preferences';
 import { voiceSamples } from '../foundation/reading-lines';
 import { createReadAloud, type ReadingLanguage, type ReadingSpeed } from '../platform/read-aloud';
@@ -8,8 +9,9 @@ import { useInterfaceSounds } from './interface-sounds-context';
 const idle = () => false;
 const noop = () => () => {};
 const languageNames = {
-  en: { en: 'English', fr: 'French', es: 'Spanish' },
-  fr: { en: 'anglais', fr: 'français', es: 'espagnol' },
+  en: { en: 'English', fr: 'French', es: 'Spanish', pt: 'Brazilian Portuguese' },
+  fr: { en: 'anglais', fr: 'français', es: 'espagnol', pt: 'portugais du Brésil' },
+  pt: { en: 'inglês', fr: 'francês', es: 'espanhol', pt: 'português do Brasil' },
 };
 const Reading = createContext<{
   player: ReturnType<typeof createReadAloud>;
@@ -67,7 +69,7 @@ export function VoicePreview({ voice, language, label, speed = 'normal' }: {
 function ReadingNotice({ language, children }: { language: LearningLanguage; children: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => { ref.current?.showPopover?.(); }, []);
-  return <span className="reading-notice" lang={language} ref={ref} popover="manual" role="status">{children}</span>;
+  return <span className="reading-notice" lang={languageTags[language]} ref={ref} popover="manual" role="status">{children}</span>;
 }
 
 interface ReadingProps { text: string; language: ReadingLanguage; localOnly?: boolean }
@@ -98,23 +100,23 @@ function ReadingControl({ text, language, reading, preview }: {
     details.addEventListener('toggle', close);
     return () => details.removeEventListener('toggle', close);
   }, [player, owner, status]);
-  const fr = reading.language === 'fr';
-  const action = paused ? fr ? 'Lecture suspendue pendant les appels et les enregistrements' : 'Reading paused during calls and recording'
-    : active ? fr ? 'Arrêter la lecture' : 'Stop reading' : fr ? 'Écouter' : 'Listen';
+  const label = copyFor(reading.language);
+  const action = paused ? label('Reading paused during calls and recording', 'Lecture suspendue pendant les appels et les enregistrements', 'Leitura pausada durante chamadas e gravações')
+    : active ? label('Stop reading', 'Arrêter la lecture', 'Parar leitura') : label('Listen', 'Écouter', 'Ouvir');
   const excerpt = text.length > 80 ? text.slice(0, 77) + '…' : text;
-  const name = preview && !paused && !active ? preview : fr ? `${action} « ${excerpt} »` : `${action}${!paused && !active ? ' to' : ''} “${excerpt}”`;
+  const name = preview && !paused && !active ? preview : reading.language === 'pt' ? `${action} “${excerpt}”` : reading.language === 'fr' ? `${action} « ${excerpt} »` : `${action}${!paused && !active ? ' to' : ''} “${excerpt}”`;
   const voiceLanguage = languageNames[reading.language][language];
   const error = status === 'unsupported'
-    ? fr ? 'Ce navigateur ne prend pas en charge la lecture à voix haute.' : 'This browser doesn’t support reading aloud.'
+    ? label('This browser doesn’t support reading aloud.', 'Ce navigateur ne prend pas en charge la lecture à voix haute.', 'Este navegador não permite a leitura em voz alta.')
     : status === 'no-voice'
-    ? fr ? `Installe une voix en ${voiceLanguage} sur ton appareil, puis réessaie.`
-      : `Install a local voice for ${voiceLanguage} on your device and try again.`
+    ? label(`Install a local voice for ${voiceLanguage} on your device and try again.`,
+        `Installe une voix en ${voiceLanguage} sur ton appareil, puis réessaie.`,
+        `Instale uma voz em ${voiceLanguage} no dispositivo e tente novamente.`)
     : status === 'failed' && voice !== 'device'
-    ? fr ? 'Voix OpenAI indisponible. Réessaie ou choisis la voix de ton appareil dans les préférences.'
-      : 'OpenAI voice unavailable. Try again or choose your device voice in preferences.'
-    : status === 'failed' ? fr ? 'Lecture impossible. Réessaie.' : 'Couldn’t play this audio. Try again.' : '';
+    ? label('OpenAI voice unavailable. Try again or choose your device voice in preferences.', 'Voix OpenAI indisponible. Réessaie ou choisis la voix de ton appareil dans les préférences.', 'Voz da OpenAI indisponível. Tente novamente ou selecione a voz do seu dispositivo nas preferências.')
+    : status === 'failed' ? label('Couldn’t play this audio. Try again.', 'Lecture impossible. Réessaie.', 'Não foi possível reproduzir o áudio. Tente novamente.') : '';
   return <>
-    <button ref={control} className="listen-button" type="button" lang={reading.language} data-skip-written-check
+    <button ref={control} className="listen-button" type="button" lang={languageTags[reading.language]} data-skip-written-check
       disabled={paused} title={preview && !paused && !active ? preview : action} aria-busy={status === 'loading'} aria-label={name} data-reading={status}
       onPointerDown={event => {
         // Keep an unfinished draft focused, including in browsers that blur without focusing buttons.

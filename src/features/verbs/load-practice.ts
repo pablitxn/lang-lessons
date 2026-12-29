@@ -14,6 +14,11 @@ const loaders = {
     photos: async () => (await import('../../content/verb-photos-en')).VERB_PHOTOS,
     dictionary: async () => (await import('./dictionary/english')).entries,
   },
+  pt: {
+    verbs: async () => (await import('../../content/verbs-pt')).PORTUGUESE_VERBS,
+    photos: async () => (await import('../../content/verb-photos-pt')).PORTUGUESE_VERB_PHOTOS,
+    dictionary: async () => (await import('./dictionary/portuguese')).entries,
+  },
   fr: {
     verbs: async () => (await import('../../content/verbs-fr')).FRENCH_VERBS,
     photos: async () => (await import('../../content/verb-photos-fr')).FRENCH_VERB_PHOTOS,

@@ -28,7 +28,7 @@ export interface DataPolicy {
 }
 export const unresolvedDataPolicy: DataPolicy = { allowStructuredStorage: false, access: denyUnresolvedGrants };
 interface SessionRow { id: string; user_id: string; mode: LessonMode; language: LearningLanguage; status: 'open' | 'closed'; revision: number; journal_revision: number; next_epoch: number }
-const snapshot = (row: SessionRow): SessionSnapshot => ({ sessionId: row.id, mode: row.mode, ...(row.language === 'fr' ? { language: row.language } : {}), status: row.status, revision: row.revision });
+const snapshot = (row: SessionRow): SessionSnapshot => ({ sessionId: row.id, mode: row.mode, ...(row.language !== 'en' ? { language: row.language } : {}), status: row.status, revision: row.revision });
 function mutation(input: SessionMutation) {
   requireId(input.sessionId); requireId(input.operationId); requireRevision(input.expectedRevision);
 }

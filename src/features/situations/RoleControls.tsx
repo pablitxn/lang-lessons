@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Icon } from '../../ui/Icon';
 import { ListenButton, SpokenText } from '../../ui/ReadAloud';
-import { replyLimit } from '../../content/situation-choices';
+import { replyLimit, type SituationLanguage } from '../../content/situation-choices';
 import type { Turn } from '../../content/situation-scenes';
 import type { RoleAudio } from './use-role-audio';
 
@@ -19,52 +19,56 @@ export function RoleIcon({ name }: { name: keyof typeof icons }) {
     strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" aria-hidden="true">{icons[name]}</svg>;
 }
 
-function MeaningOptions({ turn, onChoice }: { turn: Turn; onChoice(id: string): void }) {
+function MeaningOptions({ language, turn, onChoice }: { language: SituationLanguage; turn: Turn; onChoice(id: string): void }) {
   return <div className="role-meanings">
     {turn.choices.map(option => <div key={option.id} className="role-example">
       <button className="role-choice" type="button" onClick={() => onChoice(option.id)}>
         {option.example}<Icon name="arrowRight" size={18} />
       </button>
-      <ListenButton language="fr" text={option.example} />
+      <ListenButton language={language} text={option.example} />
     </div>)}
   </div>;
 }
 
-function VoiceReply({ audio, turn, onChoice }: { audio: RoleAudio; turn: Turn; onChoice(id: string): void }) {
+function VoiceReply({ language, audio, turn, onChoice }: { language: SituationLanguage; audio: RoleAudio; turn: Turn; onChoice(id: string): void }) {
+  const pt = language === 'pt';
   const { phase, hasDictation, hasRecording } = audio;
   const replaying = audio.playing === 'learner';
   return <div className="role-voice">
     {phase === 'choose' ? <>
-      {hasDictation && <p>La dictée de ton navigateur peut traiter ta voix en ligne. Tu pourras vérifier le texte avant de l’envoyer.</p>}
-      {hasRecording && <p>Pour t’écouter et comparer ta réponse à un exemple, enregistre-toi sur cet appareil.</p>}
-      {!hasRecording && !hasDictation && <p>Ton navigateur ne propose ni dictée ni enregistrement. Tu peux utiliser le micro de ton clavier.</p>}
+      {hasDictation && <p>{pt ? 'O ditado do navegador pode processar sua voz on-line. Você poderá conferir o texto antes de enviar.' : 'La dictée de ton navigateur peut traiter ta voix en ligne. Tu pourras vérifier le texte avant de l’envoyer.'}</p>}
+      {hasRecording && <p>{pt ? 'Grave sua voz neste dispositivo para ouvir e comparar sua resposta com um exemplo.' : 'Pour t’écouter et comparer ta réponse à un exemple, enregistre-toi sur cet appareil.'}</p>}
+      {!hasRecording && !hasDictation && <p>{pt ? 'Seu navegador não oferece ditado nem gravação. Você pode usar o microfone do teclado.' : 'Ton navigateur ne propose ni dictée ni enregistrement. Tu peux utiliser le micro de ton clavier.'}</p>}
       <div className="role-actions">
-        {hasDictation && <button className="role-button primary" type="button" onClick={() => audio.begin('dictate')}><RoleIcon name="mic" />Dicter</button>}
-        {hasRecording && <button className="role-button" type="button" onClick={() => audio.begin('record')}>M’enregistrer</button>}
+        {hasDictation && <button className="role-button primary" type="button" onClick={() => audio.begin('dictate')}><RoleIcon name="mic" />{pt ? 'Ditar' : 'Dicter'}</button>}
+        {hasRecording && <button className="role-button" type="button" onClick={() => audio.begin('record')}>{pt ? 'Gravar minha voz' : 'M’enregistrer'}</button>}
       </div>
     </> : phase === 'review' ? <>
       <div className="role-actions">
-        <button type="button" className="role-button" onClick={audio.replay}><RoleIcon name={replaying ? 'stop' : 'listen'} />{replaying ? 'Arrêter' : 'Me réécouter'}</button>
-        <button type="button" className="role-button" onClick={() => audio.begin('record')}><RoleIcon name="mic" />Refaire</button>
+        <button type="button" className="role-button" onClick={audio.replay}><RoleIcon name={replaying ? 'stop' : 'listen'} />{pt ? replaying ? 'Parar' : 'Ouvir minha voz' : replaying ? 'Arrêter' : 'Me réécouter'}</button>
+        <button type="button" className="role-button" onClick={() => audio.begin('record')}><RoleIcon name="mic" />{pt ? 'Gravar de novo' : 'Refaire'}</button>
       </div>
-      <p>{turn.choices.length === 1 ? 'Tu as exprimé cette idée ? Confirme pour continuer.' : 'Quelle phrase se rapproche le plus de ta réponse ?'}</p>
-      <MeaningOptions turn={turn} onChoice={onChoice} />
-      <small>Autoévaluation · L’enregistrement est effacé en quittant cette étape.</small>
+      <p>{pt ? (turn.choices.length === 1 ? 'Você expressou essa ideia? Confirme para continuar.' : 'Qual frase mais se aproxima da sua resposta?')
+        : turn.choices.length === 1 ? 'Tu as exprimé cette idée ? Confirme pour continuer.' : 'Quelle phrase se rapproche le plus de ta réponse ?'}</p>
+      <MeaningOptions language={language} turn={turn} onChoice={onChoice} />
+      <small>{pt ? 'Autoavaliação · A gravação é apagada ao sair desta etapa.' : 'Autoévaluation · L’enregistrement est effacé en quittant cette étape.'}</small>
     </> : <>
-      <p role="status" className="role-recording">{phase === 'waiting' ? 'Autorise l’accès au micro…' : audio.method === 'dictate' ? 'Je t’écoute…' : 'Enregistrement en cours…'}</p>
+      <p role="status" className="role-recording">{pt ? (phase === 'waiting' ? 'Permita o acesso ao microfone…' : audio.method === 'dictate' ? 'Pode falar…' : 'Gravando…')
+        : phase === 'waiting' ? 'Autorise l’accès au micro…' : audio.method === 'dictate' ? 'Je t’écoute…' : 'Enregistrement en cours…'}</p>
       {audio.interim && <p className="role-interim">{audio.interim}</p>}
       {phase === 'listening' && <button className="role-button primary" type="button" onClick={audio.stop}>
-        <RoleIcon name="stop" />Terminer
+        <RoleIcon name="stop" />{pt ? 'Terminar' : 'Terminer'}
       </button>}
     </>}
-    <button className="role-link" type="button" onClick={audio.reset}><Icon name="pencil" size={20} />Répondre par écrit</button>
+    <button className="role-link" type="button" onClick={audio.reset}><Icon name="pencil" size={20} />{pt ? 'Responder por escrito' : 'Répondre par écrit'}</button>
   </div>;
 }
 
-export function ReplyForm({ turn, audio, reply, transcript, prompt, onEdit, onSend, onChoice, discardDictation }: {
-  turn: Turn; audio: RoleAudio; reply: string; transcript: boolean; prompt: string;
+export function ReplyForm({ language, turn, audio, reply, transcript, prompt, onEdit, onSend, onChoice, discardDictation }: {
+  language: SituationLanguage; turn: Turn; audio: RoleAudio; reply: string; transcript: boolean; prompt: string;
   onEdit(value: string): void; onSend(): void; onChoice(id: string): void; discardDictation(): void;
 }) {
+  const pt = language === 'pt';
   const [hint, setHint] = useState(false);
   const writing = audio.phase === 'writing';
   return <form className="role-form" onSubmit={event => {
@@ -72,28 +76,28 @@ export function ReplyForm({ turn, audio, reply, transcript, prompt, onEdit, onSe
     if (writing && reply.trim()) onSend();
   }}>
     <div className="role-row">
-      {writing ? <label htmlFor="situation-reply">Ta réponse</label> : <strong>À toi de parler</strong>}
+      {writing ? <label htmlFor="situation-reply">{pt ? 'Sua resposta' : 'Ta réponse'}</label> : <strong>{pt ? 'Sua vez de falar' : 'À toi de parler'}</strong>}
       <button className="role-link" type="button" aria-expanded={hint} aria-controls="situation-hint" onClick={() => setHint(!hint)}>
-        <RoleIcon name="bulb" />{hint ? 'Masquer l’indice' : 'Un indice'}
+        <RoleIcon name="bulb" />{pt ? hint ? 'Ocultar dica' : 'Dica' : hint ? 'Masquer l’indice' : 'Un indice'}
       </button>
     </div>
     <div id="situation-hint" className="role-hint" hidden={!hint}>
       <p lang="es">{turn.hint}</p>
-      {hint && <details><summary>Voir un exemple</summary><p><SpokenText language="fr" text={turn.choices[0]!.example} /></p></details>}
+      {hint && <details><summary>{pt ? 'Ver exemplo' : 'Voir un exemple'}</summary><p><SpokenText language={language} text={turn.choices[0]!.example} /></p></details>}
     </div>
     {writing ? <>
       {prompt && <div className="role-guidance">
         <p role="status">{prompt}</p>
-        <details><summary>Choisir une formulation pour continuer</summary>
-          <MeaningOptions turn={turn} onChoice={onChoice} />
+        <details><summary>{pt ? 'Escolher uma resposta para continuar' : 'Choisir une formulation pour continuer'}</summary>
+          <MeaningOptions language={language} turn={turn} onChoice={onChoice} />
         </details>
       </div>}
       {transcript && <div className="role-row">
-        <p className="role-info" role="status">Vérifie la transcription avant de l’envoyer.</p>
-        <button type="button" className="role-link" onClick={discardDictation}>Annuler la dictée</button>
+        <p className="role-info" role="status">{pt ? 'Confira a transcrição antes de enviar.' : 'Vérifie la transcription avant de l’envoyer.'}</p>
+        <button type="button" className="role-link" onClick={discardDictation}>{pt ? 'Cancelar ditado' : 'Annuler la dictée'}</button>
       </div>}
-      <textarea id="situation-reply" name="situation" lang="fr" autoComplete="off" autoCapitalize="sentences"
-        placeholder="Écris ta réponse…" value={reply} maxLength={replyLimit} rows={3}
+      <textarea id="situation-reply" name="situation" lang={pt ? 'pt-BR' : 'fr'} autoComplete="off" autoCapitalize="sentences"
+        placeholder={pt ? 'Escreva sua resposta…' : 'Écris ta réponse…'} value={reply} maxLength={replyLimit} rows={3}
         onChange={event => onEdit(event.currentTarget.value)}
         onKeyDown={event => {
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
@@ -103,9 +107,9 @@ export function ReplyForm({ turn, audio, reply, transcript, prompt, onEdit, onSe
         }} />
       {reply.length >= replyLimit - 40 && <small className="role-counter">{reply.length} / {replyLimit}</small>}
       <div className="role-actions">
-        <button className="role-button" type="button" onClick={audio.choose}><RoleIcon name="mic" />Parler</button>
-        <button className="role-button primary" type="submit" disabled={!reply.trim()}><RoleIcon name="send" />Envoyer</button>
+        <button className="role-button" type="button" onClick={audio.choose}><RoleIcon name="mic" />{pt ? 'Falar' : 'Parler'}</button>
+        <button className="role-button primary" type="submit" disabled={!reply.trim()}><RoleIcon name="send" />{pt ? 'Enviar' : 'Envoyer'}</button>
       </div>
-    </> : <VoiceReply audio={audio} turn={turn} onChoice={onChoice} />}
+    </> : <VoiceReply language={language} audio={audio} turn={turn} onChoice={onChoice} />}
   </form>;
 }

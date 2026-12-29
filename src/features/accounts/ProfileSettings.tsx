@@ -1,7 +1,8 @@
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { copyFor } from '../../ui/course-copy';
 import { Icon } from '../../ui/Icon';
 import { useInterfaceSounds } from '../../ui/interface-sounds-context';
 import { Notice } from '../../ui/Notice';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { CurrentUser, LearningLanguage } from '../../contracts';
 import { prepareProfilePhoto } from './profile-photo';
 import { AvatarPicker } from './AvatarPicker';
@@ -18,16 +19,16 @@ export function ProfileSettings(props: ProfileSettingsProps) {
   return <ProfileEditor key={props.user.id} {...props} />;
 }
 
-const photoMessages = new Map([
-  ['Choose a JPG, PNG or WebP photo.', 'Choisis une photo au format JPG, PNG ou WebP.'],
-  ['Choose a photo smaller than 10 MB.', 'Choisis une photo de moins de 10 Mo.'],
-  ['This photo could not be opened. Choose another file.', 'Impossible d’ouvrir cette photo. Choisis un autre fichier.'],
-  ['This photo could not be prepared. Please try another browser.', 'Impossible de préparer cette photo. Essaie avec un autre navigateur.'],
-  ['This photo is too detailed to save. Choose a smaller photo.', 'Cette photo est trop volumineuse. Choisis-en une plus petite.'],
+const photoMessages = new Map<string, [string, string]>([
+  ['Choose a JPG, PNG or WebP photo.', ['Choisis une photo au format JPG, PNG ou WebP.', 'Escolha uma foto JPG, PNG ou WebP.']],
+  ['Choose a photo smaller than 10 MB.', ['Choisis une photo de moins de 10 Mo.', 'Escolha uma foto com menos de 10 MB.']],
+  ['This photo could not be opened. Choose another file.', ['Impossible d’ouvrir cette photo. Choisis un autre fichier.', 'Não foi possível abrir a foto. Escolha outro arquivo.']],
+  ['This photo could not be prepared. Please try another browser.', ['Impossible de préparer cette photo. Essaie avec un autre navigateur.', 'Não foi possível preparar a foto. Tente outro navegador.']],
+  ['This photo is too detailed to save. Choose a smaller photo.', ['Cette photo est trop volumineuse. Choisis-en une plus petite.', 'A foto é grande demais para salvar. Escolha uma foto menor.']],
 ]);
 
 function ProfileEditor({ user, onSave, onUpdated, language }: ProfileSettingsProps) {
-  const text = (en: string, fr: string) => language === 'fr' ? fr : en;
+  const text = copyFor(language);
   const sounds = useInterfaceSounds();
   const [saved, setSaved] = useState({ name: user.name ?? '', image: user.image ?? null });
   const [name, setName] = useState(saved.name);
@@ -84,7 +85,7 @@ function ProfileEditor({ user, onSave, onUpdated, language }: ProfileSettingsPro
       if (!mounted.current || request.signal.aborted || photoRequest.current !== request) return;
       const message = error instanceof Error ? error.message : '';
       const translation = photoMessages.get(message);
-      setPhotoError(translation ? text(message, translation) : text('This photo could not be prepared. Choose another file.', 'Impossible de préparer la photo. Choisis un autre fichier.'));
+      setPhotoError(translation ? text(message, ...translation) : text('This photo could not be prepared. Choose another file.', 'Impossible de préparer la photo. Choisis un autre fichier.', 'Não foi possível preparar a foto. Escolha outro arquivo.'));
     } finally {
       if (mounted.current && photoRequest.current === request) { photoRequest.current = null; setPending(null); }
     }
@@ -125,18 +126,18 @@ function ProfileEditor({ user, onSave, onUpdated, language }: ProfileSettingsPro
     }
     void choosePhoto(next);
   }
-  const removeLabel = text('Remove photo', 'Retirer la photo');
-  return <form className="profile-settings" aria-label={text('Your profile', 'Ton profil')} aria-busy={saving || preparing} onSubmit={save}>
+  const removeLabel = text('Remove photo', 'Retirer la photo', 'Remover foto');
+  return <form className="profile-settings" aria-label={text('Your profile', 'Ton profil', 'Seu perfil')} aria-busy={saving || preparing} onSubmit={save}>
     <div className="profile-photo-field">
-      <div className="profile-photo-preview">{image ? <img src={image} alt={text('Your profile photo', 'Ta photo de profil')} /> : <span className="avatar-default" role="img" aria-label={text('Default avatar', 'Avatar par défaut')} />}</div>
+      <div className="profile-photo-preview">{image ? <img src={image} alt={text('Your profile photo', 'Ta photo de profil', 'Sua foto de perfil')} /> : <span className="avatar-default" role="img" aria-label={text('Default avatar', 'Avatar par défaut', 'Avatar padrão')} />}</div>
       <div className="profile-photo-controls">
         <div className="profile-photo-actions">
-          <label className="sr-only" htmlFor={photoId}>{text('Profile photo', 'Photo de profil')}</label>
+          <label className="sr-only" htmlFor={photoId}>{text('Profile photo', 'Photo de profil', 'Foto de perfil')}</label>
           <input hidden ref={photoInput} id={photoId} type="file" accept="image/jpeg,image/png,image/webp" aria-describedby={hintId} disabled={saving}
             onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (file) void choosePhoto(file); }} />
           <button ref={photoButton} type="button" className="quiet-button profile-photo-picker" aria-describedby={photoError ? [hintId, photoErrorId].join(' ') : hintId} disabled={saving} onClick={() => photoInput.current?.click()}>
             <Icon name="camera" size={21} />
-            {image ? text('Change photo', 'Changer de photo') : text('Choose photo', 'Choisir une photo')}
+            {image ? text('Change photo', 'Changer de photo', 'Trocar foto') : text('Choose photo', 'Choisir une photo', 'Escolher foto')}
           </button>
           {(image || preparing) && <button type="button" className="quiet-button profile-photo-remove" disabled={saving}
             aria-label={removeLabel} title={removeLabel} onClick={() => { cancelPhoto(); setImage(null); setAvatar(null); setFeedback(null); photoButton.current?.focus(); }}>
@@ -144,27 +145,27 @@ function ProfileEditor({ user, onSave, onUpdated, language }: ProfileSettingsPro
             <span>{removeLabel}</span>
           </button>}
         </div>
-        <p id={hintId} className="profile-photo-hint">{preparing ? <strong role="status">{text('Preparing photo…', 'Préparation de la photo…')}</strong>
-          : <>{text('JPG, PNG or WebP', 'JPG, PNG ou WebP')} <span>{text('Max 10 MB', '10 Mo max.')}</span></>}</p>
+        <p id={hintId} className="profile-photo-hint">{preparing ? <strong role="status">{text('Preparing photo…', 'Préparation de la photo…', 'Preparando foto…')}</strong>
+          : <>{text('JPG, PNG or WebP', 'JPG, PNG ou WebP', 'JPG, PNG ou WebP')} <span>{text('Max 10 MB', '10 Mo max.', 'Máximo de 10 MB')}</span></>}</p>
       </div>
     </div>
     {photoError && <Notice id={photoErrorId} tone="error">{photoError}</Notice>}
     <div className="profile-display-name">
-      <label htmlFor={nameId}>{text('Name', 'Nom')}</label>
+      <label htmlFor={nameId}>{text('Name', 'Nom', 'Nome')}</label>
       <input id={nameId} ref={nameField} name="name" autoComplete="name" required maxLength={80} value={name} disabled={saving}
         aria-invalid={showNameError} aria-describedby={showNameError ? nameErrorId : undefined}
         onChange={event => { setName(event.target.value); setFeedback(null); }} />
       {showNameError && <p id={nameErrorId} className="profile-name-error" role="alert">
-        {text('Enter a name with 1–80 characters.', 'Saisis un nom de 1 à 80 caractères.')}
+        {text('Enter a name with 1–80 characters.', 'Saisis un nom de 1 à 80 caractères.', 'Digite um nome de 1 a 80 caracteres.')}
       </p>}
     </div>
     <AvatarPicker choice={pending && 'face' in pending ? pending : selectedAvatar}
-      disabled={saving} french={language === 'fr'} onSelect={chooseAvatar} />
+      disabled={saving} language={language ?? 'en'} onSelect={chooseAvatar} />
     <div className="profile-form-actions">
-      <button type="submit" className="primary-button" disabled={saving || preparing || !changed || invalidName}>{saving ? text('Saving…', 'Enregistrement…') : text('Save profile', 'Enregistrer le profil')}</button>
-      <button type="button" className="quiet-button" disabled={saving || (!changed && !preparing && !photoError && name === saved.name)} onClick={cancelChanges}>{text('Cancel changes', 'Annuler')}</button>
+      <button type="submit" className="primary-button" disabled={saving || preparing || !changed || invalidName}>{saving ? text('Saving…', 'Enregistrement…', 'Salvando…') : text('Save profile', 'Enregistrer le profil', 'Salvar perfil')}</button>
+      <button type="button" className="quiet-button" disabled={saving || (!changed && !preparing && !photoError && name === saved.name)} onClick={cancelChanges}>{text('Cancel changes', 'Annuler', 'Cancelar alterações')}</button>
     </div>
-    {feedback === 'failed' && <Notice tone="error">{text('We couldn’t confirm the save. Your changes are still here. Try again.', 'Impossible de confirmer l’enregistrement. Tes modifications sont toujours là. Réessaie.')}</Notice>}
-    {feedback === 'saved' && <Notice tone="success">{text('Profile saved.', 'Profil enregistré.')}</Notice>}
+    {feedback === 'failed' && <Notice tone="error">{text('We couldn’t confirm the save. Your changes are still here. Try again.', 'Impossible de confirmer l’enregistrement. Tes modifications sont toujours là. Réessaie.', 'Não foi possível confirmar o salvamento. Suas alterações continuam aqui. Tente novamente.')}</Notice>}
+    {feedback === 'saved' && <Notice tone="success">{text('Profile saved.', 'Profil enregistré.', 'Perfil salvo.')}</Notice>}
   </form>;
 }

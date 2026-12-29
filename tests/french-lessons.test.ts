@@ -21,27 +21,27 @@ test('French lesson errors explain recovery and keep unknown service messages ou
   assert.equal(lessonError('fr', 'Unexpected service response'), 'Un problème est survenu pendant l’appel. Réessaie.');
 });
 
-const verbSession = (language: 'en' | 'fr', mode: 'verb-image' | 'verb-visible' = 'verb-image', sessionId = `${language}-practice`) => {
+const verbSession = (language: 'en' | 'fr' | 'pt', mode: 'verb-image' | 'verb-visible' = 'verb-image', sessionId = `${language}-practice`) => {
   const voice = new VerbFixtureAdapter(sessionId, true);
   const session = createVerbSession({ voice, language, mode, sessionId, writtenPracticeUserId: 'learner', random: () => 0, onComplete() {} });
   return { voice, session };
 };
 
-test('both French modes accept a full written round without granting oral completion', () => {
+for (const language of ['fr', 'pt'] as const) test(`both ${language} modes accept a full written round without granting oral completion`, () => {
   for (const mode of ['verb-image', 'verb-visible'] as const) {
-    const { voice, session } = verbSession('fr', mode);
+    const { voice, session } = verbSession(language, mode);
     try {
       const context = session.getSnapshot().assessment.context;
       assert.notEqual(context.mode, 'sentence');
       if (context.mode === 'sentence') throw new Error('Expected verb context');
-      assert.equal(getLanguage(context), 'fr');
+      assert.equal(getLanguage(context), language);
       assert.deepEqual(session.fields, mode === 'verb-image' ? ['infinitive', 'present', 'participle'] : ['present', 'participle']);
       assert.deepEqual(Object.keys(session.getSnapshot().drafts), ['infinitive', 'present', 'participle']);
-      const labels = progressItems(mode, context, {}, 'fr');
+      const labels = progressItems(mode, context, {}, language);
       assert.equal(labels.length, mode === 'verb-image' ? 10 : 9);
       assert.ok(labels.some(item => item.obligation === 'pronunciation:present'));
       assert.ok(!labels.some(item => item.obligation === 'spelling:past'));
-      const remaining = new Set(verbsForLanguage('fr').map(verb => verb.id));
+      const remaining = new Set(verbsForLanguage(language).map(verb => verb.id));
       while (remaining.size) {
         const current = session.getSnapshot().assessment.context;
         if (current.mode === 'sentence') throw new Error('Expected verb context');
@@ -62,29 +62,31 @@ test('both French modes accept a full written round without granting oral comple
   assert.ok(!requiredObligations('verb-image').includes('spelling:present'));
 });
 
-test('French photo history preserves drafts and exact image across repeated navigation and restore', () => {
-  const { session } = verbSession('fr');
-  const { session: restored } = verbSession('fr');
-  const { session: english } = verbSession('en', 'verb-image', 'fr-practice');
+for (const language of ['fr', 'pt'] as const) test(`${language} photo history preserves drafts and exact image across repeated navigation and restore`, () => {
+  const { session } = verbSession(language);
+  const { session: restored } = verbSession(language);
+  const { session: english } = verbSession('en', 'verb-image', `${language}-practice`);
+  const { session: sibling } = verbSession(language === 'pt' ? 'fr' : 'pt', 'verb-image', `${language}-practice`);
   try {
     const first = session.getSnapshot().assessment.context;
     if (first.mode === 'sentence') throw new Error('Expected verb context');
     session.edit('infinitive', 'un brouillon');
     const saved = session.snapshotWrittenPractice()!;
-    assert.ok(parseWrittenSnapshot({ userId: 'learner', sessionId: 'fr-practice' }, saved));
+    assert.ok(parseWrittenSnapshot({ userId: 'learner', sessionId: `${language}-practice` }, saved));
     assert.equal(restored.restoreWrittenPractice(saved), true);
     assert.equal(english.restoreWrittenPractice(saved), false);
+    assert.equal(sibling.restoreWrittenPractice(saved), false);
     assert.deepEqual(restored.getSnapshot().drafts, saved.drafts);
     assert.equal(restored.getSnapshot().assessment.exerciseId, saved.identity.exerciseId);
     const restoredContext = restored.getSnapshot().assessment.context;
     assert.equal(restoredContext.mode !== 'sentence' && restoredContext.verb.image.src, saved.photoSrc);
     const seen = new Set<string>();
-    const verbs = verbsForLanguage('fr');
+    const verbs = verbsForLanguage(language);
     for (let i = 0; i < verbs.length; i++) {
       const context = session.getSnapshot().assessment.context;
       if (context.mode === 'sentence') throw new Error('Expected verb context');
-      assert.ok(context.verb.id.startsWith('fr-'));
-      assert.ok(photosForLanguage('fr').some(photo => photo.verbId === context.verb.id && photo.src === context.verb.image.src));
+      assert.ok(context.verb.id.startsWith(language + '-'));
+      assert.ok(photosForLanguage(language).some(photo => photo.verbId === context.verb.id && photo.src === context.verb.image.src));
       seen.add(context.verb.id);
       if (i < verbs.length - 1) assert.equal(session.skip(), true);
     }
@@ -95,7 +97,7 @@ test('French photo history preserves drafts and exact image across repeated navi
     assert.equal(session.getSnapshot().drafts.infinitive, 'un brouillon');
     assert.equal(session.previous(), false);
     assert.equal(restored.restoreWrittenPractice({ ...saved, drafts: { base: '', past: '', participle: '' } }), false);
-  } finally { session.dispose(); restored.dispose(); english.dispose(); }
+  } finally { session.dispose(); restored.dispose(); english.dispose(); sibling.dispose(); }
 });
 
 test('French spelling requires accents and accepts canonical Unicode without English form aliases', () => {

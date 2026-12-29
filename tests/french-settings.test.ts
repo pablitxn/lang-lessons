@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_SETTINGS, type LearnerSettings } from '../src/contracts';
+import { DEFAULT_SETTINGS, PORTUGUESE_TENSES, type LearnerSettings } from '../src/contracts';
 import { createAccountSettings, accountSettingsKey, type AccountSettingsApi, type AccountSettingsEnvelope } from '../src/platform/account-settings';
 import { parseSettings, saveSettings, loadSettings, type StoragePort } from '../src/platform/settings-store';
 
@@ -122,4 +122,46 @@ test('failed synchronization never exposes or caches an English tense with a pen
   restored.dispose();
   const reloaded = createAccountSettings({ accountId: 'student', api, storage });
   assert.deepEqual(reloaded.getSnapshot().settings, expected); reloaded.dispose();
+});
+
+test('Portuguese filters and conversations survive storage but cannot be reinterpreted as English or French', () => {
+  const storage = new MemoryStorage();
+  for (const sentenceTense of PORTUGUESE_TENSES) {
+    const settings = preferences({ learningLanguage: 'pt', preferredMode: 'situations', sentenceTense });
+    assert.equal(saveSettings(settings, storage), true);
+    assert.deepEqual(loadSettings(storage), settings);
+    assert.equal(parseSettings({ ...settings, learningLanguage: 'fr' })?.sentenceTense, 'all');
+    assert.equal(parseSettings({ ...settings, learningLanguage: 'en' }), null);
+    assert.equal(parseSettings({ ...settings, sentenceTense: 'fr-present' })?.sentenceTense, 'all');
+  }
+});
+
+test('a pending Portuguese course change survives reload and a concurrent French tense without reverting device-independent settings', async () => {
+  const storage = new MemoryStorage();
+  const initial = createAccountSettings({ accountId: 'student', storage, api: {
+    async read() { throw new Error('Offline'); },
+    async update() { throw new Error('Offline'); },
+  } });
+  initial.update(preferences({ learningLanguage: 'pt', preferredMode: 'situations' }));
+  await initial.sync();
+  initial.dispose();
+  const french = preferences({ learningLanguage: 'fr', sentenceTense: 'fr-futur-proche', theme: 'dark' });
+  let revision = 2;
+  const remote = createAccountSettings({ accountId: 'student', storage, api: {
+    async read() { return { settings: { ...french, helpEnabled: revision === 3 }, revision }; },
+    async update(input) {
+      assert.equal(input.expectedRevision, revision);
+      assert.equal(input.settings.learningLanguage, 'pt');
+      assert.equal(input.settings.sentenceTense, 'all');
+      if (++revision === 3) throw { status: 409 };
+      return { revision, settings: input.settings };
+    },
+  } });
+  await remote.sync();
+  assert.equal(revision, 4);
+  assert.deepEqual(remote.getSnapshot().settings, preferences({
+    learningLanguage: 'pt', preferredMode: 'situations', theme: 'dark', helpEnabled: true,
+  }));
+  assert.deepEqual(JSON.parse(storage.getItem(accountSettingsKey('student'))!).dirty, []);
+  remote.dispose();
 });

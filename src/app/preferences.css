@@ -19,7 +19,7 @@
   font-size: .8125rem;
 }
 .preferences-dialog .preferences-content { scroll-padding-block: 18px; }
-.preferences-dialog:lang(fr) .preferences-layout { grid-template-columns: 194px minmax(0, 1fr); }
+.preferences-dialog:is(:lang(fr), :lang(pt)) .preferences-layout { grid-template-columns: 194px minmax(0, 1fr); }
 .preferences-dialog .preferences-section h3:not(#profile-title) {
   font-weight: 550;
   font-size: 1.75rem;
@@ -147,7 +147,7 @@
   .microphone-panel button { grid-column: 1 / -1; justify-self: stretch; }
 }
 @media (max-width: 540px) {
-  .preferences-dialog:lang(fr) .preferences-layout { grid-template-columns: 88px minmax(0, 1fr); }
+  .preferences-dialog:is(:lang(fr), :lang(pt)) .preferences-layout { grid-template-columns: 88px minmax(0, 1fr); }
   .preferences-dialog .preferences-heading h2 { font-size: 1.375rem; }
   .preferences-dialog .preference-sync { font-size: .75rem; }
   .preferences-dialog .preferences-section h3:not(#profile-title) { font-size: 1.375rem; }
@@ -181,13 +181,13 @@
   .preferences-dialog .preferences-layout { grid-template-columns: 82px minmax(0, 1fr); }
 }
 @media (max-width: 370px) {
-  .preferences-dialog:lang(fr) .preferences-layout { grid-template-columns: 80px minmax(0, 1fr); }
+  .preferences-dialog:is(:lang(fr), :lang(pt)) .preferences-layout { grid-template-columns: 80px minmax(0, 1fr); }
   .preferences-dialog .theme-sample, .preferences-dialog .preference-sync span[aria-hidden] { display: none; }
   .preferences-dialog .preferences-sidebar button span { font-size: .625rem; }
   .preferences-dialog .preferences-section select { padding-left: 9px; background-position: right 9px center; padding-right: 27px; }
 }
 @media (max-width: 332px) {
-  .preferences-dialog:lang(fr) select[aria-describedby="tense-note"] { letter-spacing: -.035em; }
+  .preferences-dialog:is(:lang(fr), :lang(pt)) select[aria-describedby="tense-note"] { letter-spacing: -.035em; }
 }
 @media (max-height: 485px) {
   .preferences-dialog .preferences-sidebar { overflow-y: auto; }

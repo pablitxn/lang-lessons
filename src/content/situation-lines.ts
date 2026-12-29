@@ -1,10 +1,12 @@
-import { followUpSteps, situationIds, type FollowUpId, type SituationId } from './situation-choices';
-import { followUps, scenes } from './situation-scenes';
+import { followUpSteps, situationIds, type FollowUpId, type SituationId, type SituationLanguage } from './situation-choices';
+import { situationCourses } from './situation-course';
 
-export interface SituationLine { scene: SituationId; text: string }
+export interface SituationLine { scene: SituationId; text: string; language: SituationLanguage }
 
 /** Enumerate only authored speech. Neither a draft nor a learner recording belongs in a voice request. */
-function collectLines() {
+function collectLines(language: SituationLanguage) {
+  const { scenes, followUps } = situationCourses[language];
+  const prefix = language === 'pt' ? 'pt-' : '';
   const lines = new Map<string, SituationLine>();
   for (const scene of situationIds) {
     const script = scenes[scene];
@@ -20,8 +22,8 @@ function collectLines() {
       if (followUpSteps[id][0] === scene) unique.add(followUps[id].line);
     }
     let index = 0;
-    for (const text of unique) lines.set(scene + '-' + ++index, { scene, text });
+    for (const text of unique) lines.set(prefix + scene + '-' + ++index, { scene, text, language });
   }
   return lines;
 }
-export const situationLines: ReadonlyMap<string, SituationLine> = collectLines();
+export const situationLines: ReadonlyMap<string, SituationLine> = new Map([...collectLines('fr'), ...collectLines('pt')]);

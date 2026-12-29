@@ -1,4 +1,4 @@
-import { VERB_FORMS, FRENCH_VERB_FORMS, type LearningLanguage, type ExerciseIdentity, type LessonMode, type VerbMode } from './curriculum';
+import { verbFormsForLanguage, type LearningLanguage, type ExerciseIdentity, type LessonMode, type VerbMode } from './curriculum';
 import type { AdvanceTicket, AttemptRef, EvidenceLedger, EvidenceResult, InteractionState, Obligation } from './evidence';
 import { TIMING } from './settings';
 
@@ -13,7 +13,7 @@ export function requiredObligations(mode: LessonMode, language: LearningLanguage
   // Role plays are guided practice. They never create graded evidence.
   if (mode === 'situations') return [];
   if (mode === 'sentence') return ['translation', 'tense', 'structure', 'meaning-fit'];
-  const forms = language === 'fr' ? FRENCH_VERB_FORMS : VERB_FORMS;
+  const forms = verbFormsForLanguage(language);
   return [
     ...(mode === 'verb-image' ? forms : forms.slice(1)).map(form => `spelling:${form}` as Obligation),
     'meaning', ...forms.map(form => `pronunciation:${form}` as Obligation),

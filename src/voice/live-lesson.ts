@@ -17,15 +17,16 @@ export function liveLesson(task: LessonTask, wording?: string | null) {
   const { verb } = task;
   return JSON.stringify({
     ...(task.mode === 'verb-image' ? { photo: excerpt(verb.image.alt) }
-      : { visibleVerb: verb.language === 'fr' ? verb.lemma : verb.forms.base.accepted[0] }),
-    practice: verb.language === 'fr' ? 'meaning, infinitive, je present, past participle, own examples'
+      : { visibleVerb: 'lemma' in verb ? verb.lemma : verb.forms.base.accepted[0] }),
+    practice: verb.language === 'pt' ? 'meaning, infinitive, eu present, participle, own examples'
+      : verb.language === 'fr' ? 'meaning, infinitive, je present, past participle, own examples'
       : 'meaning, base, simple past, past participle, own examples',
   });
 }
 
-const verdict = /\b(aprobaste|completaste|puntaje|passed|failed)\b/;
-const solution = /\b(la respuesta es|se traduce como|the answer is|la reponse est)\b/;
-const tense = /\b(presente?|passe|pasado|futur[oe]?|past|perfect[oa]?|continu(?:o|ous)|progresivo|auxiliar[y]?|partici(?:pe|pio|ple)|imparfait|condi[ct]ion(?:al|nel)|plus que parfait|preterito|imperfecto|pluscuamperfecto|gerundio)\b/;
+const verdict = /\b(aprobaste|completaste|puntaje|aprovado|pontuacao|voce acertou|passed|failed)\b/;
+const solution = /\b(la respuesta es|se traduce como|the answer is|la reponse est|a resposta e|a traducao e)\b/;
+const tense = /\b(presente?|passe|pasado|futur[oe]?|past|perfect[oa]?|continu(?:o|ous)|progresivo|auxiliar[y]?|partici(?:pe|pio|ple)|imparfait|subjuntivo|imperfeito|perfeito|progressivo|condi[ct]ion(?:al|nel)|plus que parfait|preterito|imperfecto|pluscuamperfecto|gerundio)\b/;
 const tokens = (text: string) => ' ' + text.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
 
 export function safeTutorLine(text: string) {

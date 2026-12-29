@@ -4,6 +4,7 @@ import type { VerbPracticeData } from '../load-practice';
 // Index only static curriculum forms. Never retain the learner's word or draft.
 const forms = {
   en: new WeakMap<readonly VerbEntry[], Map<string, VerbEntry | null>>(),
+  pt: new WeakMap<readonly VerbEntry[], Map<string, VerbEntry | null>>(),
   fr: new WeakMap<readonly VerbEntry[], Map<string, VerbEntry | null>>(),
 };
 
@@ -37,6 +38,12 @@ function usageInDraft(language: LearningLanguage, word: string, draft: string) {
   const index = words.indexOf(word);
   if (index < 0 || index !== words.lastIndexOf(word)) return;
   const following = words.slice(index + 1).join(' ');
+  if (language === 'pt') {
+    if (/^(?:vou|vai|vamos|vão)$/u.test(word) && /^[\p{L}]+[aei]r\b/u.test(following)) {
+      return 'Aquí ir acompaña a un infinitivo para hablar de un plan o una previsión.';
+    }
+    return;
+  }
   if (language === 'fr') {
     if (/^(?:prends?|prenons|prenez|prennent|pris)$/u.test(word)
       && /^(?:le|un) (?:train|bus|métro|tramway|taxi)\b/u.test(following)) {

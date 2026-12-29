@@ -15,3 +15,4 @@ export const followUpSteps = {
 } as const satisfies Record<string, readonly [SituationId, number]>;
 export type FollowUpId = keyof typeof followUpSteps;
 export const replyLimit = 400;
+export type SituationLanguage = 'fr' | 'pt';
