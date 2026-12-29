@@ -179,7 +179,10 @@ It holds the leading samples for a matching caption, streams 24 kHz mono
 PCM16 over a private, non-cacheable response and closes after the expected
 words and a silent tail. A divergence, cancellation, timeout or transport
 failure ends playback without retry. A later caption cannot recall already
-played samples. The limit is 20 seconds of audio, or 32 seconds for readings
+played samples. Brazilian captions can split numeric times and prices across
+events. When a fragment could still match the authored words, the server holds
+up to one second of subsequent audio for confirmation. A different amount or
+time fails the stream. The limit is 20 seconds of audio, or 32 seconds for readings
 over 150 characters. The server deadline allows two additional seconds.
 The browser resumes Web Audio while connecting and schedules the first
 verified block with a 60 ms lead. Only the last fully played clip per player

@@ -20,7 +20,8 @@ const scopeInstructions: Record<WrittenCoachingMode, string> = {
 
 export function writtenCoachingInstructions(mode: WrittenCoachingMode, language: LearningLanguage = 'en'): string {
   const course = language === 'pt'
-    ? '\nCheck Brazilian Portuguese spelling, crase, contractions and agreement with você and a gente. ' + portugueseUsage : '';
+    ? '\nCheck Brazilian Portuguese spelling, crase, contractions and agreement with você and a gente. ' + portugueseUsage
+      + '\nWrite correctedSentence in Brazilian Portuguese. Write the entire explanation in Spanish, even when the learner writes in Portuguese. Use Portuguese in the explanation only for quoted examples.' : '';
   return `${commonInstructions}\n${scopeInstructions[mode]}${course}`;
 }
 

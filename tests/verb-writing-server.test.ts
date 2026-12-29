@@ -340,6 +340,7 @@ test('Portuguese writing checks the authoritative verb and session before coachi
     const data = JSON.parse(request.input[0].content[0].text);
     assert.equal(data.targetLanguage, 'Brazilian Portuguese');
     assert.match(request.instructions, /crase/);
+    assert.match(request.instructions, /entire explanation in Spanish/);
     assert.equal(data.currentVerb, 'fazer');
     assert.deepEqual(data.forms, { infinitive: ['fazer'], present: ['faço'], participle: ['feito'] });
     assert.equal(data.learnerDraft, 'Eu faço café.');
@@ -350,4 +351,25 @@ test('Portuguese writing checks the authoritative verb and session before coachi
   assert.equal(authorized, false);
   assert.equal((await app.post(practice)).status, 200);
   assert.ok(authorized);
+});
+
+test('a sole change from an infinitive to the eu present has a Spanish explanation without a second request', async t => {
+  const example = { ...body, verbId: 'pt-construir', draft: 'Eu construir uma torre de blocos.' };
+  const correction = { status: 'needs-revision', correctedSentence: 'Eu construo uma torre de blocos.',
+    explanation: '“Construir” está no infinitivo; com o sujeito “eu”, use a forma conjugada “construo” no presente.' };
+  let calls = 0;
+  const app = await server(t, async () => { calls++; return Response.json(envelope(correction)); });
+  const response = await app.post(example);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ...correction,
+    explanation: 'El infinitivo es «construir». Con «eu», usá «construo» en presente.' });
+  assert.equal(calls, 1);
+});
+
+test('Portuguese verb coaching preserves the provider explanation for other changes', async t => {
+  const correction = { status: 'needs-revision', correctedSentence: 'Eu construo uma torre de blocos.',
+    explanation: 'Con «eu» usá «construo». «Torre» es femenino y lleva «uma».' };
+  const app = await server(t, async () => Response.json(envelope(correction)));
+  const response = await app.post({ ...body, verbId: 'pt-construir', draft: 'Eu construir um torre de blocos.' });
+  assert.deepEqual(await response.json(), correction);
 });

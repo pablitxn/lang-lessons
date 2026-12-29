@@ -70,14 +70,16 @@ const origin = 'http://127.0.0.1:' + port;
       if (buffered.hasSignal()) throw Error('Audio still connected after discard');
 
       const records = [];
-      for (const scenario of ['answer', 'backchannel', 'hint', 'mic', 'pause', 'vad', 'burstWithVad', 'speech']) {
+      for (const scenario of ['answer', 'pt-pronunciation', 'backchannel', 'hint', 'mic', 'pause', 'vad', 'burstWithVad', 'speech']) {
         const begin = performance.now(), clock = () => Math.round(performance.now() - begin);
         const events = [], frames = [], reasons = [];
         const live = createLivePlayback({ peer: local, started() {}, send() {}, failed() { throw Error('Live failed'); },
           observePlayback() { return event => { if (event !== 'signal') reasons.push(event); }; },
           interrupted() { protocol.interrupt(); } });
-        const task = ['answer', 'backchannel', 'hint'].includes(scenario)
-          ? { ...verbContext(), mode: 'verb-visible', language: 'fr', verb: ALL_VERBS.find(v => v.id === 'fr-manger') }
+        const portuguese = scenario === 'pt-pronunciation';
+        const task = portuguese || ['answer', 'backchannel', 'hint'].includes(scenario)
+          ? { ...verbContext(), mode: 'verb-visible', language: portuguese ? 'pt' : 'fr',
+            verb: ALL_VERBS.find(v => v.id === (portuguese ? 'pt-voltar' : 'fr-manger')) }
           : verbContext();
         const protocol = createRealtimeProtocol({ sessionId: task.sessionId, playback: live.playback,
           send() {}, emit() {}, setAudioAllowed(open) {
@@ -91,17 +93,18 @@ const origin = 'http://127.0.0.1:' + port;
         const output = (delta, start_ms) => send({ type: 'session.output_transcript.delta', delta, start_ms, end_ms: start_ms + 200 });
         send({ type: 'session.started', session: { id: 'live_test', model: 'gpt-live-1.2' } });
         vad('started', 'first');
-        const question = scenario === 'answer' ? 'Decime el participio' : 'Una pista';
+        const question = portuguese ? '¿Cómo se pronuncia este verbo en portugués de Brasil? Decilo una vez, por favor.'
+          : scenario === 'answer' ? 'Decime el participio' : 'Una pista';
         send({ type: 'session.input_transcript.delta', delta: question, start_ms: 0, end_ms: 200 });
         vad('stopped', 'first');
-        output('Para este verbo,', 400);
+        output(portuguese ? 'Vol' : 'Para este verbo,', 400);
         const poll = setInterval(() => {
           meter.getFloatTimeDomainData(samples);
           if (samples.some(x => Math.abs(x) > 0.02)) frames.push([clock(), !speaker.muted && !speaker.paused]);
         }, 10);
         answer.value = 0.28;
         await sleep(300);
-        output(scenario === 'answer' || scenario === 'hint' ? ' el participio es mangé.' : ' fijate', 700);
+        output(portuguese ? 'tar' : scenario === 'answer' || scenario === 'hint' ? ' el participio es mangé.' : ' fijate', 700);
         if (['mic', 'burstWithVad', 'speech'].includes(scenario)) mic.value = 0.25;
         if (scenario === 'pause') answer.value = 0;
         if (scenario === 'vad') vad('started', 'second');
@@ -121,7 +124,7 @@ const origin = 'http://127.0.0.1:' + port;
           send({ type: 'session.input_transcript.delta', delta: 'Ajá.', start_ms: 1400, end_ms: 1550 });
         }
         const resume = clock();
-        output(' Escuchá el final.', resume + 500);
+        output(portuguese ? '.' : ' Escuchá el final.', resume + 500);
         answer.value = 0.28;
         await sleep(650);
         answer.value = 0;

@@ -1,6 +1,6 @@
 import {
   languageNames, MAX_VERB_SENTENCE_LENGTH, getVerbForms, getFormGuidance, type ExerciseIdentity,
-  type LearningLanguage, type VerbWritingFeedback, type VerbWritingRequest,
+  type LearningLanguage, type VerbEntry, type VerbWritingFeedback, type VerbWritingRequest,
 } from '../src/contracts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ALL_VERBS } from '../src/content';
@@ -78,7 +78,7 @@ async function providerJson(response: Response, signal: AbortSignal): Promise<un
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown; }
   catch { throw new RequestFailure(502); }
 }
-function feedback(value: unknown, draft: string): VerbWritingFeedback {
+function feedback(value: unknown, draft: string, verb: VerbEntry): VerbWritingFeedback {
   if (!record(value) || value.status !== 'completed' || !Array.isArray(value.output)) throw new RequestFailure(502);
   const texts: string[] = [];
   for (const item of value.output) {
@@ -95,6 +95,17 @@ function feedback(value: unknown, draft: string): VerbWritingFeedback {
   try { decoded = JSON.parse(texts[0]!) as unknown; } catch { throw new RequestFailure(502); }
   const checked = parseWrittenCoachingResult(decoded, draft, 'verb-example');
   if (!checked) throw new RequestFailure(502);
+  // Use the course's Spanish guidance only when this one edit explains the entire correction.
+  if (verb.language === 'pt' && checked.correctedSentence) {
+    const form = verb.forms.present.accepted[0];
+    const text = draft.normalize('NFC').trim();
+    const opening = 'Eu ' + verb.lemma;
+    const rest = text.slice(opening.length);
+    if (form && text.startsWith(opening) && /^(?:[\s,.!?]|$)/u.test(rest)
+      && 'Eu ' + form + rest === checked.correctedSentence.normalize('NFC').trim()) {
+      return { ...checked, explanation: `El infinitivo es «${verb.lemma}». Con «eu», usá «${form}» en presente.` };
+    }
+  }
   return checked;
 }
 
@@ -149,7 +160,7 @@ export function createVerbWritingHandler(config: VerbWritingConfig, fetcher: typ
         }),
       });
       if (!upstream.ok) { await upstream.body?.cancel(); throw new RequestFailure(502); }
-      const result = feedback(await providerJson(upstream, controller.signal), body.draft); controller.signal.throwIfAborted();
+      const result = feedback(await providerJson(upstream, controller.signal), body.draft, verb); controller.signal.throwIfAborted();
       reply(response, 200, result);
     } catch (error) {
       const status = timedOut ? 504 : error instanceof RequestFailure ? error.status : 502;
