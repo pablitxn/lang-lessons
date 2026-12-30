@@ -166,7 +166,17 @@ async function practiceSituations(page, spoken) {
   await page.waitForFunction(() => window.roleFixture.live === 1);
   assert.deepEqual(spoken.map(row => row.lineId), ['pt-gare-1']);
   assert.equal(spoken[0].sessionId, id);
-  const reply = async text => { await input.fill(text); await input.press('Enter'); };
+  // Each accepted answer replaces the editor. Wait for the next partner line
+  // before typing into the new turn, including follow-up questions.
+  const reply = async text => {
+    const previous = await page.locator('.role-bubble').innerText();
+    await input.fill(text);
+    await input.press('Enter');
+    await page.waitForFunction(line => {
+      const current = document.querySelector('.role-bubble')?.innerText;
+      return current && current !== line;
+    }, previous);
+  };
   await reply('Sim, quero reservar.');
   await page.getByText(/Até que horas/).waitFor();
   await reply('Preciso chegar antes das seis da tarde.');
@@ -186,9 +196,11 @@ async function practiceSituations(page, spoken) {
     if (speech.lang !== 'pt-BR') throw Error('Wrong dictation language');
     speech.result({ results: [{ isFinal: true, 0: { transcript: text } }] });
   }, dictation);
+  await page.waitForFunction(text => document.querySelector('#situation-reply')?.value === text, dictation);
   assert.equal(await input.inputValue(), dictation);
   assert.ok(!JSON.stringify(await storedSnapshot(page, id, 'situations', null)).includes(dictation));
   await button(page, 'Enviar').click();
+  await page.getByText('Etapa 3 de 3').waitFor();
   await reply('Prefiro o corredor.');
   await page.getByText('Missão cumprida!').waitFor();
   for (const [title, ...replies] of [
@@ -199,6 +211,7 @@ async function practiceSituations(page, spoken) {
   ]) {
     await button(page, /Mudar de situação/).click();
     await button(page.getByRole('dialog'), new RegExp('^' + title)).click();
+    await page.getByText('Etapa 1 de 3').waitFor();
     for (const text of replies) await reply(text);
     await page.getByText('Missão cumprida!').waitFor();
   }

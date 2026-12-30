@@ -1,3 +1,4 @@
+import { conversationCourse, conversationReadings } from '../src/content/conversations';
 import { createHash } from 'node:crypto';
 import { library as portuguese } from '../src/content/resources/pt';
 import { portugueseGlossaryTerms } from '../src/features/sentences/portuguese-glossary';
@@ -30,6 +31,7 @@ function indexCourse() {
       if (!lines.has(id)) lines.set(id, { language, text });
     }
     add(voiceSamples[language]);
+    for (const text of conversationReadings(conversationCourse(language))) add(text);
     for (const resource of { en: english, fr: french, pt: portuguese }[language].resources) {
       if (resource.section === 'terms') add(resource.term.example);
       else if (resource.section === 'tenses') {

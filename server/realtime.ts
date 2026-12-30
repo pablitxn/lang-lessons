@@ -13,6 +13,7 @@ import type { PhoenixTelemetry, SessionTrace } from './telemetry';
 import { parseTelemetryReport } from '../src/voice/telemetry-schema';
 import { TIMING } from '../src/contracts/settings';
 import type { LearningLanguage } from '../src/contracts';
+import { createConversationCoach, parseConversationRequest } from './conversation';
 import { createSentenceHintHandler } from './sentence-hints';
 import { createVerbWritingHandler } from './verb-writing';
 import { createSentenceRewriteHandler } from './sentence-rewrite';
@@ -86,6 +87,7 @@ export function createRealtimeServer(config: BrokerConfig, fetcher: typeof fetch
   startAssessment: typeof createLiveAssessment = createLiveAssessment,
   speakLine: (speech: LessonSpeech) => Promise<void> = streamLessonSpeech) {
   const speaking = new Set<string>();
+  const conversation = createConversationCoach(config, fetcher);
   const sentenceHint = createSentenceHintHandler({ apiKey: config.apiKey,
     model: config.hintModel || 'gpt-6-luna', allowedOrigins: config.allowedOrigins }, fetcher);
   const verbWriting = createVerbWritingHandler({ apiKey: config.apiKey,
@@ -224,15 +226,32 @@ export function createRealtimeServer(config: BrokerConfig, fetcher: typeof fetch
       } catch { reply(response, 400, { error: 'Invalid telemetry.' }); }
       return;
     }
+    const improvising = request.url === '/api/realtime/conversation';
     const situation = request.url === '/api/realtime/situation-speech';
     const reading = request.url === '/api/realtime/read-aloud';
-    if (request.url !== '/api/realtime/session' && !ending && !events && !assessment && !situation && !reading) { reply(response, 404, { error: 'Not found.' }); return; }
+    if (request.url !== '/api/realtime/session' && !ending && !events && !assessment && !situation && !reading && !improvising) { reply(response, 404, { error: 'Not found.' }); return; }
     if (request.method !== 'POST') { reply(response, 405, { error: 'POST required.' }); return; }
     if (!request.headers.origin || !config.allowedOrigins.includes(request.headers.origin)
       || request.headers['sec-fetch-site'] === 'cross-site') { reply(response, 403, { error: 'Origin not allowed.' }); return; }
     if (!config.enabled || !config.apiKey) { reply(response, 503, { error: 'Real voice is not enabled on this local server.' }); return; }
     if (request.headers['content-type']?.split(';')[0] !== 'application/json') { reply(response, 415, { error: 'JSON required.' }); return; }
     if (Number(request.headers['content-length'] ?? 0) > 65536) { reply(response, 413, { error: 'Request too large.' }); return; }
+    if (improvising) {
+      if (!actor || !authority?.authorizeConversation) { reply(response, 403, { error: 'Practice access required.' }); return; }
+      const input = parseConversationRequest(await readBody(request).catch(() => null));
+      if (!input) { reply(response, 400, { error: 'Invalid conversation.' }); return; }
+      const controller = new AbortController();
+      response.once('close', () => controller.abort());
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]);
+      try { await authority.authorizeConversation(actor); }
+      catch { reply(response, 403, { error: 'Practice access denied.' }); return; }
+      if (response.destroyed || request.aborted) return;
+      const result = await conversation(actor.userId, input, signal).catch(() => undefined);
+      if (result === 'busy') reply(response, 429, { error: 'Conversation busy.' });
+      else if (!result) reply(response, signal.aborted ? 504 : 502, { error: 'Conversation unavailable.' });
+      else reply(response, 200, result);
+      return;
+    }
     if (situation || reading) {
       if (!actor || !authority) { reply(response, 403, { error: 'Practice access required.' }); return; }
       const body = await readBody(request, 1024).catch(() => null);

@@ -147,10 +147,14 @@ async function chooseLanguage(page, language) {
   assert.equal(await page.locator('html').getAttribute('lang'), language === 'pt' ? 'pt-BR' : language);
   assert.equal(await page.locator('.app-shell').getAttribute('lang'), language === 'pt' ? 'pt-BR' : language);
   assert.equal(await page.title(), languageLabels[language]);
+  assert.deepEqual(await page.locator('.home-tools .ll-tool-button > span:last-child').allTextContents(), {
+    en: ['Progress', 'Conversations', 'Resources'],
+    fr: ['Progrès', 'Conversations', 'Ressources'],
+    pt: ['Progresso', 'Conversas', 'Recursos'],
+  }[language]);
   if (language === 'fr') {
     await page.getByRole('heading', { name: 'Choisis une leçon', exact: true }).waitFor();
     assert.deepEqual(await page.locator('.lesson-card h2').allTextContents(), ['Images', 'Verbes', 'Phrases', 'Situations']);
-    assert.deepEqual(await page.locator('.home-tools .ll-tool-button > span:last-child').allTextContents(), ['Progrès', 'Ressources']);
     await checkFrenchLayout(page, 'catalog');
   }
 }

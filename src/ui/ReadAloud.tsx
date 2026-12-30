@@ -48,6 +48,11 @@ export function ReadAloudProvider({ children, language, preferencesOpen, voice, 
 
 export function useStopReading() { return useContext(Reading)?.player.stop; }
 
+export function useReadingPreferences() {
+  const reading = useContext(Reading);
+  return { speed: reading?.speed ?? 'normal', voice: reading?.voice ?? 'device', situation: reading?.situation ?? 'auto' };
+}
+
 export function useSituationVoice(): SituationVoice { return useContext(Reading)?.situation ?? 'auto'; }
 
 /** Personal writing and external dictionary entries stay with the device's speech engine. */
