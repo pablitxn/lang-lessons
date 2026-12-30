@@ -1,6 +1,7 @@
 import type { LearningLanguage } from '../contracts';
 import { LIVE_MODEL, type TutorVoice } from '../foundation/live-model';
 import { readingId } from '../foundation/reading-lines';
+import { postLessonJson } from './lesson-post';
 
 const rate = 24000;
 const leadIn = 0.06;
@@ -36,10 +37,7 @@ export function createLessonAudio() {
         ? { lineId: await readingId(script.language, script.text), voice: script.voice, speed: script.speed }
         : script;
       signal.throwIfAborted();
-      const response = await fetch(reading ? '/api/realtime/read-aloud' : '/api/realtime/situation-speech', {
-        method: 'POST', credentials: 'same-origin', mode: 'same-origin', cache: 'no-store', signal,
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-      });
+      const response = await postLessonJson(reading ? 'read-aloud' : 'situation-speech', body, signal);
       if (!response.ok || response.headers.get('X-Voice-Model') !== LIVE_MODEL
         || script.voice && response.headers.get('X-Voice-Name') !== script.voice
         || response.headers.get('Content-Type') !== 'audio/pcm;rate=24000' || !response.body) {

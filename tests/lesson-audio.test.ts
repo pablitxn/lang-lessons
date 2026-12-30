@@ -8,13 +8,25 @@ const sample = { language: 'fr', text: 'être', voice: 'halo', speed: 'slow' } a
 
 function fixture(t: TestContext) {
   const calls: { url: string; data: unknown }[] = [];
+  const previousLocation = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  const origin = 'https://lessons.example.invalid';
+  Object.defineProperty(globalThis, 'location', { configurable: true, value: new URL(origin) });
+  t.after(() => {
+    if (previousLocation) Object.defineProperty(globalThis, 'location', previousLocation);
+    else Reflect.deleteProperty(globalThis, 'location');
+  });
   const scheduled: { time: number; samples: number[] }[] = [];
   let chunks = [new Uint8Array([0]), new Uint8Array([128, 0, 64, 255]), new Uint8Array([255])];
   const headers = {
     'Content-Type': 'audio/pcm;rate=24000', 'X-Voice-Model': LIVE_MODEL, 'X-Voice-Name': sample.voice as string,
   };
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
-    calls.push({ url, data: JSON.parse(String(init.body)) });
+    const target = new URL(url);
+    assert.equal(target.origin, origin);
+    assert.equal(init.redirect, 'error');
+    assert.equal(init.credentials, 'same-origin');
+    assert.equal(init.referrerPolicy, 'no-referrer');
+    calls.push({ url: target.pathname, data: JSON.parse(String(init.body)) });
     return new Response(new ReadableStream({
       start(controller) { for (const chunk of chunks) controller.enqueue(chunk); controller.close(); },
     }), { headers });
