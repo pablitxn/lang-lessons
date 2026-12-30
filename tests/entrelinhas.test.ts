@@ -79,11 +79,13 @@ function tone(low: number, high: number) {
 test('self-review only measures active span and acoustic movement, including gaps and silence', () => {
   const silent = measureSignal(new Float32Array(rate), rate);
   assert.equal(silent.seconds, 0);
+  assert.equal(silent.duration, 1);
   assert.ok(silent.bars.every(bar => bar === 0));
   assert.deepEqual(silent.contour, []);
   const samples = tone(200, 200);
   samples.fill(0, 6400, 9600);
   const steady = measureSignal(samples, rate);
+  assert.equal(steady.duration, 1, 'Playback duration includes silence outside the measured speech span');
   assert.equal(steady.seconds, .8);
   assert.equal(steady.bars.length, 64);
   assert.ok(steady.bars.every(level => level >= 0 && level <= 1));

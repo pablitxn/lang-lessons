@@ -30,6 +30,21 @@ const illustrations = {
     <path fill={mint} d="m21.5 20.3 2.9 2.1c3.1-4.8 7.3-14.3 5.5-15.1-1.6-.7-6.4 8-8.4 13Z" />
     <path d="m23 17 2.8 1.9" strokeWidth="1.5" />
   </>,
+  headphones: <>
+    <path d="M3.3 20v-4.1a12.7 12.7 0 0 1 25.4 0V20" />
+    <path stroke={teal} strokeWidth="2.6" d="M6.5 13a9.9 9.9 0 0 1 19 0" />
+    <path fill={butter} d="M9 16.3H7a5.8 5.8 0 0 0 0 11.6h2Zm14 0h2a5.8 5.8 0 0 1 0 11.6h-2Z" />
+    <rect x="7.5" y="14.8" width="5.3" height="14.5" rx="2.6" fill={mint} />
+    <rect x="19.2" y="14.8" width="5.3" height="14.5" rx="2.6" fill={mint} />
+  </>,
+  stopwatch: <g transform="rotate(8 16 16)">
+    <rect x="12.8" y="1.5" width="6.4" height="5" rx="1.2" fill={coral} />
+    <path d="m23.7 9 2.4-2.8m-1.6-1.4 3.2 2.8" />
+    <circle cx="16" cy="18" r="12" fill={butter} />
+    <circle cx="16" cy="18" r="8.6" fill={paper} strokeWidth="1.5" />
+    <path d="m16 18 4.1-4.7" />
+    <circle cx="16" cy="18" r="1.3" fill={ink} />
+  </g>,
   sounds: <>
     <path fill={butter} d="M5 10.7h4l7.3-6.2q2-1.6 2 1.4v20.2q0 3-2 1.4L9 21.3H5q-2 0-2-2v-6.6q0-2 2-2Z" />
     <rect fill={coral} x="2.5" y="10.5" width="7.4" height="11" rx="2" />

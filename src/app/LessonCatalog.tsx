@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { languageTags, type LearningLanguage, type LessonMode } from '../contracts';
 import { Icon } from '../ui/Icon';
 import { ConversationButton } from '../features/conversations/ConversationButton';
-import { PracticeButton } from '../features/oral-practice/PracticeButton';
 import { PaperPlane } from '../ui/PaperPlane';
 import { useLessonIntent } from './use-lesson-intent';
 import { VerbOverview } from '../features/verbs/VerbLevels';
@@ -93,10 +92,7 @@ export function LessonCatalog({ language, name, userId, preferredMode, onPrepare
   return <section className="lesson-catalog" aria-labelledby="catalog-title" inert={signingOut}>
     <div className="catalog-heading" lang={languageTags[language]}>
       <Welcome language={language} name={name} />
-      {pt ? <div className="oral-heading">
-        <h1 id="catalog-title">Escolha uma lição</h1>
-        <PracticeButton userId={userId} />
-      </div> : <h1 id="catalog-title">{french ? 'Choisis une leçon' : 'Choose a lesson'}</h1>}
+      <h1 id="catalog-title">{pt ? 'Escolha uma lição' : french ? 'Choisis une leçon' : 'Choose a lesson'}</h1>
     </div>
     <nav className="lesson-cards" lang={languageTags[language]} aria-label={pt ? 'Lições' : french ? 'Leçons' : 'Lessons'}>
       {lessonModes(language).map((item, index) => {

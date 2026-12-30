@@ -87,12 +87,15 @@ async function check(browser, origin, language) {
     await page.locator('.lesson-card').first().waitFor();
     assert.equal(page.url(), origin + '/#/');
     assert.equal(await page.title(), title);
+    assert.equal(await page.locator('.oral-launch').count(), 0);
     await snapshot('home');
     await open();
     assert.equal(await page.locator('.cc-levels button').count(), 3);
     if (width === 320) {
       await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
       await snapshot('large-text');
+      assert.ok(await page.locator('.ll-sheet[open] h3').evaluate(node => node.clientHeight <= parseFloat(getComputedStyle(node).lineHeight) + 1),
+        'The one-word title must not break in the middle');
       const rows = await page.locator('.cc-levels button').evaluateAll(nodes => nodes.map(node => node.offsetTop));
       assert.equal(new Set(rows).size, 3);
       await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
@@ -101,9 +104,22 @@ async function check(browser, origin, language) {
     for (const [i, group] of activities.entries()) {
       await level(i);
       assert.equal(await page.locator('.cc-choices button').count(), 4);
+      assert.equal(await page.locator('.oral-launch').count(), language === 'pt' ? 1 : 0);
+      if (language === 'pt') {
+        await click('.oral-launch');
+        await page.locator('.oral-body').waitFor();
+        assert.equal(await page.locator('dialog[open]').count(), 1);
+        assert.equal(await page.innerText('.ll-sheet[open] .ll-sheet-heading h3'), 'Entrelinhas');
+        await click('.cc-back');
+        assert.equal(await page.locator('.cc-levels button').nth(i).getAttribute('aria-pressed'), 'true');
+        assert.ok(await page.locator('.oral-launch').evaluate(el => el === document.activeElement));
+      }
       await snapshot('level-' + i);
       for (const id of group) {
+        const activityTitle = await page.innerText('[data-activity=' + id + '] strong');
         await choose(id);
+        assert.equal(await page.innerText('.ll-sheet[open] .ll-sheet-heading h3'), activityTitle);
+        assert.equal(await page.locator('.cc-topic').evaluate(el => el === document.activeElement), false);
         const topics = await page.locator('.cc-topic option').evaluateAll(nodes => nodes.map(el => el.value));
         assert.ok(topics.length >= 2);
         for (const topic of topics) {
@@ -115,6 +131,18 @@ async function check(browser, origin, language) {
             });
           }
           if (topic === topics[0]) await snapshot(id);
+          if (id === 'story' && topic === topics[0]) {
+            const first = page.locator('.cc-photos button').first();
+            await first.focus();
+            await page.keyboard.press('Enter');
+            assert.equal(await first.getAttribute('aria-expanded'), 'true');
+            assert.equal(await page.locator('.cc-photos button:visible').count(), 1);
+            assert.equal(await first.locator('img').evaluate(image => getComputedStyle(image).objectFit), 'contain');
+            await snapshot('story-detail');
+            await page.keyboard.press('Enter');
+            assert.equal(await page.locator('.cc-photos button:visible').count(), 3);
+            await first.click();
+          }
           if (id === 'listen') {
             assert.equal(await page.locator('.cc-tape p').first().isVisible(), false);
             await page.evaluate(() => { window.played = []; });
@@ -139,6 +167,10 @@ async function check(browser, origin, language) {
           const steps = Number((await page.innerText('.cc-bar > span')).split('/')[1]);
           assert.ok(steps >= 1);
           for (let turn = 0; turn < steps; turn++) {
+            if (id === 'story' && turn === 1) {
+              assert.equal(await page.locator('.cc-photos button:visible').count(), 3);
+              assert.equal(await page.locator('.cc-photos button').nth(1).getAttribute('aria-current'), 'step');
+            }
             await page.fill(draft, sample + ' ' + turn);
             await click(send);
           }
@@ -150,10 +182,12 @@ async function check(browser, origin, language) {
             await click('.cc-review .cc-actions:has(small) button:last-of-type');
             await snapshot('review');
           }
-          if (topic === 'love') {
-            await page.locator('.cc-exchange button').nth(1).click();
-            assert.equal(await page.inputValue(draft), sample + ' 1');
-            assert.equal(await page.innerText('.cc-bar > span'), '2 / 5');
+          if (topic === 'love' || id === 'story') {
+            const turn = id === 'story' ? 0 : 1;
+            await page.locator('.cc-exchange button').nth(turn).click();
+            assert.equal(await page.inputValue(draft), sample + ' ' + turn);
+            assert.ok(await page.locator(draft).evaluate(el => el === document.activeElement));
+            assert.equal(await page.innerText('.cc-bar > span'), (turn + 1) + ' / ' + steps);
           }
           if (topic === 'cancel') {
             const original = await page.innerText('.cc-sample p');
@@ -163,11 +197,12 @@ async function check(browser, origin, language) {
           }
           count++;
           if (topic !== topics.at(-1)) {
-            await click('.cc-bar button');
+            await click('.cc-back');
             await choose(id);
           }
         }
-        await click('.cc-bar button');
+        await click('.cc-back');
+        assert.ok(await page.locator('[data-activity=' + id + ']').evaluate(el => el === document.activeElement));
       }
     }
     assert.equal(count, 30);
@@ -195,7 +230,7 @@ async function check(browser, origin, language) {
     await page.waitForFunction(() => window.played.length === 4);
     assert.equal(await page.innerText('.cc-bar > span'), '2 / 5');
     assert.equal(api.length, 0);
-    await click('.cc-bar button');
+    await click('.cc-back');
     await choose('podcast');
     assert.equal(await page.locator('.cc-speaker strong').first().innerText(), 'James');
     await click('.cc-current .cc-action');
@@ -234,10 +269,14 @@ async function check(browser, origin, language) {
     assert.equal(api.at(-1).language, language);
     assert.deepEqual(api.at(-1).callback, { topic: 'holidays', friend: 'James' });
     await click('.cc-current > .cc-link');
+    respond = () => ({ grade: 1 });
+    await click('.cc-coach button');
+    await page.locator('.cc-coach [role=alert]').waitFor();
+    assert.equal(await page.locator('.cc-exchange blockquote').first().innerText(), 'A revised answer');
     respond = () => ({ strength: 'Bien', quote: 'revised answer', alternative: 'new response', coaching: 'Una sugerencia', nuance: 'Un matiz' });
     await click('.cc-coach button');
     await page.locator('.cc-feedback').waitFor();
-    await click('.cc-bar button');
+    await click('.cc-back');
     await level(0);
     await choose('minute');
     // Exercise Chrome's real encoder, URL playback and cancellation with a silent synthetic track.
@@ -345,7 +384,7 @@ async function checkPlayback(browser, origin) {
       assert.equal(body.voice, 'stone');
       assert.equal(body.speed, 'slow');
     }
-    await page.tap('.cc-bar button');
+    await page.tap('.cc-back');
     await page.tap('[data-activity=story]');
     await page.check('.cc-mode input');
     await page.fill(draft, 'I was waiting for my brother.');

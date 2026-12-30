@@ -122,6 +122,7 @@ export interface ReferenceTableProps {
 
 export interface LessonDialogProps {
   title: string;
+  leading?: ReactNode;
   triggerLabel: string;
   closeLabel: string;
   children: ReactNode;
@@ -131,7 +132,7 @@ export interface LessonDialogProps {
   triggerText?: string;
 }
 
-export function LessonDialog({ title, triggerLabel, closeLabel, children, onHoldChange, controls, triggerIcon, triggerText }: LessonDialogProps) {
+export function LessonDialog({ title, leading, triggerLabel, closeLabel, children, onHoldChange, controls, triggerIcon, triggerText }: LessonDialogProps) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -163,7 +164,8 @@ export function LessonDialog({ title, triggerLabel, closeLabel, children, onHold
     <dialog className="ll-sheet" ref={dialog} id={id} aria-labelledby={`${id}-title`} onCancel={event => { event.preventDefault(); close(); }}
       onClose={event => { if (!event.currentTarget.open) setOpen(false); }}>
       <div className="ll-sheet-heading">
-        <h3 id={`${id}-title`}>{title}</h3>
+        {leading}
+        <h3 id={`${id}-title`} tabIndex={leading ? -1 : undefined}>{title}</h3>
         <button type="button" className="ll-button ll-sheet-close" aria-label={closeLabel} title={closeLabel} onClick={close}>
           <Icon name="close" size={20} />
         </button>

@@ -54,7 +54,7 @@ async function main() {
     await page.fill('.cc-current textarea', 'I was walking back from a late shift.');
     await page.tap('.cc-actions button[type=submit]');
     await page.getByText(reply, { exact: true }).waitFor();
-    await page.tap('.cc-bar button');
+    await page.tap('.cc-back');
     await page.locator('.cc-levels button').first().tap();
     await page.tap('[data-activity=listen]');
     await page.tap('.cc-tape button');

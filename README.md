@@ -75,6 +75,9 @@ Open **Conversations** (English or French) or **Conversas** (Brazilian
 Portuguese) in the catalog footer. Choose a level and an activity, then
 use the topic selector or the dice to try a different scene. There are 30
 topics per course. The CEFR ranges and durations are suggestions.
+The back arrow returns to the selected level and puts focus back on the
+activity. In Portuguese, **Conversas → [Entrelinhas](content/pt/README.md#entrelinhas)**
+opens pronunciation practice from any level.
 
 | Level | Activities |
 | --- | --- |
@@ -396,6 +399,7 @@ Then run the existing helpers (omit port 4174 if preview is not running):
 ```sh
 npm run test:browser -- 5174 4174
 node scripts/smoke-conversations.cjs 5174
+node scripts/smoke-entrelinhas.cjs 5174 4174
 node scripts/smoke-resources.cjs 5174
 node scripts/smoke-french.cjs 5174
 node scripts/smoke-portuguese.cjs 5174 4174

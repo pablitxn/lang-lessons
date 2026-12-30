@@ -50,23 +50,35 @@ export function OralPractice({ course, userId }: { course: OralCourse; userId?: 
     <button className="oral-primary" type="button" onClick={() => mark('practiced')}>Pratiquei<Icon name="check" size={18} /></button>
   </>;
   const current = drills.findIndex(item => item.id === active);
+  const titles = drills.map((item, i) => `${i + 1}. ${item.title}${marks[item.id] === 'again' ? ' · Rever' : marks[item.id] ? ' · Praticado' : ''}`);
   const attempt = `${active}-${round}`;
   return <div className="oral-body" lang={course.locale}>
-    <div className="oral-switch">
-      <button type="button" aria-pressed={deck === 'conversations'} onClick={() => changeDeck('conversations')}>Indiretas</button>
-      <button type="button" aria-pressed={deck === 'sounds'} onClick={() => changeDeck('sounds')}>Sons parecidos</button>
-    </div>
-    {testing ? <ListeningTest course={course} exit={() => setTesting(false)} /> : <>
-      <div className="oral-selection">
-        <select value={active ?? ''} aria-label="Escolher exercício" onChange={event => setActive(event.target.value)}>
-          {!active && <option value="" disabled>Escolha um exercício</option>}
-          {drills.map((item, i) => <option key={item.id} value={item.id}>
-            {i + 1}. {item.title}{marks[item.id] === 'again' ? ' · Rever' : marks[item.id] ? ' · Praticado' : ''}
-          </option>)}
-        </select>
-        <span>{practiced}/{drills.length} praticados</span>
+    <div className="oral-picker">
+      <div className="oral-switch" role="group" aria-label="Pronúncia avançada">
+        <span className="cc-label">Pronúncia avançada</span>
+        <button type="button" aria-pressed={deck === 'conversations'} onClick={() => changeDeck('conversations')}>
+          <Icon name="bubble" size={25} />Indiretas
+        </button>
+        <button type="button" aria-pressed={deck === 'sounds'} onClick={() => changeDeck('sounds')}>
+          <Icon name="sounds" size={25} />Sons parecidos
+        </button>
       </div>
-      {active ? deck === 'conversations'
+      {!testing && <div className="oral-selection">
+        <div className="cc-select">
+          <select value={active ?? ''} aria-label="Escolher exercício" onChange={event => setActive(event.target.value)}>
+            {!active && <option value="" disabled>Escolha um exercício</option>}
+            {drills.map((item, i) => <option key={item.id} value={item.id}>{titles[i]}</option>)}
+          </select>
+          <span aria-hidden="true">{titles[current] ?? 'Escolha um exercício'}</span>
+        </div>
+        <span className="oral-progress">
+          <progress value={practiced} max={drills.length} aria-label="Exercícios praticados" />
+          {practiced}/{drills.length} praticados
+        </span>
+      </div>}
+    </div>
+    <div className="oral-stage">
+      {testing ? <ListeningTest course={course} exit={() => setTesting(false)} /> : active ? deck === 'conversations'
         ? <Conversation key={attempt} course={course} drill={course.conversations[current]!} finish={finish} />
         : <Contrast key={attempt} course={course} drill={course.sounds[current]!} finish={finish} />
         : <section className="oral-step" role="status">
@@ -76,10 +88,12 @@ export function OralPractice({ course, userId }: { course: OralCourse; userId?: 
             {practiced === drills.length ? 'Praticar de novo' : 'Continuar praticando'}
           </button></div>
         </section>}
-      {deck === 'sounds' && <button className="oral-action oral-test" type="button" onClick={() => setTesting(true)}>
+    </div>
+    <div className="oral-bottom">
+      {!testing && deck === 'sounds' && <button className="oral-action oral-test" type="button" onClick={() => setTesting(true)}>
         Teste de ouvido · {course.sounds.length} pares<Icon name="arrowRight" size={17} />
       </button>}
-      <div className="oral-bottom">
+      {!testing && <div className="oral-tools">
         {active && <button className="oral-text" type="button" onClick={() => setRound(round + 1)}>Recomeçar</button>}
         {review.length > 0 && <button className="oral-text" type="button" onClick={() => {
           const first = review.find(item => item.id !== active) ?? review[0]!;
@@ -89,8 +103,8 @@ export function OralPractice({ course, userId }: { course: OralCourse; userId?: 
         }}>
           Para rever ({review.length})
         </button>}
-        <small>Modelo sintético · {saved ? 'Progresso neste navegador' : 'Progresso temporário'}</small>
-      </div>
-    </>}
+      </div>}
+      <small>Modelo sintético · {saved ? 'Progresso neste navegador' : 'Progresso temporário'}</small>
+    </div>
   </div>;
 }
