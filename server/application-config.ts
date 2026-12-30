@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { databaseConnection } from './data/connection';
 import type { LoginPolicy } from './auth/better-auth';
 import type { DailyGroupingPolicy } from './accounts/daily-progress';
 
@@ -27,7 +28,7 @@ export async function readApplicationConfiguration(env: NodeJS.ProcessEnv): Prom
     }
   }
   return { origin: config.origin, login: config.login, requestLimit: config.requestLimit,
-    ...(config.grouping ? { grouping: config.grouping } : {}), databaseUrl: env.LEARNING_DATABASE_URL, secret: env.LEARNING_AUTH_SECRET };
+    ...(config.grouping ? { grouping: config.grouping } : {}), databaseUrl: databaseConnection(env, 'runtime'), secret: env.LEARNING_AUTH_SECRET };
 }
 export function createApplicationLimiter(policy: ApplicationConfiguration['requestLimit']) {
   const entries = new Map<string, { until: number; count: number }>();

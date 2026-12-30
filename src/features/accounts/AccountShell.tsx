@@ -95,7 +95,7 @@ function AccountPreferences({ onClose, children }: { onClose: () => void; childr
 
 function LoginForm({ api, onAuthenticated }: { api: LoginApi | null; onAuthenticated: (user: CurrentUser) => void }) {
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<false | 'credentials' | 'busy'>(false);
   const [showPassword, setShowPassword] = useState(false);
   const active = useRef<AbortController | null>(null);
   const error = useRef<HTMLParagraphElement>(null);
@@ -118,11 +118,12 @@ function LoginForm({ api, onAuthenticated }: { api: LoginApi | null; onAuthentic
       if (controller.signal.aborted) return;
       if (password.current) password.current.value = '';
       setShowPassword(false);
-      if (result) onAuthenticated(result); else setFailed(true);
-    } catch {
+      if (result) onAuthenticated(result); else setFailed('credentials');
+    } catch (reason) {
       if (!controller.signal.aborted) {
         if (password.current) password.current.value = '';
-        setShowPassword(false); setFailed(true);
+        setShowPassword(false);
+        setFailed(reason instanceof Error && 'status' in reason && reason.status === 429 ? 'busy' : 'credentials');
       }
     } finally { if (active.current === controller) { active.current = null; setPending(false); } }
   }
@@ -143,7 +144,8 @@ function LoginForm({ api, onAuthenticated }: { api: LoginApi | null; onAuthentic
       <p className="p3-login-intro">Sign in with your email and password.</p>
       {!api ? <Notice>Sign-in is not available yet.</Notice> : <form className="p3-login-form" onSubmit={submit} aria-busy={pending} onInput={() => setFailed(false)}>
         {failed && <p id={errorId} className="p3-form-error" role="alert" ref={error} tabIndex={-1}>
-          Sign-in failed. Check your email and password, or ask your administrator for a password setup or reset link.
+          {failed === 'busy' ? 'Too many sign-in requests. Please wait a minute and try again.'
+            : 'Sign-in failed. Check your email and password, or ask your administrator for a password setup or reset link.'}
         </p>}
         <label>Email<input name="email" type="email" autoComplete="username" placeholder="you@example.com" required disabled={pending} autoCapitalize="none" spellCheck={false}
           enterKeyHint="next" aria-describedby={failed ? errorId : undefined} /></label>

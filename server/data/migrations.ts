@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import type { Pool } from 'pg';
 import { transaction } from './database';
+import { grantRuntimeAccess } from './runtime-access';
 
 /** Explicit invocation only: importing the server never migrates or provisions a database. */
 export const MIGRATIONS = [
@@ -24,7 +25,7 @@ export const MIGRATIONS = [
   { version: '2026-12-27-verb-levels', source: new URL('./migrations/verb-levels.sql', import.meta.url) },
   { version: '2026-12-29-portuguese', source: new URL('./migrations/portuguese.sql', import.meta.url) },
 ] as const;
-export async function migrateLearningDatabase(pool: Pool) {
+export async function migrateLearningDatabase(pool: Pool, runtimeRole?: string) {
   const migrations = await Promise.all(MIGRATIONS.map(async migration => {
     const sql = await readFile(migration.source, 'utf8');
     return { ...migration, sql, digest: createHash('sha256').update(sql).digest('hex') };
@@ -43,6 +44,7 @@ export async function migrateLearningDatabase(pool: Pool) {
       await client.query('INSERT INTO learning_schema_versions(version,digest) VALUES ($1,$2)', [migration.version, migration.digest]);
       applied.push(migration.version);
     }
+    if (runtimeRole !== undefined) await grantRuntimeAccess(client, runtimeRole);
     return applied;
   });
 }
