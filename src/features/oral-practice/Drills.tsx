@@ -10,7 +10,7 @@ type DrillProps<T> = { course: OralCourse; drill: T; finish: ReactNode };
 function FocusStep({ children }: { children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const scroller = panel.current?.closest('.oral-body');
+    const scroller = panel.current?.closest('.ll-sheet-body');
     if (scroller) scroller.scrollTop = 0;
     panel.current?.focus({ preventScroll: true });
   }, []);
@@ -22,7 +22,7 @@ function Feedback({ hit, title, explanation, children }: {
 }) {
   const panel = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => { panel.current?.scrollIntoView({ block: 'nearest' }); }, [explanation]);
-  return <div ref={panel}>
+  return <div ref={panel} className="oral-outcome">
     <div role="status" className="oral-feedback" data-hit={hit}>
       <strong>{title}</strong><span lang="es">{explanation}</span>
     </div>
@@ -55,16 +55,18 @@ export function Conversation({ course, drill, finish }: DrillProps<ConversationD
   const full = lineFor(drill);
   const selected = drill.chunks[part];
   return <>
-    <ol className="oral-steps">
+    <ol className="oral-steps" aria-label="Etapas">
       {['Ouvir', 'Imitar', 'Responder'].map((name, i) => <li key={name} aria-current={step === i ? 'step' : undefined}
-        data-done={step > i}>{i + 1} · {name}</li>)}
+        data-done={step > i}>
+        <span aria-hidden="true">{i < step ? <Icon name="check" size={15} /> : i + 1}</span>{name}
+      </li>)}
     </ol>
     {step === 0 && <FocusStep>
       <h3>O que ficou implícito?</h3>
       <p>{drill.situation}</p>
       <AudioStudio src={course.audio(drill.id)} listenOnly onHeard={() => setUnlocked(true)} />
-      <button className="oral-text" type="button" aria-expanded={read} onClick={() => { setRead(!read); setUnlocked(true); }}>
-        {read ? 'Ocultar transcrição' : 'Mostrar transcrição'}
+      <button className="oral-text oral-transcript" type="button" aria-expanded={read} onClick={() => { setRead(!read); setUnlocked(true); }}>
+        {read ? 'Ocultar transcrição' : 'Mostrar transcrição'}<Icon name="chevronDown" size={17} />
       </button>
       {read && <blockquote>{full}</blockquote>}
       {unlocked ? <div className="oral-answers">
@@ -72,8 +74,9 @@ export function Conversation({ course, drill, finish }: DrillProps<ConversationD
           aria-pressed={choice === i} data-result={choice === i ? correct ? 'hit' : 'retry' : undefined}
           onClick={() => setChoice(i)}>
           <span>{String.fromCharCode(65 + i)}</span>{label}
+          {choice === i && <Icon name={correct ? 'check' : 'cross'} size={19} />}
         </button>)}
-      </div> : <p className="oral-listen-hint">Ouça até o fim para ver as opções. Tente adivinhar a intenção antes de ler.</p>}
+      </div> : <p className="oral-listen-hint">Ouça até o fim ou leia a transcrição para ver as opções.</p>}
       {choice !== undefined && <Feedback hit={correct} title={correct ? 'Boa leitura!' : 'Tente outra interpretação'}
         explanation={drill.interpretations[choice]![1]}>
         {correct && <Next label="Treinar pronúncia" go={() => setStep(1)} />}
@@ -90,7 +93,7 @@ export function Conversation({ course, drill, finish }: DrillProps<ConversationD
         {drill.chunks.map(([phrase], i) => <button type="button" key={phrase} aria-pressed={part === i}
           onClick={() => setPart(i)}>Trecho {i + 1}</button>)}
       </div>
-      <label className="oral-blind"><input type="checkbox" checked={blind} onChange={event => setBlind(event.target.checked)} />Imitar sem ler</label>
+      <label className="oral-blind"><input type="checkbox" role="switch" checked={blind} onChange={event => setBlind(event.target.checked)} />Imitar sem ler</label>
       {!blind && <blockquote>{selected?.[0] ?? full}</blockquote>}
       <AudioStudio key={part} src={course.audio(drill.id + (selected ? '-' + part : ''))} />
       {!blind && <Cue>{selected?.[1] ?? drill.rhythmEs}</Cue>}

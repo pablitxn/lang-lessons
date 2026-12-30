@@ -46,6 +46,23 @@ function Melody({ name, signal }: { name: string; signal: Signal }) {
 
 const time = (seconds: number) => seconds.toFixed(1).replace('.', ',') + ' s';
 
+function PlayTrack({ label, playing, disabled, play, signal, progress }: {
+  label: string; playing: boolean; disabled: boolean; play(): void; signal?: Signal | undefined; progress: number;
+}) {
+  return <button className="oral-play" type="button" disabled={disabled} onClick={play}>
+    <span className="oral-play-icon">
+      {playing ? <RoleIcon name="stop" /> : <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M7 4.9a1.6 1.6 0 0 1 2.4-1.4l11 7.1a1.7 1.7 0 0 1 0 2.8l-11 7.1A1.6 1.6 0 0 1 7 19.1Z" />
+      </svg>}
+    </span>
+    <span className="oral-track-label">
+      {playing ? 'Parar' : label}
+      {signal && <span aria-hidden="true">{time(signal.duration)}</span>}
+    </span>
+    <Waveform signal={signal} progress={progress} />
+  </button>;
+}
+
 export function PitchComparison({ first, second, names }: {
   first?: Signal | undefined; second?: Signal | undefined; names: [string, string];
 }) {
@@ -92,26 +109,20 @@ export function AudioStudio({ src, listenOnly = false, onHeard }: {
   const muted = mine && mine.seconds < .12;
   return <div className="oral-studio">
     {src && <div className="oral-model">
-      <button className="oral-play" type="button" disabled={recording} onClick={() => play('model')}>
-        <span className="oral-play-icon"><RoleIcon name={playing ? 'stop' : 'listen'} /></span>
-        <span>{playing ? 'Parar' : listenOnly ? 'Ouvir' : 'Modelo'}</span>
-        <Waveform signal={reference} progress={playback?.track === 'model' ? playback.progress : 0} />
-      </button>
+      <PlayTrack label={listenOnly ? 'Ouvir' : 'Modelo'} playing={playing} disabled={recording} play={() => play('model')}
+        signal={reference} progress={playback?.track === 'model' ? playback.progress : 0} />
       <button type="button" className="oral-speed" aria-pressed={slow} disabled={recording} onClick={audio.toggleSpeed}
         aria-label={slow ? 'Voltar à velocidade normal' : 'Ouvir mais devagar'}>{slow ? '0,75×' : '1×'}</button>
     </div>}
     {!listenOnly && <>
       {takes.length > 0 && <div className="oral-mine">
-        <button type="button" className="oral-play" disabled={recording} onClick={() => play('latest')}>
-          <span className="oral-play-icon"><RoleIcon name={playback?.mode === 'latest' ? 'stop' : 'listen'} /></span>
-          {playback?.mode === 'latest' ? 'Parar' : 'Minha voz'}
-          <Waveform signal={mine} progress={playback?.track === 'latest' ? playback.progress : 0} />
-        </button>
+        <PlayTrack label="Minha voz" playing={playback?.mode === 'latest'} disabled={recording} play={() => play('latest')}
+          signal={mine} progress={playback?.track === 'latest' ? playback.progress : 0} />
         <button type="button" className="oral-text" disabled={recording} onClick={audio.clear}>Apagar</button>
       </div>}
       {mine && <p className="oral-measure" lang="es" role="status">{muted
         ? 'Casi no se detecta sonido. Acercate al micrófono y probá de nuevo.'
-        : <>Duración aproximada{reference ? ` · Modelo ${time(reference.seconds)}` : ''} · Tu voz {time(mine.seconds)}</>}</p>}
+        : <>Tiempo de voz aprox.{reference ? ` · Modelo ${time(reference.seconds)}` : ''} · Tu voz {time(mine.seconds)}</>}</p>}
       <PitchComparison first={reference} second={mine} names={['Modelo', 'Minha voz']} />
       <div className="oral-controls">
         {recording ? <RecordingActions audio={audio} /> : <>

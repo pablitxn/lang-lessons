@@ -1,0 +1,71 @@
+/* Keep the sheet in place while the workshop or a pronunciation drill loads. */
+.ll-sheet:has(.cc-root) {
+  --sheet-padding: clamp(18px, 3.4vw, 32px);
+  width: min(940px, 100vw - 48px);
+  height: 624px;
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  border-radius: 24px;
+  box-shadow: 0 20px 70px rgb(11 35 26 / .2);
+}
+.ll-sheet:has(.cc-root) .ll-sheet-heading {
+  container: conversation-heading / inline-size;
+  flex: none;
+  padding-block: 15px;
+}
+.ll-sheet:has(.cc-root) .ll-sheet-heading h3 {
+  flex: 1;
+  font: 610 clamp(1.48rem, 3.6vw, 1.94rem)/1.16 var(--font-reading);
+  letter-spacing: -.04em;
+  outline: none;
+  text-wrap: balance;
+}
+.ll-sheet:has(.cc-root) :is(.ll-sheet-close, .cc-back) {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0;
+}
+.ll-sheet:has(.cc-root) :is(.ll-sheet-close, .cc-back):hover {
+  background: color-mix(in srgb, var(--primary) 14%, var(--paper));
+  color: var(--primary);
+}
+.ll-sheet:has(.cc-root) .ll-sheet-body { padding: 0; min-height: 0; flex: 1; }
+.cc-root {
+  --cc-side: color-mix(in srgb, var(--surface) 54%, var(--paper));
+  --cc-tint: color-mix(in srgb, var(--primary) 9%, var(--paper));
+  --cc-gap: var(--sheet-padding);
+  container: conversations / inline-size;
+  min-height: 100%;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.cc-root, .cc-workshop, .cc-session { display: grid; grid-template-columns: minmax(0, 1fr); }
+:is(.cc-root, .cc-workshop) > :is(.loading-status, [role="alert"]) { padding: var(--cc-gap); min-height: 14rem; }
+@media (max-width: 720px), (max-height: 500px) {
+  .ll-sheet:has(.cc-root) {
+    margin: 0;
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .ll-sheet:has(.cc-root) .ll-sheet-heading { padding-block: calc(8px + env(safe-area-inset-top)) 8px; gap: 10px; }
+  .ll-sheet:has(.cc-root) .cc-back { margin-left: -6px; }
+  .ll-sheet:has(.cc-root) .ll-sheet-heading:has(.cc-back) h3 { font-size: clamp(1.16rem, 5.3vw, 1.44rem); }
+}
+@media (max-height: 500px) {
+  .ll-sheet:has(.cc-root) .ll-sheet-heading { padding-block: 3px; }
+  .ll-sheet:has(.cc-root) .ll-sheet-heading h3 { font-size: 1.35rem; }
+}
+@container conversation-heading (max-width: 17rem) {
+  .ll-sheet:has(.cc-root) .ll-sheet-heading > svg { display: none; }
+  .ll-sheet:has(.cc-root) .ll-sheet-heading h3 { font-size: min(1.48rem, (100cqw - 54px) / 6.7); }
+  .ll-sheet:has(.cc-root) .ll-sheet-heading:has(.cc-back) h3 { font-size: min(1.16rem, (100cqw - 104px) / 5.9); }
+}

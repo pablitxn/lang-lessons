@@ -23,7 +23,7 @@ export function measureSignal(samples: Float32Array, sampleRate: number) {
     const to = Math.ceil(levels.length * (i + 1) / 64);
     return peak < threshold ? 0 : Math.sqrt(Math.max(0, ...levels.slice(from, to)) / peak);
   });
-  return { seconds, bars, contour: seconds >= .12 ? intonation(samples, sampleRate) : [] };
+  return { duration: samples.length / sampleRate, seconds, bars, contour: seconds >= .12 ? intonation(samples, sampleRate) : [] };
 }
 
 export async function inspectSound(source: string | Blob, signal: AbortSignal) {

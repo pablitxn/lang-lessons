@@ -11,7 +11,7 @@ const files = fs.readdirSync(path.join(__dirname, '../public', folder));
 async function screen(page, label) {
   await page.evaluate(() => document.fonts.ready);
   const clipped = await page.evaluate(() => [document.documentElement,
-    ...document.querySelectorAll('.oral-launch, .oral-body, .oral-step, .oral-dialog[open], .oral-body button'),
+    ...document.querySelectorAll('.oral-launch, .oral-body, .oral-step, .ll-sheet[open], .ll-sheet-body, .oral-body button'),
   ].filter(node => node.clientWidth && node.scrollWidth > node.clientWidth + 1).map(node => node.className || node.tagName));
   assert.deepEqual(clipped, [], label);
   assert.equal(await page.locator('vite-error-overlay').count(), 0);
@@ -68,16 +68,25 @@ async function check(browser, origin, viewport, theme) {
   try {
     await page.goto(origin + '/#/');
     await settingsSettled(page, 'pt');
+    const conversations = button(page, 'Conversas');
     const launch = page.locator('.oral-launch');
-    await launch.waitFor();
+    await conversations.waitFor();
     assert.equal(await page.title(), 'Prática de português');
-    assert.ok(!requests.some(url => url.includes(folder) || url.includes('OralPractice')));
-    assert.ok(await launch.evaluate(node => node.getBoundingClientRect().bottom <= document.querySelector('.home-tools').getBoundingClientRect().top));
+    assert.equal(await launch.count(), 0, 'Pronunciation is inside Conversations only');
     await screen(page, 'catalog');
+    await conversations.click();
+    await launch.waitFor();
+    assert.ok(!requests.some(url => url.includes(folder) || url.includes('OralPractice') || url.includes('entrelinhas-pt')));
+    const level = page.locator('.cc-levels button').nth(1);
+    await level.click();
+    await screen(page, 'activities');
     await launch.click();
     const dialog = page.getByRole('dialog', { name: 'Entrelinhas' });
     const options = dialog.locator('.oral-answers button');
     await dialog.locator('.oral-wave').waitFor();
+    assert.equal(await page.locator('dialog[open]').count(), 1);
+    assert.match(await dialog.locator('.oral-steps [aria-current=step]').textContent(), /Ouvir/);
+    assert.match(await dialog.locator('.oral-track-label').innerText(), /\d+,\d s/);
     assert.equal(await dialog.getByText('Então, eu até queria ir,', { exact: false }).count(), 0);
     assert.equal(await options.count(), 0);
     assert.equal(await dialog.locator('select').evaluate(select => getComputedStyle(select).backgroundRepeat), 'no-repeat');
@@ -85,7 +94,9 @@ async function check(browser, origin, viewport, theme) {
     if (viewport.width === 320) {
       await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
       await screen(page, 'large-text');
-      assert.ok(await button(dialog, 'Fechar Entrelinhas').evaluate(el => el.getBoundingClientRect().right <= innerWidth));
+      assert.ok(await dialog.locator('.ll-sheet-heading h3').evaluate(node => node.clientHeight <= parseFloat(getComputedStyle(node).lineHeight) + 1));
+      assert.ok(await dialog.locator('.oral-steps li span').evaluateAll(nodes => nodes.every(node => node.scrollHeight <= node.clientHeight + 1)));
+      assert.ok(await button(dialog, 'Fechar conversas').evaluate(el => el.getBoundingClientRect().right <= innerWidth));
       await page.evaluate(() => document.documentElement.style.removeProperty('font-size'));
     }
     if (viewport.width === 390) {
@@ -100,6 +111,11 @@ async function check(browser, origin, viewport, theme) {
     await dialog.locator('.oral-feedback[data-hit=false] [lang=es]').waitFor();
     assert.equal(await button(dialog, 'Treinar pronúncia').count(), 0);
     await options.nth(1).click();
+    await screen(page, 'interpretation');
+    assert.ok(await button(dialog, 'Treinar pronúncia').evaluate(node => {
+      const { bottom } = node.closest('.ll-sheet-body').getBoundingClientRect();
+      return node.getBoundingClientRect().bottom <= bottom - 10;
+    }), 'The next step should stay visible after feedback appears');
     await button(dialog, 'Treinar pronúncia').click();
     await button(dialog, 'Trecho 1').click();
     await dialog.locator('.oral-cue', { hasText: 'então' }).waitFor();
@@ -236,6 +252,8 @@ async function check(browser, origin, viewport, theme) {
     }
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
+    await page.locator('.cc-root').waitFor({ state: 'detached' });
+    assert.equal(await conversations.evaluate(node => document.activeElement === node), true);
     if (viewport.width === 390) {
       await page.waitForFunction(() => window.oralTest.tracks.every(track => track.readyState === 'ended') && !window.oralTest.urls.size);
       const decoded = await page.evaluate(async ({ files, folder }) => {
@@ -254,6 +272,7 @@ async function check(browser, origin, viewport, theme) {
       assert.ok(decoded.every(time => time > .45 && time < 12));
     }
     await page.reload();
+    await conversations.click();
     await launch.click();
     await dialog.getByText('Para rever (1)').waitFor();
     await button(dialog, 'Sons parecidos').click();
@@ -278,7 +297,23 @@ async function check(browser, origin, viewport, theme) {
       await button(dialog, 'Voltar aos pares').click();
       assert.equal(await marks(), before);
     }
-    await button(dialog, 'Fechar Entrelinhas').click();
+    if (viewport.width === 390) {
+      await installInput(page);
+      await button(dialog, 'Pular para a pronúncia').click();
+      await page.evaluate(() => { window.oralTest.defer = true; });
+      await button(dialog, 'Gravar minha voz').click();
+      await page.waitForFunction(() => !!window.oralTest.grant);
+    }
+    await button(dialog, 'Voltar às atividades').click();
+    await launch.waitFor();
+    if (viewport.width === 390) {
+      await page.evaluate(() => window.oralTest.grant());
+      await page.waitForFunction(() => window.oralTest.tracks.length > 0 && window.oralTest.tracks.every(track => track.readyState === 'ended'));
+      assert.equal(await page.evaluate(() => window.oralTest.urls.size), 0);
+    }
+    assert.equal(await launch.evaluate(node => document.activeElement === node), true);
+    assert.equal(await page.locator('.oral-body').count(), 0);
+    await button(page, 'Fechar conversas').click();
     assert.deepEqual(state.entries, []);
     assert.deepEqual(requests.filter(url => url.startsWith('/api/realtime/')), []);
     assert.deepEqual([...state.transport.externalRequests, ...state.failures, ...errors], []);

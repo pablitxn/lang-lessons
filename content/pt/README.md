@@ -113,8 +113,9 @@ active session.
 
 ## Entrelinhas
 
-Open **Entrelinhas** from the Portuguese catalog. This self-study workshop
-loads on demand alongside the four session-backed lessons. It works without
+Open **Conversas** in the Portuguese catalog footer and choose **Entrelinhas**
+at any level. The back arrow returns to the same level. This self-study
+workshop loads only when selected. It works without
 a tutor or a device voice. The interface and dialogue are in Brazilian
 Portuguese. Explanations and articulation cues are in Spanish.
 

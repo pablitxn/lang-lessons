@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Icon } from '../../ui/Icon';
+import { RoleIcon } from '../situations/RoleControls';
 import type { Activity, Copy, Episode, Line } from '../../content/conversations/types';
 import type { ConversationAudio } from './useConversationAudio';
 
@@ -14,7 +14,7 @@ export function Speaker({ line, t, audio, id, local = false }: {
     <div><strong>{line[0]}</strong><p>{line[1]}</p></div>
     {audio.enabled && <button type="button" className="cc-audio" disabled={!!audio.capture}
       onClick={() => audio.play(id, [line], local)} aria-label={action + ' · ' + line[0]} aria-pressed={active}>
-      <Icon name={active ? 'close' : 'sounds'} size={21} />
+      <RoleIcon name={active ? 'stop' : 'listen'} />
     </button>}
   </div>;
 }
@@ -24,7 +24,7 @@ function Tape({ lines, t, audio }: { lines: Line[]; t: Copy; audio: Conversation
   return <div className="cc-tape">
     {audio.enabled && <button type="button" className="cc-action" disabled={!!audio.capture}
       onClick={() => audio.play('tape', lines)} aria-pressed={active}>
-      <Icon name={active ? 'close' : 'sounds'} size={21} />
+      <RoleIcon name={active ? 'stop' : 'listen'} />
       {active ? t('Stop', 'Arrêter', 'Parar') : t('Play dialogue', 'Écouter le dialogue', 'Ouvir diálogo')}
     </button>}
     <details open={!audio.enabled}>
@@ -65,7 +65,7 @@ function Minute({ t, audio }: { t: Copy; audio: ConversationAudio }) {
     </button>}
     {audio.canRecord && !audio.capture && !deadline &&
       <button className="cc-action" type="button" onClick={() => audio.begin({ onRecord: () => { recorded.current = true; start(); } })}>
-        <Icon name="voice" size={20} />{t('Record locally', 'Enregistrer ici', 'Gravar aqui')}
+        <RoleIcon name="mic" />{t('Record locally', 'Enregistrer ici', 'Gravar aqui')}
       </button>}
     {audio.recording && !audio.capture && <audio ref={audio.audio} controls src={audio.recording} onPlay={audio.stopReading} />}
     {!seconds && <span role="status">{t('Time’s up!', 'Temps écoulé !', 'Tempo esgotado!')}</span>}
@@ -76,7 +76,7 @@ export function ActivityExtras({ activity, scene, step, audio, t }: {
   activity: Activity; scene: Episode; step: number; audio: ConversationAudio; t: Copy;
 }) {
   return <>
-    {scene.photos && <Suspense fallback={null}><Photos photos={scene.photos} step={step} /></Suspense>}
+    {scene.photos && <Suspense fallback={null}><Photos key={step} photos={scene.photos} step={step} t={t} /></Suspense>}
     {scene.word && <div className="cc-words"><strong>{scene.word.word}</strong>
       {scene.word.forbidden.map(word => <s key={word}>{word}</s>)}
     </div>}
@@ -98,6 +98,6 @@ export function CaptureControls({ t, audio, onText, direct, remaining }: {
   </div>;
   if (!audio.canDictate) return null;
   return <button type="button" className="cc-action" disabled={remaining < 1} onClick={() => audio.begin({ onText, remaining })}>
-    <Icon name="voice" size={21} />{direct ? t('Speak & send', 'Parler et envoyer', 'Falar e enviar') : t('Dictate', 'Dicter', 'Ditar')}
+    <RoleIcon name="mic" />{direct ? t('Speak & send', 'Parler et envoyer', 'Falar e enviar') : t('Dictate', 'Dicter', 'Ditar')}
   </button>;
 }

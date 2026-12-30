@@ -6,6 +6,12 @@ No account migration is needed. The workshop loads on demand. Only the
 story activity imports the English photograph ledger. All three courses use
 the same reviewed scene photos and Spanish nonvisual descriptions.
 
+The activity index, practice and review share one dialog. Going back
+discards the open attempt, keeps the selected level and restores focus to
+the activity. Closing the dialog returns focus to the catalog. In Portuguese,
+each level also links to [Entrelinhas](../content/pt/README.md#entrelinhas).
+It loads its drills and local audio on selection and keeps its own progress.
+
 ## Curriculum
 
 [Course assembly](../src/content/conversations/index.ts) joins three typed
@@ -16,7 +22,9 @@ and Spanish reflection. Choose stable, unique episode IDs within each
 course. Add spoken numbers as words so the Live caption check can compare
 them with the authorized script.
 
-- A story highlights one of three ledger photos per turn. Both listening
+- A story highlights one of three ledger photos per turn. Select a photo
+  to see the uncropped image. Select it again or advance to the next turn
+  to restore the three photos. Both listening
   dialogues can play in sequence with their transcripts hidden.
 - A forbidden-word round matches complete, accent-insensitive tokens.
   Two distinct clue groups let the guided partner guess. The vocabulary
@@ -95,3 +103,5 @@ the guided paths, mock provider and speech boundaries, and browser media
 recording with synthetic input. Set `EVIDENCE_DIR` to an external directory
 to capture screenshots. Add `FULL_MINUTE=1` to check the recorder's automatic
 stop in real time. No live model or physical microphone is required.
+`node scripts/smoke-entrelinhas.cjs 5174` checks the Portuguese navigation,
+on-demand audio, playback, recording and cleanup when leaving a drill.
