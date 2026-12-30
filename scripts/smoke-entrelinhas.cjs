@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { chromium } = require('playwright');
+const { chromium, webkit } = require('playwright');
 const { installLanguageSessions, settingsSettled } = require('./smoke-french.cjs');
 
 const button = (scope, name) => scope.getByRole('button', { name, exact: true });
@@ -38,7 +38,9 @@ async function installInput(page) {
     URL.createObjectURL = blob => { const url = create(blob); test.urls.add(url); return url; };
     const revoke = URL.revokeObjectURL;
     URL.revokeObjectURL = url => { test.urls.delete(url); return revoke(url); };
-    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => {
+    // Keep the synthetic input on the navigator for the entire test, even if WebKit
+    // recreates the native MediaDevices wrapper between recording attempts.
+    Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => {
       if (test.deny) throw new DOMException('Denied', 'NotAllowedError');
       if (test.defer) await new Promise(resolve => { test.grant = resolve; });
       await ac.resume();
@@ -49,7 +51,7 @@ async function installInput(page) {
       source.start();
       test.tracks.push(...output.stream.getTracks());
       return output.stream;
-    } });
+    } } });
   });
 }
 
@@ -169,9 +171,25 @@ async function check(browser, origin, viewport, theme) {
       await button(dialog, 'Voltar à comparação').click();
       await button(dialog, 'Apagar as duas').click();
       assert.equal(await page.evaluate(() => window.oralTest.urls.size), 0);
+      // The preferred encoder can fail even after a positive type probe.
+      await page.evaluate(() => {
+        const Recorder = window.MediaRecorder;
+        window.oralTest.formats = [];
+        window.MediaRecorder = class extends Recorder {
+          static isTypeSupported() { return true; }
+          constructor(stream, options) {
+            window.oralTest.formats.push(options?.mimeType ?? 'default');
+            if (options?.mimeType) throw new DOMException('Unavailable encoder', 'NotSupportedError');
+            super(stream);
+          }
+        };
+        window.oralTest.restoreRecorder = () => { window.MediaRecorder = Recorder; };
+      });
       await button(dialog, 'Gravar tom A').click();
       await button(dialog, 'Parar gravação').waitFor();
+      assert.deepEqual(await page.evaluate(() => window.oralTest.formats), ['audio/webm;codecs=opus', 'default']);
       await page.evaluate(() => {
+        window.oralTest.restoreRecorder();
         Object.defineProperty(document, 'hidden', { value: true, configurable: true });
         document.dispatchEvent(new Event('visibilitychange'));
         delete document.hidden;
@@ -264,7 +282,7 @@ async function check(browser, origin, viewport, theme) {
     assert.deepEqual(state.entries, []);
     assert.deepEqual(requests.filter(url => url.startsWith('/api/realtime/')), []);
     assert.deepEqual([...state.transport.externalRequests, ...state.failures, ...errors], []);
-    console.log(JSON.stringify({ origin, viewport, theme, status: 'passed', media: viewport.width === 390 ? '72 local clips; synthetic input; browser recording and cleanup' : 'local playback' }));
+    console.log(JSON.stringify({ origin, engine: browser.browserType().name(), viewport, theme, status: 'passed', media: viewport.width === 390 ? '72 local clips; synthetic input; browser recording and cleanup' : 'local playback' }));
   } catch (error) {
     console.error(errors, state.failures, (await page.locator('body').innerText()).slice(-900));
     throw error;
@@ -272,7 +290,8 @@ async function check(browser, origin, viewport, theme) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium', headless: true });
+  const browser = process.env.VOICE_BROWSER_ENGINE === 'webkit' ? await webkit.launch({ headless: true })
+    : await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium', headless: true });
   try {
     for (const port of process.argv.slice(2).length ? process.argv.slice(2) : ['5174']) {
       assert.match(port, /^\d{4,5}$/);

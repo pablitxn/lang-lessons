@@ -119,6 +119,7 @@ export function useOralAudio(model: string | undefined, heard?: () => void) {
       setError('Não foi possível gravar. Confira o microfone e a permissão ou pratique em voz alta sem gravar.');
     };
     try {
+      // Some WebKit builds play their default fragmented MP4 but cannot decode it for pitch analysis.
       capture.current = recordReply({
         ready: () => setPhase('recording'), fail,
         received(blob) {
@@ -129,7 +130,7 @@ export function useOralAudio(model: string | undefined, heard?: () => void) {
           clips.current = [clip, ...clips.current.slice(0, 1)];
           setTakes(clips.current);
         },
-      }, 'pt');
+      }, 'pt', 'audio/webm;codecs=opus');
     } catch { fail(); }
   }
   function finish() {

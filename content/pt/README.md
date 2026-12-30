@@ -179,7 +179,10 @@ The [Praat manual](https://www.fon.hum.uva.nl/praat/manual/pitch_analysis_by_fil
 provides background on filtering for intonation. This implementation is an
 approximate visual aid. It can miss noisy, unvoiced, very high or very low
 segments. The two traces use independent time scales without word alignment.
-Playback remains available when decoding for visualization fails.
+For workshop recordings, prefer WebM with Opus when the browser supports
+recording and playback. In the mobile WebKit fixture, the default MP4 plays
+but fails Web Audio decoding. Unsupported encoders fall back to the browser
+default. Playback remains available when decoding for visualization fails.
 The workshop never certifies pronunciation or grades an accent.
 
 ## Voice and editorial scope
@@ -227,7 +230,8 @@ Run `npm run check` and the [browser helpers](../../README.md#browser-verificati
 `node scripts/smoke-portuguese.cjs 5174 4174` exercises both builds with
 simulated account, writing, media and tutor transport. Run
 `node scripts/smoke-entrelinhas.cjs 5174 4174` for the workshop. It decodes
-the MP3s and exercises MediaRecorder with a synthetic browser stream.
+the MP3s and exercises MediaRecorder with a synthetic browser stream. Set
+`VOICE_BROWSER_ENGINE=webkit` to run the same checks with Playwright WebKit.
 The voice preferences and read-aloud helpers cover other playback separately.
 Database integration uses `P2_DISPOSABLE_DATABASE_URL` against an isolated test database. Browser
 rendering, persistence, real-device recording and paid provider quality

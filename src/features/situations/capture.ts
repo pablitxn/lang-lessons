@@ -92,8 +92,17 @@ export function dictate(Engine: DictationConstructor, events: CaptureEvents & {
   return { stop, cancel: cleanup };
 }
 
+function createRecorder(input: MediaStream, preferredType?: string) {
+  if (preferredType && MediaRecorder.isTypeSupported?.(preferredType) && new Audio().canPlayType(preferredType)) {
+    try { return new MediaRecorder(input, { mimeType: preferredType }); }
+    catch { /* The encoder may reject a supported type for this specific stream. */ }
+  }
+  return new MediaRecorder(input);
+}
+
 /** A local alternative to dictation. A late permission grant still owns tracks to release. */
-export function recordReply(events: CaptureEvents & { received(blob: Blob): void }, language: SituationLanguage = 'fr'): Capture {
+export function recordReply(events: CaptureEvents & { received(blob: Blob): void },
+  language: SituationLanguage = 'fr', preferredType?: string): Capture {
   const { denied, unavailable, noSpeech, timeout } = language === 'pt' ? portuguese : french;
   let stream: MediaStream | undefined;
   let recorder: MediaRecorder | undefined;
@@ -122,7 +131,7 @@ export function recordReply(events: CaptureEvents & { received(blob: Blob): void
   void navigator.mediaDevices.getUserMedia({ audio: true, video: false }).then(input => {
     stream = input;
     if (!active) { release(); return; }
-    const source = new MediaRecorder(stream);
+    const source = createRecorder(stream, preferredType);
     recorder = source;
     // Chrome can return just the WebM header if stopped before the encoder starts.
     source.onstart = () => { if (active && source.state === 'recording') events.ready(); };
