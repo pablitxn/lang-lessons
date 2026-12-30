@@ -284,6 +284,7 @@
   .sentence-card-words { color: var(--print); font-size: min(15.6cqw, 19cqh); gap: .07em; }
   .sentence-card-words:lang(fr) { font-size: min(12cqw, 16cqh); }
   .sentence-card-words span { padding: .44em .72em .54em; border-radius: 50% 50% 50% .12em; transform: translateX(-16%) rotate(-9deg); }
+  .sentence-card-words:lang(pt) span { padding-inline: .5em; }
   .sentence-card-words span:nth-child(2) { border-radius: 50% 50% .12em; transform: translateX(16%) rotate(7deg); color: inherit; background: var(--paper-slip); }
   .sentence-card-words svg { right: -.42em; top: -.22em; }
   .lesson-card-copy {

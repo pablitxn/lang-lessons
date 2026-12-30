@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { SpanStatusCode } from '@opentelemetry/api';
-import { InMemorySpanExporter } from '@opentelemetry/sdk-trace-base';
+import { InMemorySpanExporter } from '@opentelemetry/sdk-trace';
 import { PhoenixTelemetry } from '../server/telemetry';
 import { LIVE_MODEL } from '../src/foundation/live-model';
 import { parseTelemetryReport, type ConnectionReport, type PlaybackReport } from '../src/voice/telemetry-schema';

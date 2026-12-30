@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { createServer } from 'node:http';
-import { InMemorySpanExporter } from '@opentelemetry/sdk-trace-base';
+import { InMemorySpanExporter } from '@opentelemetry/sdk-trace';
 import { PhoenixTelemetry, readPhoenixConfig } from '../server/telemetry';
 import { createRealtimeServer, readBrokerConfig } from '../server/realtime';
 import { createRealtimeVoiceAdapter } from '../src/voice/realtime';

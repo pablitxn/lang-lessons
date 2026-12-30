@@ -156,7 +156,7 @@ internal links, formula text, photograph hashes and language coverage.
 
 ## Local development
 
-Requires Node >=22.12, npm and Python 3.10+. From this repository's root, install
+Requires Node >=22.15, npm and Python 3.10+. From this repository's root, install
 exact dependencies and start the frontend plus the local voice broker:
 
 ```sh
