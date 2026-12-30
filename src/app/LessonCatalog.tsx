@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { languageTags, type LearningLanguage, type LessonMode } from '../contracts';
 import { Icon } from '../ui/Icon';
+import { ConversationButton } from '../features/conversations/ConversationButton';
 import { PracticeButton } from '../features/oral-practice/PracticeButton';
 import { PaperPlane } from '../ui/PaperPlane';
 import { useLessonIntent } from './use-lesson-intent';
@@ -122,6 +123,7 @@ export function LessonCatalog({ language, name, userId, preferredMode, onPrepare
         {progress ?? <p>{pt ? 'Nenhum progresso salvo por enquanto.' : french ? 'Aucun progrès enregistré pour le moment.' : 'No saved progress is available here yet.'}</p>}
         <VerbOverview language={language} onFilter={setFilter} />
       </LessonDialog>
+      <ConversationButton language={language} userId={userId} />
       <ResourceDialog language={language} filter={filter} onClose={() => setFilter(undefined)} />
     </nav>
   </section>;

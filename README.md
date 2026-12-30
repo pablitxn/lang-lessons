@@ -2,13 +2,14 @@
 
 Lang Lessons teaches English, French and Brazilian Portuguese to Spanish speakers.
 All courses have picture-based verb practice, visible-word verb practice and
-sentence translation. French and Portuguese also offer guided conversations
+sentence translation. All three have [conversation practice](#conversation-practice)
+at intermediate, advanced and very advanced levels. French and Portuguese also offer guided conversations
 in **Situations** and **Situações**.
 Authenticated students see lesson cards. Selecting a lesson opens written practice
 without starting audio. The tutor starts only after an explicit Start action. The lesson keeps compact
 mute and pause/resume controls; failures collapse into a red header badge that
 opens the message and controls. Your avatar opens Preferences.
-Progress and Resources open modal dialogs from the fixed home footer.
+Progress, Conversations and Resources open modal dialogs from the fixed home footer.
 Inside a lesson, select another tab to switch directly.
 All lessons returns to the previous catalog position. Both routes save the
 current draft and ask for confirmation if a tutor call is connected.
@@ -67,6 +68,42 @@ the full table at the end of the verb index. Open
 Choosing “Not rated” clears a level. Ratings are private to the student
 account and independent of lesson scoring. The account database needs the
 `2026-12-27-verb-levels` migration. See [Verb practice](docs/verbs.md).
+
+## Conversation practice
+
+Open **Conversations** (English or French) or **Conversas** (Brazilian
+Portuguese) in the catalog footer. Choose a level and an activity, then
+use the topic selector or the dice to try a different scene. There are 30
+topics per course. The CEFR ranges and durations are suggestions.
+
+| Level | Activities |
+| --- | --- |
+| Intermediate | Tell a story from three reviewed photographs, reconstruct a conversation, describe a place without forbidden words, speak for a minute |
+| Advanced | Defend both sides, change register four times, question witnesses, negotiate under constraints |
+| Very advanced | Join a dinner conversation, give a podcast interview, interpret subtext, improvise through a plot twist |
+
+Guided play uses authored prompts. Type or dictate a reply, then submit it.
+Browser dictation may process audio online. **Voice mode** in the highest
+level plays the opening and subsequent replies with available local voices.
+**Speak & send** starts one dictation and submits the final text immediately.
+Turn voice mode off to edit a dictation before sending. The one-minute
+recorder keeps audio on the device until the activity closes or resets.
+These activities do not grade pronunciation.
+
+**Improvise with AI** is optional on stories, debates, mysteries, negotiations
+and the four very advanced activities. Each **Send to AI** or direct spoken
+submission in that mode sends the current exchange as text to OpenAI.
+**Ask for AI feedback** separately sends the exchange for review. Both
+require authorized practice access, enabled paid services and a configured
+server key. They can incur charges. Script playback can also incur charges
+when OpenAI voices are selected. Improvised lines use device voices. A
+failed request keeps the reply editable and offers guided practice.
+
+In review, compare wording, retry a turn or mark the topic for later.
+The device stores only per-account, per-course marks and an optional shared
+topic and character. **Forget shared topic** removes the callback. Closing
+the dialog discards the exchange. See [conversation design](docs/conversations.md)
+for the storage, audio and coaching boundaries.
 
 ## Guided conversations
 
@@ -142,8 +179,8 @@ compact verb-tense selector, checked locally against the construction actually
 written. Changing the draft resets that selection. Both steps remain available
 during the same voice call. Written checks do not complete
 the separate oral requirements. For verbs, write the requested forms and speak the meaning,
-pronunciations and original sentences. The catalog contains Progress and
-Resources. Opening Preferences preserves the current exercise.
+pronunciations and original sentences. The catalog contains Progress,
+Conversations and Resources. Opening Preferences preserves the current exercise.
 Sentence practice accepts translation before explanation and waits for **Next
 exercise**. The hang-up button releases the microphone and connection; starting
 another call keeps the same exercise. **All lessons** ends the call and returns home.
@@ -358,6 +395,7 @@ Then run the existing helpers (omit port 4174 if preview is not running):
 
 ```sh
 npm run test:browser -- 5174 4174
+node scripts/smoke-conversations.cjs 5174
 node scripts/smoke-resources.cjs 5174
 node scripts/smoke-french.cjs 5174
 node scripts/smoke-portuguese.cjs 5174 4174

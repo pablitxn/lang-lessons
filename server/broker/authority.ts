@@ -13,6 +13,7 @@ export interface BrokerBinding { readonly identity: AuthenticatedIdentity; reado
 export interface BrokerAuthority {
   authenticate(request: IncomingMessage): Promise<AuthenticatedIdentity>;
   authorizeReading?(identity: AuthenticatedIdentity): Promise<void>;
+  authorizeConversation?(identity: AuthenticatedIdentity): Promise<void>;
   authorizeSituationSpeech?(identity: AuthenticatedIdentity, sessionId: string, language: SituationLanguage): Promise<void>;
   authorizeSentenceHint?(identity: AuthenticatedIdentity, sessionId: string, language: LearningLanguage): Promise<void>;
   authorizeVerbWriting?(identity: AuthenticatedIdentity, exercise: ExerciseIdentity, language: LearningLanguage): Promise<void>;
@@ -58,6 +59,13 @@ export function createBrokerAuthority(options: {
       if (!result.rowCount) throw new RepositoryError('conflict');
     });
   }
+  // Both catalog activities require student access and an idle call transport.
+  async function authorizeCatalogPractice(identity: AuthenticatedIdentity) {
+    await transaction(pool, async client => {
+      await authorize(client, identity, access, 'practice:own');
+      await requireNoOutstandingCall(client, identity.userId);
+    });
+  }
   return {
     async authenticate(request) {
       if (request.headers['sec-fetch-site'] === 'cross-site' || request.method !== 'GET' && request.headers.origin !== options.origin) throw new RepositoryError('forbidden');
@@ -67,13 +75,8 @@ export function createBrokerAuthority(options: {
       await transaction(pool, async client => { await authorize(client, identity, access, 'practice:own'); });
       return identity;
     },
-    async authorizeReading(identity) {
-      // The course library and voice samples are available before entering a lesson.
-      await transaction(pool, async client => {
-        await authorize(client, identity, access, 'practice:own');
-        await requireNoOutstandingCall(client, identity.userId);
-      });
-    },
+    authorizeReading: authorizeCatalogPractice,
+    authorizeConversation: authorizeCatalogPractice,
     async authorizeSituationSpeech(identity, sessionId, language) {
       requireId(sessionId);
       await transaction(pool, async client => {

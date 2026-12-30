@@ -42,7 +42,8 @@ export function createReadAloud(host: () => SpeechHost = () => window, live = cr
     previous.release();
     notify();
   }
-  function toggle(owner: string, value: string, language: ReadingLanguage, speed: ReadingSpeed, voice: ReadingVoice = 'device') {
+  function toggle(owner: string, value: string, language: ReadingLanguage, speed: ReadingSpeed, voice: ReadingVoice = 'device',
+    part?: { index: number; onEnd(): void }) {
     const stopping = current?.owner === owner && (current.status === 'loading' || current.status === 'playing');
     stop();
     // Keep dictionary and learner text plain even on engines that accept speech markup.
@@ -83,7 +84,15 @@ export function createReadAloud(host: () => SpeechHost = () => window, live = cr
       try {
         const voices = engine.getVoices();
         if (!voices.length) return; // A cold browser can populate its voice list asynchronously.
-        const voice = readingVoice(voices, language);
+        // Cast distinct local voices when available, retaining the same language and privacy filters.
+        let candidates = voices;
+        let voice = readingVoice(candidates, language);
+        for (let i = 0; i < (part?.index ?? 0) && voice; i++) {
+          const selected = voice;
+          candidates = candidates.filter(item => item !== selected);
+          voice = readingVoice(candidates, language);
+        }
+        voice ??= readingVoice(voices, language);
         if (!voice) return fail('no-voice');
         engine.removeEventListener('voiceschanged', start);
         clearTimeout(timer);
@@ -103,6 +112,7 @@ export function createReadAloud(host: () => SpeechHost = () => window, live = cr
           if (current !== request) return;
           utterance = undefined;
           stop(owner);
+          part?.onEnd();
         };
         utterance.onerror = () => fail('failed');
         timer = setTimeout(() => fail('failed'), 8000);
@@ -116,7 +126,11 @@ export function createReadAloud(host: () => SpeechHost = () => window, live = cr
         if (current !== request) return;
         request.status = 'playing';
         notify();
-      }).then(() => { if (current === request) stop(owner); }, () => fail('failed'));
+      }).then(() => {
+        if (current !== request) return;
+        stop(owner);
+        part?.onEnd();
+      }, () => fail('failed'));
       return;
     }
     try {

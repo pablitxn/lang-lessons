@@ -1,4 +1,5 @@
-import { replyLimit, type SituationLanguage } from '../../content/situation-choices';
+import { replyLimit } from '../../content/situation-choices';
+import type { LearningLanguage } from '../../contracts';
 
 // The Web Speech API is optional and still prefixed on some browsers.
 interface Dictation {
@@ -33,6 +34,12 @@ const portuguese = {
   noSpeech: 'Não ouvi nada. Aproxime-se do microfone e tente novamente.',
   timeout: 'O microfone não iniciou. Confira as permissões e tente de novo.',
 };
+const english = {
+  denied: 'Microphone access denied. Allow access in your browser or type your reply.',
+  unavailable: 'Microphone unavailable. Check your device or type your reply.',
+  noSpeech: 'No speech detected. Move closer and try again.',
+  timeout: 'The microphone did not start. Check permissions and try again.',
+};
 const french = {
   denied: 'Accès au micro refusé. Autorise le micro dans ton navigateur ou réponds par écrit.',
   unavailable: 'Micro indisponible. Vérifie ton appareil ou réponds par écrit.',
@@ -43,8 +50,8 @@ const maxTime = 30_000;
 
 export function dictate(Engine: DictationConstructor, events: CaptureEvents & {
   interim(text: string): void; received(text: string): void;
-}, language: SituationLanguage = 'fr'): Capture {
-  const { denied, unavailable, noSpeech, timeout } = language === 'pt' ? portuguese : french;
+}, language: LearningLanguage = 'fr', limit = replyLimit): Capture {
+  const { denied, unavailable, noSpeech, timeout } = { en: english, fr: french, pt: portuguese }[language];
   const recognition = new Engine();
   let active = true;
   let timer = window.setTimeout(() => fail(timeout), maxTime);
@@ -61,7 +68,7 @@ export function dictate(Engine: DictationConstructor, events: CaptureEvents & {
     timer = window.setTimeout(() => fail(noSpeech), 3500);
     try { recognition.stop(); } catch { fail(noSpeech); }
   }
-  recognition.lang = language === 'pt' ? 'pt-BR' : 'fr-FR';
+  recognition.lang = { en: 'en-US', pt: 'pt-BR', fr: 'fr-FR' }[language];
   recognition.continuous = false;
   recognition.interimResults = true;
   recognition.onstart = () => {
@@ -76,7 +83,7 @@ export function dictate(Engine: DictationConstructor, events: CaptureEvents & {
     const raw = result?.[0]?.transcript;
     if (typeof raw !== 'string' || !raw.trim()) return;
     const text = raw.trim();
-    if (text.length > replyLimit) return fail(language === 'pt' ? 'A resposta é longa demais. Tente uma frase mais curta.' : 'La réponse est trop longue. Essaie une phrase plus courte.');
+    if (text.length > limit) return fail(language === 'en' ? 'Reply too long. Try a shorter sentence.' : language === 'pt' ? 'A resposta é longa demais. Tente uma frase mais curta.' : 'La réponse est trop longue. Essaie une phrase plus courte.');
     if (result?.isFinal !== true) { events.interim(text); return; }
     cleanup();
     events.received(text);
@@ -84,6 +91,7 @@ export function dictate(Engine: DictationConstructor, events: CaptureEvents & {
   recognition.onerror = event => {
     const reason = event.error;
     fail(reason === 'not-allowed' ? denied : reason === 'audio-capture' ? unavailable : reason === 'no-speech' ? noSpeech
+      : language === 'en' ? 'Dictation unavailable. Type your reply instead.'
       : language === 'pt' ? 'Ditado indisponível. Grave a resposta neste dispositivo ou responda por escrito.'
       : 'La dictée est indisponible. Tu peux t’enregistrer sur cet appareil ou écrire ta réponse.');
   };
@@ -102,8 +110,8 @@ function createRecorder(input: MediaStream, preferredType?: string) {
 
 /** A local alternative to dictation. A late permission grant still owns tracks to release. */
 export function recordReply(events: CaptureEvents & { received(blob: Blob): void },
-  language: SituationLanguage = 'fr', preferredType?: string): Capture {
-  const { denied, unavailable, noSpeech, timeout } = language === 'pt' ? portuguese : french;
+  language: LearningLanguage = 'fr', preferredType?: string, duration: 30 | 60 = 30): Capture {
+  const { denied, unavailable, noSpeech, timeout } = { en: english, fr: french, pt: portuguese }[language];
   let stream: MediaStream | undefined;
   let recorder: MediaRecorder | undefined;
   let active = true;
@@ -134,7 +142,12 @@ export function recordReply(events: CaptureEvents & { received(blob: Blob): void
     const source = createRecorder(stream, preferredType);
     recorder = source;
     // Chrome can return just the WebM header if stopped before the encoder starts.
-    source.onstart = () => { if (active && source.state === 'recording') events.ready(); };
+    source.onstart = () => {
+      if (!active || source.state !== 'recording') return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(stop, duration * 1000);
+      events.ready();
+    };
     source.ondataavailable = event => { if (active && event.data.size) chunks.push(event.data); };
     source.onerror = () => fail(unavailable);
     source.onstop = () => {
@@ -145,8 +158,6 @@ export function recordReply(events: CaptureEvents & { received(blob: Blob): void
       events.received(blob);
     };
     source.start();
-    window.clearTimeout(timer);
-    timer = window.setTimeout(stop, maxTime);
   }).catch(error => fail(error?.name === 'NotAllowedError' ? denied : unavailable));
   return { stop, cancel: cleanup };
 }

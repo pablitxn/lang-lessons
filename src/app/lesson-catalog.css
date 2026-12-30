@@ -212,7 +212,7 @@
   inset: auto 0 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 190px));
+  grid-template-columns: minmax(0, 176px) minmax(0, 205px) minmax(0, 176px);
   justify-content: center;
   align-items: center;
   min-height: calc(var(--tools-height) + env(safe-area-inset-bottom));
@@ -298,7 +298,8 @@
   .lesson-card-copy .eyebrow, .lesson-card-start > span:first-child { display: none; }
   .lesson-card-start { grid-area: 1 / 2 / 3; align-self: center; margin: 0; padding: 0; border: 0; }
   .card-arrow { width: 34px; border: 1px solid currentColor; color: var(--ink); background: color-mix(in srgb, var(--paper) 85%, transparent); }
-  .home-tools .ll-tool-button { flex-direction: column; gap: 4px; font-weight: 550; font-size: .8125rem; }
+  .home-tools.ll-mobile { grid-template-columns: 1fr 1.28fr 1fr; }
+  .home-tools .ll-tool-button { padding-inline: 2px; flex-direction: column; gap: 4px; font-weight: 550; font-size: .8125rem; }
   .home-tools .ll-tool-icon, .home-tools .ll-tool-icon svg { width: 27px; height: 27px; color: var(--ink); }
   .home-tools.ll-mobile { background: var(--background); }
 }

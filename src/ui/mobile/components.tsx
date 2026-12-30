@@ -127,7 +127,7 @@ export interface LessonDialogProps {
   children: ReactNode;
   onHoldChange: (id: string, held: boolean) => void;
   controls?: ReactNode;
-  triggerIcon?: 'progress' | 'reference';
+  triggerIcon?: 'progress' | 'reference' | 'voice';
   triggerText?: string;
 }
 
