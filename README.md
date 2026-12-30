@@ -557,8 +557,22 @@ these values in Vite variables. The JSON contains `origin`, `login` and
 }
 ```
 
-Run `npm ci`, `npm run db:migrate` with that configuration, then `npm run build`.
-Migration is explicit and checksum-checked; startup does not migrate automatically.
+Run `npm ci`, apply migrations with `npm run db:migrate`, then run `npm run build`.
+Migration is explicit and checksum-checked. Startup never applies migrations.
+For managed PostgreSQL, supply both processes with the same absolute path in
+`LEARNING_DATABASE_CA_FILE` and the login role name in `LEARNING_RUNTIME_ROLE`.
+Use separate, server-only `LEARNING_DATABASE_URL` values without query options.
+The host must match the certificate. Only loopback development can omit both
+settings and use a plain connection.
+
+* Give the migration job the database owner URL and no authentication signing key.
+  Provision the runtime login with CONNECT, no memberships, and no database
+  CREATE, TEMPORARY or schema CREATE privileges. Revoke inherited PUBLIC rights
+  in the dedicated database first. The migration transaction reconciles explicit
+  table grants after verifying all checksums, including on an up-to-date database.
+* Give the web service the runtime URL and signing key. The runtime can read the
+  version registry and cannot write it. Review `server/data/runtime-access.ts`
+  for each new table or change in query behavior.
 Bootstrap the first administrator with the operator-only command
 `node --import tsx scripts/bootstrap-admin.ts --confirm-initial-administrator`.
 Supply a JSON object containing `email` and `password` on standard input from a
@@ -577,7 +591,12 @@ out existing sessions; users then log in normally. Configure hosting to serve
 it, and keep request bodies out of proxy/analytics logs. No public signup exists. Login and password redemption share a per-process cap of
 eight concurrent requests; excess work receives HTTP 429 rather than opening
 unbounded database lock connections. Configure the database connection budget for
-the number of application processes.
+the number of application processes. The login window is shared across workers
+for one normalized email address, including unknown addresses. Each admitted
+request counts toward `login.rateLimitMax`. After `login.rateLimitWindow` seconds
+without an admitted request the counter expires. Rejected requests do not extend
+the window. Counters use a keyed digest and do not store the submitted address.
+Keep an independent aggregate traffic limit at the ingress.
 Students explicitly select their own IANA timezone before daily grouping is available.
 Do not substitute the professor's or server's timezone.
 

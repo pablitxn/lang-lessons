@@ -1,5 +1,6 @@
 import { isIP } from 'node:net';
 import { withCredentialLock } from './credential-lock';
+import { admitSignIn } from './sign-in-limit';
 import { betterAuth } from 'better-auth';
 import type { BetterAuthOptions } from 'better-auth';
 import type { Pool } from 'pg';
@@ -29,7 +30,8 @@ export function authOptions(config: AuthConfiguration): BetterAuthOptions {
     policy.maxPasswordLength, policy.rateLimitWindow, policy.rateLimitMax]) {
     if (!Number.isSafeInteger(value) || value < 1) throw new RepositoryError('invalid-input');
   }
-  if (policy.maxPasswordLength < policy.minPasswordLength || typeof policy.allowRememberMe !== 'boolean' || typeof policy.refreshSessions !== 'boolean') throw new RepositoryError('invalid-input');
+  if (policy.maxPasswordLength < policy.minPasswordLength || typeof policy.allowRememberMe !== 'boolean' || typeof policy.refreshSessions !== 'boolean'
+    || !Number.isSafeInteger(policy.rateLimitWindow * 1000) || policy.rateLimitMax > 2_147_483_647) throw new RepositoryError('invalid-input');
   return {
     database: pool, baseURL: origin, secret,
     trustedOrigins: [origin],
@@ -37,7 +39,9 @@ export function authOptions(config: AuthConfiguration): BetterAuthOptions {
     session: { expiresIn: policy.sessionExpiresIn, updateAge: policy.sessionUpdateAge, freshAge: policy.sessionFreshAge,
       disableSessionRefresh: !policy.refreshSessions, cookieCache: { enabled: false } },
     rateLimit: { enabled: true, storage: 'database', window: policy.rateLimitWindow, max: policy.rateLimitMax,
-      customRules: { '/sign-in/email': { window: policy.rateLimitWindow, max: policy.rateLimitMax } } },
+      // The wrapper admits sign-ins by account before reaching Better Auth.
+      // A second socket bucket would throttle every student behind the proxy.
+      customRules: { '/sign-in/email': false } },
     advanced: { ipAddress: { ipAddressHeaders: ['x-p2-client-ip'] }, useSecureCookies: url.protocol === 'https:', defaultCookieAttributes: { httpOnly: true, sameSite: 'lax', secure: url.protocol === 'https:' } },
     databaseHooks: { session: { create: { before: async session => {
       const { rows } = await pool.query<{ disabled: boolean; issued_at: Date }>('SELECT disabled,clock_timestamp() AS issued_at FROM learning_users WHERE id=$1', [session.userId]);
@@ -89,6 +93,14 @@ export function createAuthAdapter(config: AuthConfiguration) {
           || typeof input.email !== 'string' || typeof input.password !== 'string'
           || (input.rememberMe !== undefined && typeof input.rememberMe !== 'boolean')
           || (!config.policy.allowRememberMe && input.rememberMe === true)) return new Response(null, { status: 400 });
+        const email = input.email.trim().toLowerCase();
+        if (!email || email.length > 254) return new Response(null, { status: 400 });
+        if (!await admitSignIn(config, email)) {
+          return Response.json({ ok: false }, { status: 429, headers: {
+            'cache-control': 'no-store', 'retry-after': String(config.policy.rateLimitWindow),
+          } });
+        }
+        input.email = email;
         if (!config.policy.allowRememberMe) input.rememberMe = false;
       } else if (Object.keys(input).length) return new Response(null, { status: 400 });
       const forwardedHeaders = new Headers(request.headers); forwardedHeaders.set('x-p2-client-ip', clientAddress);
