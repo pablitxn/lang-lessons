@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { languageTags, type LearningLanguage, type LessonMode } from '../contracts';
 import { Icon } from '../ui/Icon';
+import { PracticeButton } from '../features/oral-practice/PracticeButton';
 import { PaperPlane } from '../ui/PaperPlane';
 import { useLessonIntent } from './use-lesson-intent';
 import { VerbOverview } from '../features/verbs/VerbLevels';
@@ -63,10 +64,11 @@ function Welcome({ name, language }: { name: string | null | undefined; language
   </div>;
 }
 
-export function LessonCatalog({ language, name, preferredMode, onPrepare, signingOut, progress, children }: {
+export function LessonCatalog({ language, name, userId, preferredMode, onPrepare, signingOut, progress, children }: {
   language: LearningLanguage;
   preferredMode: LessonMode;
   name?: string | null | undefined;
+  userId?: string | undefined;
   onPrepare?: ((mode: LessonMode, language: LearningLanguage) => Promise<unknown>) | undefined;
   signingOut: boolean;
   progress?: ReactNode;
@@ -90,7 +92,10 @@ export function LessonCatalog({ language, name, preferredMode, onPrepare, signin
   return <section className="lesson-catalog" aria-labelledby="catalog-title" inert={signingOut}>
     <div className="catalog-heading" lang={languageTags[language]}>
       <Welcome language={language} name={name} />
-      <h1 id="catalog-title">{pt ? 'Escolha uma lição' : french ? 'Choisis une leçon' : 'Choose a lesson'}</h1>
+      {pt ? <div className="oral-heading">
+        <h1 id="catalog-title">Escolha uma lição</h1>
+        <PracticeButton userId={userId} />
+      </div> : <h1 id="catalog-title">{french ? 'Choisis une leçon' : 'Choose a lesson'}</h1>}
     </div>
     <nav className="lesson-cards" lang={languageTags[language]} aria-label={pt ? 'Lições' : french ? 'Leçons' : 'Lessons'}>
       {lessonModes(language).map((item, index) => {

@@ -111,6 +111,77 @@ and self-review do not grade pronunciation. The 36 partner lines have
 course-specific IDs. Playback requires an explicit action and a matching
 active session.
 
+## Entrelinhas
+
+Open **Entrelinhas** from the Portuguese catalog. This self-study workshop
+loads on demand alongside the four session-backed lessons. It works without
+a tutor or a device voice. The interface and dialogue are in Brazilian
+Portuguese. Explanations and articulation cues are in Spanish.
+
+- **Indiretas** has 12 original scenarios. Listen before seeing the options,
+  or request a transcript. Choose the most plausible reading in context,
+  then imitate the whole utterance and its two short parts. **Imitar sem ler**
+  hides the line and cues. Record a spontaneous reply before revealing one
+  possible natural response. The same words can convey different intentions
+  depending on the relationship, the delivery and the situation.
+- **Dois tons** is an optional challenge in the imitation step of each
+  scene. Record the same words with two intentions, listen to A and B in
+  order and compare the pitch traces. For **Desafio em dupla**, hand the
+  device to a partner. One take is chosen at random and the partner guesses
+  its intended tone. The listener supplies the interpretation. No model
+  infers mood from the learner's voice.
+- **Sons parecidos** has 12 contrasts in a shared carrier phrase. Each
+  prompt keeps its target through replays. **Teste de ouvido** shuffles the
+  pairs and counts the first choice after each clip. The result links missed
+  pairs to speaking practice. Only listening choices count in that round.
+- **Eco ×3** leaves time to speak between repetitions. Slow playback runs at
+  75% of normal speed. The learner can compare the model and the latest
+  recording, replay the previous take, or delete both.
+
+The [course](../../src/content/entrelinhas-pt.ts) implements the
+[oral practice data model](../../src/content/oral-practice.ts). The
+[workshop](../../src/features/oral-practice/) separates recording, acoustic
+display, listening rounds and review from the scripts and clip resolver.
+To add a course, supply its own locale, original scenes, word contrasts,
+carrier, reviewed audio and localized controls. Keep the existing locale
+and account boundaries. No new lesson mode, provider route or schema is needed.
+
+### Audio and feedback boundaries
+
+The [72 MP3 files](../../public/audio/pt/entrelinhas/) are synthetic
+readings of the original lines. They were rendered locally with Piper 1.9.3
+and the [Faber medium Brazilian voice](https://huggingface.co/rhasspy/piper-voices/blob/main/pt/pt_BR/faber/medium/MODEL_CARD)
+using [these weights](https://huggingface.co/rhasspy/piper-voices/blob/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx)
+(SHA-256 `75e913eb463db0b6ac7ddf68d3e4c9ac19ace36dc3b710a81039b448352b8ffc`).
+The training dataset is listed as CC0 on the model card. The app ships
+only the rendered audio. Each conversation ID names the joined line, a
+zero-based suffix names each chunk and `-reply` names the suggested reply.
+Sound IDs use suffixes `-0` and `-1` for the two words in carrier context.
+When editing spoken text, regenerate and listen to each affected clip before
+publishing. The examples represent one voice. Regional and individual
+variation is expected. Reference topics include [open and closed O](https://coerll.utexas.edu/brazilpod/tafalado/lesson-04.html),
+[nasal vowels](https://coerll.utexas.edu/brazilpod/tafalado/lesson-07.html)
+and [LH](https://coerll.utexas.edu/brazilpod/tafalado/lesson-20.html)
+from the University of Texas at Austin.
+
+Microphone use requires an explicit action and a supporting secure context.
+The workshop keeps up to two takes of at most 30 seconds in memory. Changing
+the target, closing the workshop or hiding the page releases the recordings.
+The app sends no learner audio to a server. Only self-reported practice and
+review flags persist in browser storage by account and course. The blind
+test is temporary. No audio, derived measurements or test results enter the
+account's assessment ledger.
+
+Where the browser supports decoding, the display estimates the active span
+from short-window energy. An optional pitch trace uses smoothed audio and
+local correlation peaks, relative to each recording's median in semitones.
+The [Praat manual](https://www.fon.hum.uva.nl/praat/manual/pitch_analysis_by_filtered_autocorrelation.html)
+provides background on filtering for intonation. This implementation is an
+approximate visual aid. It can miss noisy, unvoiced, very high or very low
+segments. The two traces use independent time scales without word alignment.
+Playback remains available when decoding for visualization fails.
+The workshop never certifies pronunciation or grades an accent.
+
 ## Voice and editorial scope
 
 Device reading requires a local Brazilian voice. Account voice choices apply
@@ -130,7 +201,7 @@ Regional variation is expected. Reference checks included
 [a study of Brazilian mid vowels](https://periodicos.ufpel.edu.br/index.php/rle/article/download/29686/21698#page=11),
 [Baticum, on spoken contrasts](https://kuscholarworks.ku.edu/bitstream/1808/10531/5/Baticum_Blocos.pdf#page=144) and
 [Brazilian Portuguese pronunciation data](https://users.castle.unc.edu/~jlsmith/ling523/datasets/brazilian-portuguese.pdf#page=1).
-No reference recordings are bundled.
+The verb sound guides contain no reference recordings.
 
 ## Editing and verification
 
@@ -154,8 +225,10 @@ JS
 
 Run `npm run check` and the [browser helpers](../../README.md#browser-verification).
 `node scripts/smoke-portuguese.cjs 5174 4174` exercises both builds with
-simulated account, writing, media and tutor transport. The voice preferences
-and read-aloud helpers cover playback separately. Database integration uses
-`P2_DISPOSABLE_DATABASE_URL` against an isolated test database. Browser
+simulated account, writing, media and tutor transport. Run
+`node scripts/smoke-entrelinhas.cjs 5174 4174` for the workshop. It decodes
+the MP3s and exercises MediaRecorder with a synthetic browser stream.
+The voice preferences and read-aloud helpers cover other playback separately.
+Database integration uses `P2_DISPOSABLE_DATABASE_URL` against an isolated test database. Browser
 rendering, persistence, real-device recording and paid provider quality
 require distinct evidence.

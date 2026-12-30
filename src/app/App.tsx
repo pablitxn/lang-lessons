@@ -276,7 +276,7 @@ export function App({ lessons = {}, renderLesson, requireExitRegistration = fals
             <StandaloneLesson key={`${sessionLanguage}:${mode}`} mode={mode} settings={learningSettings} tutorVoice={tutorVoice} preferencesOpen={settingsOpen} voiceStatusTarget={voiceStatusTarget}
               renderLesson={renderLesson} fallback={lessons[mode] ?? <p>{pt ? 'Esta lição não está disponível.' : french ? 'Cette leçon est indisponible.' : 'This lesson is unavailable.'}</p>} />
           </Suspense>}</LessonToolsVisible.Provider>
-      </> : <LessonCatalog language={learningSettings.learningLanguage} name={account?.name} signingOut={signingOut}
+      </> : <LessonCatalog language={learningSettings.learningLanguage} name={account?.name} userId={account?.id ?? sessionServices?.actorId} signingOut={signingOut}
         progress={homeProgress ?? (sessionServices?.current && <CurrentPractice userId={sessionServices.actorId}
           key={learningSettings.learningLanguage} language={learningSettings.learningLanguage} current={sessionServices.current} />)}
         preferredMode={learningSettings.preferredMode} onPrepare={sessionServices?.loadLesson}>
