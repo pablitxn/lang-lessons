@@ -1,0 +1,130 @@
+.oral-body {
+  --tint: color-mix(in srgb, var(--primary) 9%, var(--paper));
+  --peach: color-mix(in srgb, #ff9064 17%, var(--paper));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 28px calc(17px + env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.oral-body button, .oral-body select {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-size: .9375rem;
+  font-weight: 620;
+  padding: 9px 14px;
+}
+.oral-body .role-icon { width: 20px; height: 20px; flex-shrink: 0; }
+.oral-body .oral-text { padding-inline: 3px; color: var(--primary); font-size: .875rem; }
+.oral-body .oral-primary { color: var(--primary-ink); background: var(--primary); padding-inline: 20px; }
+.oral-body .oral-stop { color: var(--error); border-color: currentColor; }
+.oral-body .oral-action, .oral-body select { border-color: var(--line); }
+.oral-body button:hover:enabled, .oral-body select:hover { border-color: var(--primary); }
+.oral-body .oral-primary:hover, .oral-dialog header button:hover { filter: brightness(.91); }
+.oral-body .oral-text:hover { border-color: transparent; text-decoration: underline; }
+.oral-switch { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); background: var(--surface); padding: 4px; border-radius: 16px; }
+.oral-switch button[aria-pressed=true] { color: var(--primary); background: var(--paper); box-shadow: 0 1px 5px #16382f16; }
+.oral-selection, .oral-footer, .oral-bottom, .oral-model, .oral-mine, .oral-controls, .oral-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.oral-selection { margin: 14px 0; justify-content: space-between; gap: 4px 12px; }
+.oral-selection select { max-width: 100%; min-width: 0; flex: 1 1 14rem; text-overflow: ellipsis; padding: 8px 34px 8px 10px; background-color: var(--paper); }
+.oral-selection span, .oral-bottom small, .oral-body .oral-note, .oral-body .oral-measure { color: var(--muted); font-size: .8125rem; }
+.oral-steps { display: flex; flex-wrap: wrap; padding: 0; gap: 6px; list-style: none; margin: 18px 0 0; }
+.oral-steps li { flex: 1 1 5.5rem; border-top: 3px solid var(--line); padding-top: 6px; font-size: .8125rem; color: var(--muted); }
+.oral-steps [aria-current] { border-color: var(--primary); color: var(--primary); font-weight: 730; }
+.oral-steps [data-done=true] { border-color: color-mix(in srgb, var(--primary) 50%, var(--line)); }
+.oral-step { outline: none; display: flow-root; }
+.oral-body h3 { font: 565 clamp(1.65rem, 5vw, 2rem)/1.15 var(--font-reading); letter-spacing: -.035em; margin: 20px 0 8px; }
+.oral-step p { margin: 0 0 14px; text-wrap: pretty; }
+.oral-step blockquote {
+  font: 500 1.375rem/1.35 var(--font-reading);
+  letter-spacing: -.02em;
+  margin: 14px 0;
+  padding-inline-start: 14px;
+  border-left: 4px solid #f5ad45;
+}
+.oral-step .oral-reply { border-color: var(--primary); }
+.oral-answers { display: grid; gap: 8px; margin-block: 4px; }
+.oral-answers button {
+  justify-content: start;
+  border-color: var(--line);
+  padding: 12px 14px;
+  text-align: left;
+  gap: 12px;
+  font-weight: 525;
+}
+.oral-answers button:disabled { opacity: 1; color: var(--muted); }
+.oral-answers button span { font-size: .8125rem; font-weight: 730; color: var(--primary); }
+.oral-answers [data-result=hit], .oral-feedback[data-hit=true] { background: var(--tint); }
+.oral-answers [data-result=hit] { border-color: var(--primary); }
+.oral-answers [data-result=retry] { border-color: #bc7048; background: var(--peach); }
+.oral-pair { grid-template-columns: 1fr 1fr; margin-top: 16px; }
+.oral-pair button { justify-content: center; font: 550 1.5rem/1.35 var(--font-reading); }
+.oral-feedback, .oral-step .oral-cue { font-size: .9375rem; border-radius: 12px; padding: 13px 16px; margin: 14px 0 0; background: var(--peach); }
+.oral-feedback strong { display: block; margin-bottom: 4px; }
+.oral-parts { gap: 5px; }
+.oral-parts button { padding: 6px 12px; border-color: var(--line); font-size: .875rem; }
+.oral-parts button[aria-pressed=true], .oral-speed[aria-pressed=true] { color: var(--primary); background: var(--tint); border-color: var(--primary); }
+.oral-model, .oral-mine { background: var(--tint); flex-wrap: nowrap; padding: 7px 12px; border-radius: 16px; gap: 5px; }
+.oral-mine { margin-top: 6px; background: var(--surface); }
+.oral-body .oral-play { flex: 1; padding-inline: 0 5px; min-width: 0; gap: 10px; }
+.oral-play-icon { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; color: var(--primary-ink); background: var(--primary); }
+.oral-mine .oral-play-icon { background: var(--ink); color: var(--paper); }
+.oral-wave, .oral-track { flex: 1; min-width: 0; width: 100%; height: 42px; fill: var(--primary); }
+.oral-track { background: var(--line); height: 4px; }
+.oral-track i { display: block; height: 100%; background: var(--primary); }
+.oral-body .oral-speed { margin-left: auto; padding: 5px 8px; min-width: 46px; background: var(--paper); }
+.oral-controls { margin-top: 12px; }
+.oral-body .oral-note, .oral-body .oral-measure { margin: 10px 0 0; }
+.oral-body .oral-error { margin: 8px 0 0; color: var(--error); }
+.oral-footer { margin-top: 18px; justify-content: flex-end; }
+.oral-footer .oral-text:first-child { margin-right: auto; }
+.oral-bottom { border-top: 1px solid var(--line); padding-top: 9px; margin-top: 18px; }
+.oral-bottom small { margin-left: auto; }
+@media (max-width: 580px) {
+  .oral-body { padding-inline: 18px; }
+  .oral-body button { font-size: .875rem; padding-inline: 10px; }
+  .oral-body .oral-play { gap: 7px; padding: 4px; }
+  .oral-model, .oral-mine { padding: 6px 8px; }
+  .oral-selection select { flex-basis: 12rem; font-size: .875rem; }
+  .oral-body .oral-note, .oral-body .oral-measure, .oral-selection span, .oral-bottom small { font-size: .75rem; }
+  .oral-parts button { flex-grow: 1; padding-inline: 7px; }
+  .oral-body .oral-pair button { font-size: 1.375rem; }
+  .oral-footer { gap: 6px; }
+  .oral-body .oral-text { padding-inline: 1px; }
+  .oral-body .oral-speed { padding: 4px; }
+  .oral-body h3 { margin-top: 16px; }
+  .oral-bottom small { margin-left: 0; }
+  .oral-play-icon { height: 36px; width: 36px; }
+  .oral-answers button { gap: 8px; padding: 10px; }
+}
+@media (max-height: 530px) {
+  .oral-dialog { max-height: 100dvh; }
+  .oral-dialog header { padding-block: 3px; }
+}
+.oral-pitch { padding: 4px 0 0; font-size: .875rem; }
+.oral-pitch summary { color: var(--primary); cursor: pointer; font-weight: 650; padding: 12px 0; }
+.oral-pitch > div { display: grid; align-items: center; grid-template-columns: 6em 1fr; gap: 5px; background: var(--tint); padding: 4px 10px; border-radius: 12px; color: var(--primary); }
+.oral-pitch > div + div { margin-top: 4px; background: var(--surface); color: var(--ink); }
+.oral-pitch svg { width: 100%; height: 48px; }
+.oral-pitch p { margin: 8px 0; color: var(--muted); }
+.oral-blind { display: flex; gap: 8px; align-items: center; font-size: .9rem; min-height: 44px; cursor: pointer; width: fit-content; }
+.oral-blind input { width: 17px; height: 17px; accent-color: var(--primary); }
+.oral-step .oral-listen-hint { color: var(--muted); font-size: .9375rem; margin-bottom: 0; }
+.oral-body .oral-test { margin-top: 16px; width: 100%; color: var(--primary); background: var(--tint); }
+.oral-intentions { display: grid; gap: 5px; }
+.oral-intentions div { display: flex; align-items: baseline; gap: 12px; border-radius: 12px; background: var(--surface); padding: 10px 12px; font-size: .9375rem; }
+.oral-intentions strong { color: var(--primary); }
+.oral-intentions [aria-current] { background: var(--tint); outline: 1px solid var(--primary); }
+.oral-mystery { margin-bottom: 10px; }
+.oral-answers button:disabled[aria-pressed=true] { border-color: var(--primary); color: var(--ink); }
