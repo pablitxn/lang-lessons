@@ -1,0 +1,65 @@
+/* Keep navigation, focus and modal lifetimes independent of these effects. */
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell {
+    --ease-arrive: cubic-bezier(.2, .78, .23, 1);
+    --ease-settle: cubic-bezier(.23, 1.42, .39, 1);
+  }
+
+  @keyframes ll-reveal { from { opacity: 0; } }
+  @keyframes ll-rise { from { opacity: .46; translate: 0 7px; } }
+  @keyframes ll-pop { from { opacity: .35; scale: .8; } }
+  @keyframes ll-fill-step { from { transform: scaleX(.15); } }
+  @keyframes ll-underline { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+  @keyframes ll-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes ll-glide {
+    from { transform: translateX(var(--mode-offset, 0px)) scaleX(var(--mode-scale, .88)); }
+  }
+
+  .app-shell .lesson-heading { isolation: isolate; }
+  .app-shell .lesson-mode { isolation: auto; transition: color .14s, scale .2s var(--ease-settle); }
+  .app-shell .lesson-heading [aria-current]::before {
+    transform-origin: left center;
+    animation: ll-glide .29s var(--ease-arrive);
+  }
+  .app-shell .lesson-sheet { animation: ll-reveal .18s ease-out; }
+  .app-shell a.lesson-mode:active { scale: .96; transition-duration: .07s; }
+  .lesson-sheet .ll-base::after, .catalog-welcome em::after, .cc-intro em::after {
+    animation: ll-underline .36s var(--ease-arrive) .09s backwards;
+  }
+
+  .app-shell dialog[open]::backdrop { animation: ll-reveal .18s ease-out; }
+  .app-shell :is(.ll-sheet, .resource-dialog, .voice-details-dialog, .role-menu)[open] {
+    animation: ll-reveal .15s ease-out;
+  }
+  .app-shell .ll-sheet[open] .ll-sheet-body, .app-shell .preferences-section {
+    animation: ll-rise .23s var(--ease-arrive);
+  }
+  .app-shell :is(.preferences-sidebar button, .preferences-close, .cc-back, .ll-sheet-close) {
+    transition: background-color .16s, color .16s, border-color .16s;
+  }
+  .app-shell :is(.ll-sheet-close, .preferences-close, .cc-back) svg {
+    transition: transform .24s var(--ease-settle);
+  }
+  .app-shell :is(.ll-sheet-close, .preferences-close):is(:hover, :focus-visible) svg { transform: rotate(12deg); }
+  .app-shell .cc-back:is(:hover, :focus-visible) svg { transform: translateX(-3px); }
+  .app-shell :is(.profile-avatar, .voice-status-badge, .quiet-button) {
+    transition: background-color .15s, border-color .15s, scale .22s var(--ease-settle);
+  }
+  .app-shell :is(.profile-avatar, .voice-status-badge, .quiet-button):enabled:active {
+    scale: .94;
+    transition-duration: .07s;
+  }
+  .app-shell .brand-mark, .app-shell .profile-avatar :is(img, .avatar-default) {
+    transition: transform .32s var(--ease-settle);
+  }
+  .app-shell :is(.verb-meter, .practice-fields [data-filled="true"]) {
+    animation: ll-underline .4s var(--ease-arrive) .08s backwards;
+  }
+  .app-shell .verb-overview button { transition: background-color .18s; }
+  .app-shell .verb-overview button:enabled .verb-level-dot { transition: scale .26s var(--ease-settle); }
+  .app-shell .verb-overview button:enabled:is(:hover, :focus-visible) .verb-level-dot { scale: 1.24; }
+  @media (hover: hover) {
+    .app-shell .brand:hover .brand-mark { transform: rotate(-8deg) scale(1.06); }
+    .app-shell .profile-avatar:hover :is(img, .avatar-default) { transform: scale(1.1); }
+  }
+}

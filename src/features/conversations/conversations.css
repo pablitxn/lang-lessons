@@ -187,11 +187,35 @@
   .cc-choices button:hover strong { color: var(--primary); }
   .cc-root .cc-primary:hover:enabled { background: color-mix(in srgb, var(--ink) 18%, var(--primary)); }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .cc-levels button:active { scale: .98; }
+  .cc-levels button[aria-pressed=true] i {
+    transform-origin: bottom;
+    animation: level-bar .32s var(--ease-settle) backwards;
+  }
+  .cc-bars i:nth-child(2) { animation-delay: .04s; }
+  .cc-bars i:nth-child(3) { animation-delay: .08s; }
+  @keyframes level-bar { from { scale: 1 .35; } }
+  .cc-choices button:nth-child(1) { --delay: 0s; }
+  .cc-choices button:nth-child(2) { --delay: .035s; }
+  .cc-choices button:nth-child(3) { --delay: .07s; }
+  .cc-choices button:nth-child(4) { --delay: .105s; }
+  .cc-emblem { animation: ll-pop .34s var(--ease-settle) var(--delay) backwards; }
+  .cc-choice-copy { animation: ll-rise .26s var(--ease-arrive) var(--delay) backwards; }
+  .cc-choices button:active .cc-emblem, .oral-launch:active > svg:first-child { scale: .94; }
+  .cc-root :is(.cc-primary, .cc-action, .cc-audio, .cc-play-scene, .oral-action, .oral-primary) {
+    transition: background-color .16s, border-color .16s, color .16s, scale .2s var(--ease-settle);
+  }
+  .cc-root :is(.cc-primary, .cc-action, .cc-audio, .cc-play-scene, .oral-action, .oral-primary):enabled:active {
+    scale: .96;
+    transition-duration: .07s;
+  }
+}
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
   .cc-choices svg, .oral-launch > svg, .cc-emblem { transition: transform .18s ease; }
-  .cc-choices button:hover .cc-emblem { transform: rotate(-3deg); }
-  .cc-choices button:hover .cc-emblem svg { transform: scale(1.08); }
-  .cc-choices button:hover > svg, .oral-launch:hover > svg:last-child { transform: translateX(4px); }
+  .cc-choices button:is(:hover, :focus-visible) .cc-emblem { transform: rotate(-3deg); }
+  .cc-choices button:is(:hover, :focus-visible) .cc-emblem svg { transform: scale(1.08); }
+  .cc-choices button:is(:hover, :focus-visible) > svg, .oral-launch:is(:hover, :focus-visible) > svg:last-child { transform: translateX(4px); }
 }
 @container conversations (max-width: 46rem) {
   .cc-picker {

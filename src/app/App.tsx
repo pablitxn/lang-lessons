@@ -23,6 +23,7 @@ import { InterfaceSounds } from '../ui/interface-sounds-context';
 import { ReadAloudProvider } from '../ui/ReadAloud';
 import '../ui/read-aloud.css';
 import './global.css';
+import './lesson-motion.css';
 
 const StandaloneLesson = lazy(() => import('./LessonSession').then(module => ({ default: module.LessonSession })));
 

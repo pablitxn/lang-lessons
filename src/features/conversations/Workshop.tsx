@@ -104,7 +104,7 @@ export function Workshop({ language, userId, visit, onVisit }: Props) {
       </div>
       <section className="cc-activities">
         <div className="cc-intro">
-          <h4 aria-live="polite">{heading.slice(0, accent)}<em>{heading.slice(accent)}</em></h4>
+          <h4 aria-live="polite">{heading.slice(0, accent)}<em key={level}>{heading.slice(accent)}</em></h4>
           <span>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
               <circle cx="12" cy="12" r="9.5" /><path d="M12 6.5V12l3.5 2" />

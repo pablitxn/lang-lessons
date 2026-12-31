@@ -16,7 +16,12 @@ export function PracticeHeading({ title, language, completed, total, unit }: {
     <h2>{title}</h2>
     <div className="practice-progress" role="status" aria-atomic="true">
       <span>
-        {completed === total && <Icon name="check" size={18} />}
+        {completed === total && <span className="practice-seal" aria-hidden="true">
+          <Icon name="check" size={18} />
+          <svg className="practice-sparks" viewBox="-20 -20 40 40" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2">
+            <path d="M-12 -11l-3 -3M-4 -14l-1 -4M5 -14l2 -3M-15 -3l-3 -1M-14 6l-3 2" />
+          </svg>
+        </span>}
         {label}
         <span>{completed}<span aria-hidden="true">/</span><span className="ll-sr-only">{text(' of ', ' sur ', ' de ')}</span>{total}</span>
       </span>

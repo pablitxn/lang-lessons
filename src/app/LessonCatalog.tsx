@@ -12,6 +12,7 @@ import '../ui/mobile/mobile.css';
 import { lessonModes, modeHref, frenchLessons, portugueseLessons } from './routes';
 import { networkHints, touchPreparation } from './lesson-assets';
 import './lesson-catalog.css';
+import './catalog-motion.css';
 
 const noHold = () => {};
 function LessonCover({ mode, language }: { mode: LessonMode; language: LearningLanguage }) {
@@ -26,10 +27,10 @@ function LessonCover({ mode, language }: { mode: LessonMode; language: LearningL
   if (mode === 'verb-visible') return <div className="verb-card-forms">
     <span>{pt ? 'ir' : french ? 'aller' : 'go'}</span><span>{pt ? 'vou' : french ? 'vais' : 'went'}</span><span>{pt ? 'ido' : french ? 'allé' : 'gone'}</span>
     <svg viewBox="0 0 42 32" className="form-turn" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2">
-      <path d="M3 3Q36 1 36 28m-7-6 7 6 4-9"/>
+      <path pathLength="1" d="M3 3Q36 1 36 28m-7-6 7 6 4-9"/>
     </svg>
     <svg viewBox="0 0 42 32" className="form-turn" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2">
-      <path d="M5 3Q3 31 39 27m-8-6 8 6-7 4"/>
+      <path pathLength="1" d="M5 3Q3 31 39 27m-8-6 8 6-7 4"/>
     </svg>
   </div>;
   if (mode === 'situations') return <div className="situation-tickets">

@@ -55,6 +55,23 @@
 .cc-root progress::-webkit-progress-bar { background: var(--surface); }
 .cc-root progress::-webkit-progress-value { background: var(--primary); border-radius: 6px; }
 .cc-root progress::-moz-progress-bar { background: var(--primary); border-radius: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .cc-root progress::-webkit-progress-value { transition: width .32s var(--ease-arrive); }
+  .cc-root progress::-moz-progress-bar { transition: width .32s var(--ease-arrive); }
+  .cc-root :is(.cc-mode, .oral-blind) input { transition: background-color .18s, border-color .18s; }
+  .cc-root :is(.cc-mode, .oral-blind) input::before { transition: transform .24s var(--ease-settle); }
+  .cc-root .cc-composer { transition: border-color .16s, box-shadow .16s; }
+  .cc-hint .ll-icon { transition: transform .2s var(--ease-arrive); }
+  .cc-root :is(.cc-context, .cc-review, .cc-feedback, .oral-step, .oral-feedback),
+  .cc-root .cc-help[open] > :is(p, blockquote) { animation: ll-rise .22s var(--ease-arrive); }
+  .cc-current .cc-speaker {
+    transform-origin: left bottom;
+    animation: reply-arrives .3s var(--ease-arrive);
+  }
+  @keyframes reply-arrives { from { opacity: .35; translate: 0 7px; scale: .974; } }
+  .cc-photos [aria-current] span { animation: ll-pop .29s var(--ease-settle); }
+  .cc-photos [aria-expanded=true] img { animation: ll-reveal .18s ease-out; }
+}
 .cc-current { display: grid; grid-template-columns: minmax(0, 1fr); scroll-margin-block: 14px; }
 .cc-speaker {
   display: flex;

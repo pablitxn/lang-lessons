@@ -398,6 +398,7 @@ Then run the existing helpers (omit port 4174 if preview is not running):
 
 ```sh
 npm run test:browser -- 5174 4174
+node scripts/smoke-motion.cjs 5174 4174
 node scripts/smoke-conversations.cjs 5174
 node scripts/smoke-entrelinhas.cjs 5174 4174
 node scripts/smoke-resources.cjs 5174
@@ -420,6 +421,10 @@ node scripts/smoke-interface-sounds.cjs 5174
 node scripts/smoke-session-continuity.cjs 5174
 node scripts/smoke-voice-start-failures.cjs 5174
 ```
+
+The motion helper checks turn changes, editing during success feedback, and
+back navigation with normal and reduced motion. It uses a fixture account.
+Set `VOICE_BROWSER_ENGINE=webkit` to repeat these checks with WebKit.
 
 The [design review map](docs/ux-flow-review.md) covers the first visit, repeat
 use, interruption and recovery. The design flows helper simulates account,
