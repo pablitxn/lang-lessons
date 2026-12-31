@@ -40,6 +40,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .avatar-picker img, .avatar-colors span { transition: transform .13s ease-out, background-color .13s ease-out; }
   .avatar-picker button:enabled:active :is(img, span) { transform: scale(.94); }
+  .avatar-faces img { animation: ll-pop .24s var(--ease-arrive); }
+  .avatar-picker :is(.avatar-faces, .avatar-colors) button[aria-pressed="true"]::after {
+    animation: ll-pop .28s var(--ease-settle);
+  }
+  .avatar-picker .avatar-shuffle svg { transition: rotate .32s var(--ease-settle), transform .16s ease-out; }
+  .avatar-picker .avatar-shuffle:enabled:active svg { rotate: -70deg; transition-duration: .08s; }
 }
 .avatar-styles {
   display: grid;

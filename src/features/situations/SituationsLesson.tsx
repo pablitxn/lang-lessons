@@ -184,7 +184,7 @@ function Conversation({ language, sessionId, progress, all, select, paused, upda
             <RoleIcon name={listening ? 'stop' : 'listen'} /><span>{audio.preparing ? pt ? 'Preparando…' : 'Préparation…' : listening ? pt ? 'Parar' : 'Arrêter' : pt ? 'Ouvir' : 'Écouter'}</span>
           </button>
         </div>
-        <p className="role-bubble" aria-live="polite" aria-atomic="true">{line}</p>
+        <p className="role-bubble" aria-live="polite" aria-atomic="true"><span key={revision}>{line}</span></p>
         {audio.error && <p className="role-guidance" role="alert">{audio.error}</p>}
         {turn ? <ReplyForm language={language} key={revision} turn={turn} reply={reply} audio={audio} prompt={hint} transcript={speaking}
           onEdit={value => {

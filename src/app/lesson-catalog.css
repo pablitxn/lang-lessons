@@ -37,16 +37,17 @@
 .lesson-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.8vw, 24px); }
 .lesson-cards:where(:lang(fr), :lang(pt)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .lesson-card {
+  --card-shadow: var(--print);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   border-radius: 20px;
   border: 1px solid var(--line);
   background: var(--paper);
-  box-shadow: 0 3px 6px rgb(22 46 36 / .025);
+  box-shadow: 0 2px 3px rgb(22 46 36 / .035), 0 9px 24px -15px color-mix(in srgb, var(--card-shadow) 28%, transparent);
   text-decoration: none;
-  transition: border-color .18s, box-shadow .18s, transform .18s;
 }
+:root[data-theme="dark"] .lesson-card { --card-shadow: #030e09; }
 .lesson-card-copy {
   display: flex;
   flex: 1;
@@ -77,12 +78,11 @@
   border-radius: 50%;
   color: var(--print);
   background: var(--cover);
-  transition: background-color .18s, color .18s;
 }
 .lesson-card-start svg { width: 20px; height: 20px; flex-shrink: 0; transition: transform .18s; }
 @media (hover: hover) {
-  .lesson-card:hover .card-arrow { color: var(--cover); background: var(--print); }
-  .lesson-card:hover { border-color: var(--print); transform: translateY(-3px); box-shadow: 0 8px 20px rgb(22 46 36 / .08); }
+  .lesson-card:is(:hover, :focus-visible) .card-arrow { color: var(--cover); background: var(--print); }
+  .lesson-card:hover { border-color: var(--print); transform: translateY(-4px); box-shadow: 0 14px 28px -14px color-mix(in srgb, var(--card-shadow) 36%, transparent); }
 }
 .lesson-card:is(:hover, :focus-visible) .lesson-card-start svg { transform: translateX(2px); }
 .lesson-card:active { transform: translateY(0); border-color: var(--primary); }
@@ -191,11 +191,12 @@
 .form-turn:last-of-type { bottom: .28em; left: -.3em; }
 .sentence-card-words svg { position: absolute; width: .9em; top: .12em; right: -.02em; }
 .sentence-card-words { gap: .26em; font-size: min(13cqw, 17cqh); }
+.sentence-card-words:lang(fr) { font-size: min(11.9cqw, 17cqh); }
 .sentence-card-words:lang(pt) { font-size: min(10.2cqw, 16cqh); }
 .sentence-card-words span { padding: .27em .68em .37em; background: var(--paper-slip); border-radius: .6em .6em .6em .1em; transform: translateX(-22%) rotate(-4deg); }
 .sentence-card-words span:nth-child(2) { background: var(--print); color: var(--cover); border-radius: .6em .6em .1em; transform: translateX(18%) rotate(4deg); }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) and (prefers-reduced-motion: no-preference) and ((min-width: 761px) or ((min-width: 700px) and (max-height: 500px))) {
   .picture-print, .verb-card-forms span, .sentence-card-words span { transition: transform .24s ease; }
   .lesson-card:hover .picture-print { transform: rotate(-3deg) scale(1.05); }
   .lesson-card:hover .verb-card-forms span:first-child { transform: translateX(-44%) rotate(-3deg); }
@@ -259,7 +260,7 @@
     grid-template-columns: 35% minmax(0, 1fr);
     background: var(--cover);
     border-color: color-mix(in srgb, var(--print) 45%, var(--cover));
-    box-shadow: none;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 5px 12px -10px color-mix(in srgb, var(--card-shadow) 40%, transparent);
     border-radius: 22px;
   }
   .lesson-card-art {
@@ -281,8 +282,8 @@
   .form-turn { width: 1.2em; opacity: 1; }
   .form-turn:first-of-type { top: .2em; right: -.95em; transform: rotate(26deg); }
   .form-turn:last-of-type { bottom: 1.6em; left: -1.1em; transform: rotate(24deg); }
-  .sentence-card-words { color: var(--print); font-size: min(15.6cqw, 19cqh); gap: .07em; }
-  .sentence-card-words:lang(fr) { font-size: min(12cqw, 16cqh); }
+  .sentence-card-words { color: var(--print); font-size: min(14.8cqw, 19cqh); gap: .07em; }
+  .sentence-card-words:lang(fr) { font-size: min(11.2cqw, 16cqh); }
   .sentence-card-words span { padding: .44em .72em .54em; border-radius: 50% 50% 50% .12em; transform: translateX(-16%) rotate(-9deg); }
   .sentence-card-words:lang(pt) span { padding-inline: .5em; }
   .sentence-card-words span:nth-child(2) { border-radius: 50% 50% .12em; transform: translateX(16%) rotate(7deg); color: inherit; background: var(--paper-slip); }
@@ -304,13 +305,14 @@
   .home-tools .ll-tool-icon, .home-tools .ll-tool-icon svg { width: 27px; height: 27px; color: var(--ink); }
   .home-tools.ll-mobile { background: var(--background); }
 }
-@media (max-width: 359px), (max-width: 699px) and (max-height: 710px) {
+@media (max-width: 359px), (max-width: 699px) and (max-height: 760px) {
   .lesson-catalog { --tools-height: 60px; }
   .catalog-heading { margin-block: 12px; }
   .catalog-welcome { min-height: 44px; margin-bottom: 13px; }
   .catalog-welcome svg { width: min(24vw, 88px); }
   .catalog-welcome p { font-size: 2.375rem; }
   .lesson-card { grid-template-columns: 32% minmax(0, 1fr); border-radius: 17px; }
+  .verb-card-forms { font-size: min(12.8cqw, 14.5cqh); }
   .lesson-card-copy { gap: 3px 6px; padding: 9px 10px 9px 4px; }
   .lesson-card-copy h2 { font-size: 1.25rem; }
   .lesson-card-copy p { font-size: .84375rem; line-height: 1.32; }
@@ -319,6 +321,13 @@
   .lesson-cards:is(:lang(fr), :lang(pt)) .lesson-card-copy p { font-size: .8125rem; line-height: 1.28; }
   .card-arrow { width: 28px; height: 28px; flex-basis: 28px; }
   .lesson-card-start svg { width: 17px; height: 17px; }
+}
+@media (min-width: 761px) and (min-height: 501px) and (max-height: 750px) {
+  .catalog-heading { margin-block: 14px; }
+  .catalog-welcome { margin-bottom: 12px; }
+  .lesson-card-art { height: min(22dvh, 18vw); }
+  .lesson-card-copy { padding: clamp(16px, 1.7vw, 20px); }
+  .lesson-card-copy p { margin-bottom: 14px; }
 }
 @media (min-width: 700px) and (max-height: 500px) {
   .lesson-catalog { --tools-height: 58px; padding-bottom: calc(max(var(--tools-height), 4rem) + 10px + env(safe-area-inset-bottom)); }

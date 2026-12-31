@@ -215,7 +215,7 @@ export function Session({ course, allowAI, activity, id, variant, callback, mark
           <Speaker line={line} key={i} t={t} id={'opening-' + i} audio={audio} />)}
         {current && <form className="cc-current" onSubmit={event => { event.preventDefault(); if (canSend) send(); }}>
           <div aria-live="polite">
-            <Speaker line={current} t={t} id={'prompt-' + step} audio={audio} local={!!improvised} />
+            <Speaker key={step} line={current} t={t} id={'prompt-' + step} audio={audio} local={!!improvised} />
           </div>
           <details className="cc-help cc-hint" key={step}>
             <summary><RoleIcon name="bulb" />{t('Hint', 'Indice', 'Dica')}<Icon name="chevronDown" size={15} /></summary>

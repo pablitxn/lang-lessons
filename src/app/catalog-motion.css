@@ -1,0 +1,77 @@
+/* The paper and the ink arrive separately. Links keep their final positions. */
+@media (prefers-reduced-motion: no-preference) {
+  .catalog-welcome mask path { animation: ll-draw .58s ease-in-out backwards; }
+  .catalog-welcome .paper-plane {
+    transform-origin: 108px 36px;
+    animation: catalog-flight .72s var(--ease-arrive) backwards;
+  }
+  .catalog-welcome .plane-stars path {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: catalog-twinkle .42s .42s backwards;
+  }
+  .catalog-welcome .plane-stars path + path { animation-delay: .53s; }
+  @keyframes catalog-flight {
+    from { opacity: 0; transform: translate(-75px, 23px) rotate(37deg) scale(.66); }
+    46% { opacity: 1; transform: translate(-27px, 12px) rotate(13deg) scale(.92); }
+    80% { transform: translate(3px, -2px) rotate(-4deg); }
+  }
+  @keyframes catalog-twinkle {
+    from { opacity: 0; transform: rotate(-35deg) scale(.1); }
+    60% { transform: scale(1.16); }
+  }
+
+  .app-shell .lesson-cards { animation: ll-reveal .18s ease-out; }
+  .lesson-catalog .lesson-card {
+    transition: border-color .2s, box-shadow .22s, transform .26s var(--ease-arrive), scale .2s var(--ease-settle);
+  }
+  .lesson-catalog .lesson-card:active { scale: .978; transition-duration: .075s; }
+  .lesson-card-verb-image { --arrival: 0s; }
+  .lesson-card-verb-visible { --arrival: .045s; }
+  .lesson-card-sentence { --arrival: .09s; }
+  .lesson-card-situations { --arrival: .135s; }
+  .lesson-card-copy { animation: ll-rise .3s var(--ease-arrive) var(--arrival) backwards; }
+  .picture-print { animation: lay-photo .5s var(--ease-arrive) backwards; }
+  .picture-print::after {
+    transform-origin: left center;
+    animation: tape-photo .19s ease-out .24s backwards;
+  }
+  @keyframes tape-photo { from { scale: 0 1; } }
+  @keyframes lay-photo {
+    from { opacity: 0; translate: 0 -12%; rotate: 12deg; scale: .86; }
+    67% { rotate: -2deg; }
+  }
+  .verb-card-forms span { animation: stamp-form .34s var(--ease-settle) .095s backwards; }
+  .verb-card-forms span:nth-child(2) { animation-delay: .17s; }
+  .verb-card-forms span:nth-child(3) { animation-delay: .245s; }
+  @keyframes stamp-form { from { opacity: .24; translate: 0 12%; scale: .82; } }
+  .form-turn path { stroke-dasharray: 1; animation: ll-draw .26s ease-out .15s backwards; }
+  .form-turn:last-of-type path { animation-delay: .25s; }
+  .sentence-card-words span { animation: ll-pop .34s var(--ease-settle) .15s backwards; }
+  .sentence-card-words span + span { animation-delay: .27s; }
+  .sentence-card-words svg { animation: ll-pop .28s var(--ease-settle) .4s backwards; }
+  .situation-tickets { animation: ll-rise .3s var(--ease-arrive) .14s backwards; }
+  .situation-tickets::before { animation: fan-ticket .46s var(--ease-settle) .2s backwards; }
+  .situation-ticket { animation: fan-ticket .46s var(--ease-settle) .2s backwards; --turn: 12deg; }
+  @keyframes fan-ticket { from { rotate: var(--turn, -11deg); scale: .93; } }
+
+  .home-tools .ll-tool-button { transition: color .15s, background-color .18s; }
+  .home-tools .ll-tool-icon { transition: transform .26s var(--ease-settle); }
+  .home-tools .ll-tool-button:active .ll-tool-icon { transform: scale(.86); transition-duration: .07s; }
+  @media (hover: hover) {
+    .home-tools .ll-tool-button:hover { color: var(--primary); background: color-mix(in srgb, var(--primary) 6%, transparent); }
+    .home-tools .ll-tool-button:hover:not(:active) .ll-tool-icon { transform: translateY(-2px) scale(1.07); }
+    .home-tools .ll-tool-button:hover [data-icon="progress"] rect {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      animation: lift-bar .32s var(--ease-settle);
+    }
+    .home-tools .ll-tool-button:hover [data-icon="progress"] rect:nth-child(2) { animation-delay: .045s; }
+    .home-tools .ll-tool-button:hover [data-icon="progress"] rect:nth-child(3) { animation-delay: .09s; }
+    @keyframes lift-bar { from { transform: scaleY(.45); } }
+    .home-tools .ll-tool-button:hover [data-icon="voice"] { animation: mic-tilt .38s ease-out; }
+    @keyframes mic-tilt { 30% { rotate: -9deg; } 65% { rotate: 6deg; } }
+    .home-tools .ll-tool-button:hover [data-icon="reference"] path:last-child { animation: bookmark .42s var(--ease-settle); }
+    @keyframes bookmark { from { transform: translateY(-4px); } }
+  }
+}

@@ -103,6 +103,16 @@
 .p3-login-help summary::-webkit-details-marker { display: none; }
 .p3-login-help details[open] svg { transform: rotate(180deg); }
 @media (prefers-reduced-motion: no-preference) {
+  .p3-login-cards div { animation: deal-card .5s cubic-bezier(.2, .82, .25, 1.14) backwards; }
+  .p3-login-cards div:nth-child(2) { --tilt: -13deg; animation-delay: .11s; }
+  .p3-login-cards svg { animation: login-spark .32s ease-out .36s backwards; }
+  .p3-login-panel h1, .p3-login-intro, .p3-login-help details[open] p { animation: login-copy .27s ease-out; }
+  .p3-login-form input { transition: border-color .16s, box-shadow .16s; }
+  .p3-login-form .p3-sign-in { transition: background-color .16s, scale .16s; }
+  .p3-login-form .p3-sign-in:enabled:active { scale: .98; }
+  @keyframes deal-card { from { opacity: 0; rotate: var(--tilt, 13deg); translate: 0 15%; scale: .88; } }
+  @keyframes login-spark { from { opacity: 0; scale: .5; } }
+  @keyframes login-copy { from { opacity: .48; translate: 0 5px; } }
   .p3-login-help summary svg, .p3-sign-in svg { transition: transform .14s ease-out; }
   .p3-sign-in:enabled:is(:hover, :focus-visible) svg { transform: translateX(3px); }
 }

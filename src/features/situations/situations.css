@@ -87,6 +87,16 @@
   padding: 2px;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .role-bubble span { display: block; animation: ll-rise .26s var(--ease-arrive); }
+  .role-hint:not([hidden]), .role-summary, .role-guidance, .role-menu[open] .role-item {
+    animation: ll-rise .22s var(--ease-arrive);
+  }
+  .role-photo { animation: ll-reveal .23s ease-out; }
+  .role-progress i[data-current="true"] { transform-origin: left; animation: ll-fill-step .28s var(--ease-arrive); }
+  .situations :is(.role-button, .role-listen, .role-choice) {
+    transition: color .16s, background-color .16s, border-color .16s, scale .2s var(--ease-settle);
+  }
+  .situations :is(.role-button, .role-listen, .role-choice):enabled:active { scale: .96; transition-duration: .07s; }
   .role-listen[aria-busy="true"] .role-icon { animation: role-preparing .9s linear infinite; }
 }
 @keyframes role-preparing { to { transform: rotate(1turn); } }
