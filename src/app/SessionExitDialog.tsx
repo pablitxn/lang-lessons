@@ -20,6 +20,8 @@ export function SessionExitDialog({ lifecycle, language = 'en', returnFocus, onR
     if (!state.confirming) return;
     const previous = returnFocus?.current ?? document.activeElement;
     const dialog = ref.current;
+    // showModal focuses the first action. React autoFocus would also run on
+    // mount while this dialog is closed, taking focus from WebKit navigation.
     dialog?.showModal();
     return () => {
       dialog?.close();
@@ -38,7 +40,7 @@ export function SessionExitDialog({ lifecycle, language = 'en', returnFocus, onR
       <h2 id={id}>{text.confirmExit}</h2>
       <p id={`${id}-description`}>{text.exitExplanation}</p>
       <div className="session-exit-actions">
-        <button type="button" className="quiet-button" autoFocus onClick={() => lifecycle.decide('cancel')}>{text.cancel}</button>
+        <button type="button" className="quiet-button" onClick={() => lifecycle.decide('cancel')}>{text.cancel}</button>
         <button type="button" className="quiet-button" onClick={() => lifecycle.decide('confirm')}>{text.leave}</button>
       </div>
     </dialog>
