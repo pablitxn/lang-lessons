@@ -102,6 +102,13 @@ function sameBounds(actual, expected, message) {
       assert.equal(await close.innerText(), '');
       assert.equal(await close.locator('svg[aria-hidden="true"]').count(), 1);
       const sidebar = dialog.locator('.preferences-sidebar');
+      await page.evaluate(() => document.fonts.ready);
+      const splitLabels = await sections.locator('button span').evaluateAll(labels => labels.filter(label => {
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        return range.getClientRects().length > 1 || label.scrollWidth > label.clientWidth;
+      }).map(label => label.textContent));
+      assert.deepEqual(splitLabels, [], 'Section names fit on one line at standard text size');
       const symbols = await sidebar.locator('button').evaluateAll(buttons => buttons.map(button => {
         const icon = button.querySelector('svg[aria-hidden="true"][focusable="false"]');
         const bounds = icon?.getBoundingClientRect();

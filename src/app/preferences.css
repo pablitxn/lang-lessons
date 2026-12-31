@@ -186,6 +186,7 @@
   .preferences-dialog .preferences-layout { grid-template-columns: 82px minmax(0, 1fr); }
 }
 @media (max-width: 370px) {
+  .preferences-dialog .preferences-layout { grid-template-columns: 72px minmax(0, 1fr); }
   .preferences-dialog:is(:lang(fr), :lang(pt)) .preferences-layout { grid-template-columns: 80px minmax(0, 1fr); }
   .preferences-dialog .theme-sample, .preferences-dialog .preference-sync span[aria-hidden] { display: none; }
   .preferences-dialog .preferences-sidebar button span { font-size: .625rem; }
