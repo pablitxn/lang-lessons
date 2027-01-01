@@ -172,7 +172,10 @@ const { installBrowserTransport, inspectTransport, assessSpeech, readyLiveCall, 
         assert.equal(callStarts(transport), 1);
         const switchLesson = page.getByRole('link', { name: 'Sentence practice', exact: true });
         await switchLesson.click();
-        await page.getByRole('button', { name: 'Keep practicing', exact: true }).click();
+        const keep = page.getByRole('button', { name: 'Keep practicing', exact: true });
+        await keep.waitFor();
+        assert.ok(await keep.evaluate(button => button === document.activeElement), 'Call exit defaults to keeping the lesson');
+        await keep.click();
         assert.equal(await past.inputValue(), 'unfinished');
         assert.equal(transport.releaseRequests, 0);
         assert.equal(transport.learningCalls.filter(path => path.endsWith('/session/enter')).length, 1);

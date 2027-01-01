@@ -5,7 +5,8 @@ const { installLanguageSessions } = require('./smoke-french.cjs');
 
 async function check(browser, origin, viewport, reducedMotion) {
   const context = await browser.newContext({ viewport, reducedMotion });
-  const state = await installLanguageSessions(context, origin, { settings: { learningLanguage: 'pt' } });
+  const opening = Promise.withResolvers();
+  const state = await installLanguageSessions(context, origin, { settings: { learningLanguage: 'pt' }, entryBarrier: opening.promise });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -46,8 +47,15 @@ async function check(browser, origin, viewport, reducedMotion) {
     await page.keyboard.press('Escape');
     await find('.ll-sheet[open]').waitFor({ state: 'detached' });
 
-    await find('.lesson-card-verb-visible').click();
+    // Let the keyboard reach the next mode while the lesson is still loading.
+    const nextMode = find('.lesson-heading a[href="#/situations"]');
+    try {
+      await find('.lesson-card-verb-visible').click();
+      await nextMode.focus();
+    } finally { opening.resolve(); }
     const id = await find('.verbs-lesson').getAttribute('data-verb');
+    await find('.session-exit').waitFor({ state: 'attached' });
+    assert.ok(await nextMode.evaluate(el => el === document.activeElement), 'Opening a lesson preserves keyboard navigation');
     const { forms } = verbs.find(verb => verb.id === id);
     const fields = find('.verbs-answers input');
     await page.evaluate(() => document.fonts.ready);
@@ -82,7 +90,7 @@ async function check(browser, origin, viewport, reducedMotion) {
     if (!moving) assert.deepEqual(await page.evaluate(() => window.starts), []);
     assert.deepEqual([...state.transport.externalRequests, ...state.failures, ...errors], []);
     console.log(JSON.stringify({ origin, engine: browser.browserType().name(), viewport, reducedMotion,
-      passed: ['turn focus', 'interrupted feedback', 'mode switch', 'restored draft'], account: 'fixture' }));
+      passed: ['turn focus', 'entry focus', 'interrupted feedback', 'mode switch', 'restored draft'], account: 'fixture' }));
   } finally { await context.close(); }
 }
 

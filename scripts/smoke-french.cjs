@@ -34,6 +34,7 @@ async function installLanguageSessions(context, origin, options = {}) {
       const row = sessions.get(sessionId);
       let result;
       if (url.pathname === '/api/learning/session/enter') {
+        if (options.entryBarrier) await options.entryBarrier;
         assert.ok(modes.includes(body.mode) || body.mode === 'situations' && ['fr', 'pt'].includes(body.language)); assert.ok(['en', 'fr', 'pt'].includes(body.language));
         entries.push({ ...body });
         const selected = [...sessions.values()].find(value => value.mode === body.mode && value.language === body.language)
